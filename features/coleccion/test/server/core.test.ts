@@ -151,7 +151,7 @@ describe('coleccion core: shelves, series and search', () => {
     expect(suggest(games, 'n')).toEqual([]);
     expect(suggest(games, 'kart')[0]).toMatchObject({ kind: 'game' });
     expect(knownSeries(games)[0].toLowerCase()).toContain('rally');
-    expect(totals(games)).toEqual({ owned: 5, wanted: 1, platforms: 3 });
+    expect(totals(games)).toEqual({ owned: 5, wanted: 1, platforms: 3, machines: 0 });
     expect(topPlatform(buildShelves(games, true))).toBeNull();
   });
 

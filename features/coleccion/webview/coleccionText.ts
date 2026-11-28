@@ -14,16 +14,29 @@ import {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "12 juegos · 4 consolas · 3 se buscan" (the header). */
-export function summaryParts(t: { owned: number; wanted: number; platforms: number }): {
+export function summaryParts(t: {
+  owned: number;
+  wanted: number;
+  platforms: number;
+  machines?: number;
+}): {
   owned: string;
   platforms: string;
   wanted: string;
+  machines: string;
 } {
   return {
     owned: plural(t.owned, 'juego', 'juegos'),
     platforms: plural(t.platforms, 'consola', 'consolas'),
     wanted: t.wanted ? `${t.wanted} ${t.wanted === 1 ? 'se busca' : 'se buscan'}` : '',
+    machines: t.machines ? plural(t.machines, 'aparato', 'aparatos') : '',
   };
+}
+
+/** "3 aparatos" for a shelf's machines (owned pieces, counting how many equal ones each is); "" when none. */
+export function machinesCount(machines: readonly Game[]): string {
+  const n = machines.reduce((sum, m) => sum + (m.wanted ? 0 : (m.count ?? 1)), 0);
+  return n ? plural(n, 'aparato', 'aparatos') : '';
 }
 
 /** "3 juegos · busca 1 · 2 a medias" under a shelf's name. */
@@ -103,4 +116,25 @@ export function draftProblem(d: Pick<Game, 'title' | 'platform'>): string | null
 export function problemsLine(problems: readonly string[]): string {
   if (!problems.length) return '';
   return problems.length === 1 ? problems[0] : `${problems.length} avisos al leer la colección`;
+}
+
+/** Pesos as people write them: "$1,200 MXN". */
+export function moneyText(amount: number, currency = 'MXN'): string {
+  return `$${amount.toLocaleString('es-MX')} ${currency}`;
+}
+
+/** What the phone app wrote about its value, in words: "$1,200 MXN · lo pusiste tú · 2026-11-20". */
+export function worthText(c: NonNullable<Game['collector']>): string {
+  const amount = c.worth ? moneyText(c.worth) : c.worthUsd ? moneyText(c.worthUsd, 'USD') : '';
+  if (!amount) return '';
+  const how =
+    c.worthKind === 'propio'
+      ? 'lo pusiste tú'
+      : c.worthKind === 'venta'
+        ? 'de ventas'
+        : c.worthKind === 'anuncio'
+          ? 'de anuncios'
+          : '';
+  const day = c.worthAt.slice(0, 10);
+  return [amount, how, day].filter(Boolean).join(' · ');
 }

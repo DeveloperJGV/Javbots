@@ -1,6 +1,6 @@
 import type { ColeccionCoverProgress, ColeccionCoverState } from '../../../core/src/messages.js';
-import { emptyGame, isoDay, normalizeGame } from '../core/game.js';
-import type { Game } from '../core/types.js';
+import { emptyGame, isMachine, isoDay, normalizeGame } from '../core/game.js';
+import type { Game, Kind } from '../core/types.js';
 import { COLECCION_PANEL_TYPES } from './constants.js';
 
 /** What coleccionStatus carries (core/asyncapi.yaml, block "Game collection"). */
@@ -29,7 +29,10 @@ export type ColeccionView =
   | { kind: 'wanted'; id: string }
   | { kind: 'form'; mode: FormMode; draft: Game }
   | { kind: 'tonight' }
-  | { kind: 'covers' };
+  | { kind: 'covers' }
+  /** A console or accessory: its sheet, and its form (new or edit). */
+  | { kind: 'machine'; id: string }
+  | { kind: 'machineForm'; draft: Game };
 
 export interface ColeccionState {
   open: boolean;
@@ -130,7 +133,10 @@ export class ColeccionStore {
     const games = raw.games.map((g) => fromWire(g)).filter((g): g is Game => g !== null);
     let { view } = this.state;
     const exists = (id: string) => games.some((g) => g.id === id);
-    if ((view.kind === 'case' || view.kind === 'wanted') && !exists(view.id))
+    if (
+      (view.kind === 'case' || view.kind === 'wanted' || view.kind === 'machine') &&
+      !exists(view.id)
+    )
       view = { kind: 'shelves' };
     this.set({
       status: {
@@ -211,6 +217,15 @@ export class ColeccionStore {
       return;
     }
     const view = this.state.view;
+    if (view.kind === 'machineForm') {
+      this.set({
+        pending: undefined,
+        formError: undefined,
+        selectedId: result.id,
+        view: result.id ? { kind: 'machine', id: result.id } : { kind: 'shelves' },
+      });
+      return;
+    }
     if (pending.mode === 'new' && view.kind === 'form') {
       // Many in a row: the console (and own / wanted) stays, the rest clears, the cursor goes back to the name
       const d = view.draft;
@@ -252,9 +267,34 @@ export class ColeccionStore {
     if (!g) return;
     this.set({
       selectedId: id,
-      view: g.wanted ? { kind: 'wanted', id } : { kind: 'case', id },
+      view: isMachine(g)
+        ? { kind: 'machine', id }
+        : g.wanted
+          ? { kind: 'wanted', id }
+          : { kind: 'case', id },
       opError: undefined,
     });
+  }
+
+  /** The form for a new console or accessory (on a platform when it comes from a shelf), or to edit one. */
+  newMachine(platform = '', kind: Exclude<Kind, ''> = 'accesorio'): void {
+    this.set({
+      view: { kind: 'machineForm', draft: { ...emptyGame(isoDay(Date.now()), platform), kind } },
+      formError: undefined,
+      focusName: this.state.focusName + 1,
+    });
+  }
+
+  editMachine(machine: Game): void {
+    this.set({ view: { kind: 'machineForm', draft: { ...machine } }, formError: undefined });
+  }
+
+  /** Leaves the machine form: back to its sheet, or to the shelves when it was a new one. */
+  leaveMachineForm(): void {
+    const v = this.state.view;
+    if (v.kind !== 'machineForm') return;
+    const saved = v.draft.id && this.state.status?.games.some((g) => g.id === v.draft.id);
+    this.show(saved ? { kind: 'machine', id: v.draft.id } : { kind: 'shelves' });
   }
 
   /** The form for a new game (on a platform when it comes from a shelf), an edit, or a bought gap. */
@@ -288,7 +328,8 @@ export class ColeccionStore {
 
   updateDraft(patch: Partial<Game>): void {
     const v = this.state.view;
-    if (v.kind === 'form') this.set({ view: { ...v, draft: { ...v.draft, ...patch } } });
+    if (v.kind === 'form' || v.kind === 'machineForm')
+      this.set({ view: { ...v, draft: { ...v.draft, ...patch } } });
   }
 
   /** A save is about to be sent: its request id. */

@@ -33,5 +33,13 @@ export const TRASH_MAX = 100;
 /** Most players a game can say it has. */
 export const PLAYERS_MAX = 8;
 
+/** A console or accessory: most equal ones in one item, and the longest model kept. */
+export const COUNT_MAX = 99;
+export const MODEL_MAX = 60;
+/** The phone app's `edition` (read for showing only). */
+export const EDITION_MAX = 80;
+/** Largest amount read from the phone app's money fields (it allows up to a thousand million). */
+export const MONEY_MAX = 1_000_000_000;
+
 /** Name of a game with none. */
 export const DEFAULT_TITLE = 'Juego sin nombre';

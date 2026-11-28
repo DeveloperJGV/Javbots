@@ -10,6 +10,9 @@ export function sourceName(source: string | undefined): string {
   if (source === 'libretro') return 'libretro-thumbnails';
   if (source === 'igdb') return 'IGDB';
   if (source === 'subida') return 'Subida a mano';
+  if (source === 'launchbox') return 'LaunchBox';
+  if (source === 'wikipedia') return 'Wikipedia';
+  if (source === 'commons') return 'Wikimedia Commons';
   return 'otra fuente';
 }
 

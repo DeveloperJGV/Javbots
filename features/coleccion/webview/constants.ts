@@ -141,6 +141,56 @@ export const PAD_COLORS = {
   y: '#e0aa3e',
 } as const;
 
+/** Consoles and accessories: their words. */
+export const KIND_LABEL: Record<string, string> = { consola: 'Consola', accesorio: 'Accesorio' };
+export const MACHINE_CONDITION_LABEL: Record<string, string> = {
+  completo: 'Con caja',
+  suelto: 'Suelto',
+  sellado: 'Sellado',
+};
+export const WORKS_LABEL: Record<string, string> = {
+  funciona: 'Funciona',
+  'carcasa-rota': 'Carcasa rota',
+  falla: 'Falla a veces',
+  'no-funciona': 'No funciona',
+};
+/** Where a model number usually is (no list of models: the phone app identifies them). */
+export const MODEL_HELP =
+  'Suele venir en una etiqueta: abajo o atrás del aparato; en un control, dentro del compartimento de las pilas.';
+
+/** Consoles and accessories (machineArt.ts): the color of each key of a sprite. */
+export const MACHINE_COLORS: Record<string, string> = {
+  k: '#14131c',
+  x: '#25242c',
+  d: '#4a4a52',
+  g: '#8d8d93',
+  G: '#b4b4b8',
+  L: '#d3d1cb',
+  w: '#f1efe9',
+  r: '#d14249',
+  R: '#7a1f28',
+  o: '#e8892e',
+  O: '#a85a1c',
+  y: '#f0c84a',
+  e: '#3c9a2f',
+  E: '#1f5a2a',
+  b: '#2b5aa8',
+  B: '#1a3266',
+  n: '#9a5a2c',
+  N: '#5e3416',
+  c: '#c9ced6',
+  f: '#fff7b0',
+};
+/** Art pixels to screen pixels for a machine on its shelf, and in its sheet. */
+export const MACHINE_SCALE = 3;
+export const MACHINE_SHEET_SCALE = 7;
+/** A hovered machine's animation: ms per frame. */
+export const MACHINE_FRAME_MS = 110;
+/** The light gun's little scene (duck flies in, shot, falls), ms. */
+export const DUCK_SCENE_MS = 1600;
+/** When in that scene the shot goes off (fraction). */
+export const DUCK_SHOT_AT = 0.55;
+
 /** How a platform's games look on the shelf: spine (or cartridge) size in px and colors. */
 export interface PlatformLook {
   w: number;
@@ -891,4 +941,49 @@ textarea.col-input { resize: none; height: 70px; line-height: 1.2; font-size: 18
 @media (prefers-reduced-motion: reduce) {
   .col-panel *, .col-panel *::before, .col-panel *::after { animation: none !important; transition: none !important; }
 }
+/* Consoles and accessories */
+.col-run.machines { margin: 0 10px 0 0; padding: 0 6px; gap: 6px; box-shadow: inset 0 -3px 0 #f2d58a; }
+.col-mach { position: relative; flex: none; border: 0; padding: 0; background: none; outline: none; cursor: pointer;
+  transition: transform .12s steps(3); }
+.col-mach:hover, .col-mach.sel { transform: translateY(-6px); }
+.col-mach.sel, .col-mach:focus-visible { box-shadow: 0 0 0 2px #fff; }
+.col-mach.want .col-mach-cv { opacity: .35; filter: grayscale(1); }
+.col-mach.want { outline: 2px dashed rgba(255,255,255,.35); outline-offset: 2px; }
+.col-mach-cv { display: block; image-rendering: pixelated; }
+.col-mach .n { position: absolute; right: -4px; top: -6px; background: #f2d58a; color: #3a2410; font-size: 15px; line-height: 15px;
+  padding: 1px 4px; box-shadow: 2px 2px 0px #0a0a14; }
+.col-mach .w { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 13px; color: #f2d58a; }
+.col-mach .fix { position: absolute; left: -4px; top: -6px; background: #e0aa3e; color: #1b1a2a; font-size: 15px; line-height: 15px;
+  padding: 1px 5px; box-shadow: 2px 2px 0px #0a0a14; }
+.col-slot.add.mach { width: 26px; height: 40px; align-self: flex-end; font-size: 18px; }
+.col-duck { position: absolute; left: 0; top: 0; width: 42px; height: 36px; image-rendering: pixelated; pointer-events: none;
+  z-index: 5; animation: col-duck linear infinite; }
+/* The duck comes in from the right, flying toward the gun, crosses in front of the barrel and falls when it shoots */
+@keyframes col-duck {
+  0% { transform: translate(190px, -70px) scaleX(-1); opacity: 0; }
+  10% { opacity: 1; }
+  55% { transform: translate(96px, -34px) scaleX(-1); }
+  60% { transform: translate(96px, -38px) scaleX(-1) rotate(0deg); }
+  100% { transform: translate(100px, 26px) scaleX(-1) rotate(-180deg); opacity: 0; }
+}
+.col-mach-sheet { width: min(820px, calc(100% - 32px)); }
+.col-mach-sheet h3 { border-bottom: 3px solid var(--cc); padding-bottom: 6px; }
+.col-mach-sheet .cols { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.col-mach-sheet .pic { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 340px; }
+.col-mach-sheet .stage { position: relative; padding: 50px 16px 16px; background: var(--wood-back, #2a1a10);
+  box-shadow: inset 0 -6px 0 #6e3a1c; }
+.col-mach-sheet .stage .col-duck { left: 20px; top: 40px; width: 84px; height: 72px; }
+.col-mach-sheet .stage.roll { animation: col-roll .08s steps(2) infinite; }
+@keyframes col-roll { 50% { transform: translate(1px, 1px); } }
+.col-mach-sheet figure { margin: 0; text-align: center; }
+.col-mach-sheet figure img { max-width: 300px; max-height: 200px; display: block; margin: 0 auto; }
+.col-mach-sheet figcaption { font-size: 14px; color: var(--color-text-muted); margin-top: 4px; }
+.col-mach-sheet .data { flex: 1; min-width: 260px; font-size: 18px; }
+.col-mach-sheet .data .p { display: flex; justify-content: space-between; gap: 10px; border-top: 2px dashed var(--color-border); padding: 4px 0; }
+.col-mach-sheet .data .p span:first-child { color: var(--color-text-muted); }
+.col-mach-sheet .data .p span:last-child { text-align: right; }
+.col-mach-sheet .notes { white-space: pre-wrap; margin: 8px 0; }
+.col-mach-sheet .hint, .col-q .hint { font-size: 15px; color: var(--color-text-muted); }
+.col-mach-preview { flex: none; display: grid; place-items: center; min-width: 90px; }
+
 `;

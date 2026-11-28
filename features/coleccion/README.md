@@ -35,6 +35,33 @@ siguiente.
 Se abre con un clic en el estante o con `#coleccion` al final de la dirección de la oficina. Solo la página con la
 llave de la oficina ve la colección y puede guardar, editar o borrar.
 
+## Consolas y accesorios
+
+![Repisa con sus aparatos](docs/aparatos-repisa.png)
+
+La colección guarda también **aparatos**: consolas, controles y accesorios (pistola de luz, tapete, bazuca,
+guitarras, batería, teclado, micrófonos…). Cada repisa los enseña primero, sobre su placa «Aparatos», antes de los
+juegos; una consola que solo tiene aparatos también tiene su repisa.
+
+- **Dibujados en pixel art por código** (`webview/machineArt.ts`, sin logos ni marcas): la consola según su época
+  (caja gris de 8 bits, la de 16 bits o una moderna) y el accesorio según su nombre («pistola», «tapete», «bazuca»,
+  «guitarra», «batería», «teclado», «micrófono», «control»; si no dice, una caja). «Blanca», «negra», «roja», «azul»
+  o «verde» en el nombre pinta la guitarra, el teclado o el control.
+- **Con vida bajo el cursor:** a la pistola le pasa un pato frente al cañón y cae cuando dispara; la batería golpea
+  sus tambores; el tapete enciende sus botones uno tras otro; la guitarra vibra y aprieta sus botones; el teclado
+  toca; el micrófono echa ondas; las consolas prenden su luz. Con «reducir movimiento» del sistema se quedan quietos.
+- **Su ficha** (clic): el dibujo grande y animado, qué es, consola, cuántos, con caja o suelto, si funciona, modelo,
+  edición, lo que costó y lo que vale (lo que anotó la app del celular), de quién es, cuándo llegó y notas. Si
+  tiene foto (subida o de Wikimedia Commons, puesta por la app), sale con su licencia y autor. La batería tiene
+  «¡Redoble!», que suena si el sonido de la oficina está prendido.
+- **Agregar a mano:** «+ Aparato» arriba o en la repisa. Nombre, consola o accesorio (un control cuenta como
+  accesorio), consola, si lo tienes o se busca, cuántos, con caja o suelto, si funciona, modelo (con dónde suele venir
+  el número: una etiqueta abajo o atrás; en un control, dentro del compartimento de las pilas), de quién es y notas.
+  La edición, lo que costó y lo que vale se anotan en la app del celular.
+- No entran en «¿Qué jugamos hoy?» ni en «Buscar las portadas que faltan».
+
+![Ficha de un aparato](docs/aparatos-ficha.png)
+
 ## Dónde viven los datos
 
 Todo en un archivo: `~/.pixel-agents/coleccion.json`. Se escribe de forma atómica (archivo temporal y renombrar), y
@@ -69,6 +96,16 @@ la oficina ve sola los cambios hechos a mano antes de escribir encima.
 }
 ```
 
+- **Consolas y accesorios** van en la misma lista `games`, con los mismos campos, más `kind` (el mismo formato que la
+  app del celular):
+  - `kind`: sin el campo (o `""`) es un juego; `"consola"` o `"accesorio"` (los controles son `"accesorio"`). Se
+    escribe justo después de `platform`, solo cuando no es un juego: un archivo sin aparatos sale idéntico.
+  - Campos opcionales de la oficina, que se escriben **al final** del juego (después de los que no conoce), y solo si
+    dicen algo: `count` (cuántos iguales, de 2 a 99; sin el campo es 1), `model` (texto, hasta 60) y `works`
+    (`funciona`, `carcasa-rota`, `falla` o `no-funciona`). Un «se busca» no lleva `works`.
+  - La oficina **no escribe** `edition`, `purchase`, `contents`, `value`, `rarity` ni `mediaArt` (los de la app del
+    celular): los conserva como vienen, en su lugar, y enseña la edición, lo que costó (`purchase.price`) y lo que
+    vale (`value.mxn`, o `value.usd` × `value.rate`; los dos en 0 es «se consultó y no hubo precio»).
 - Texto vacío y 0 quieren decir «sin anotar». Un hueco «se busca» es un juego con `"wanted": true` y su `price`.
 - `platform`, en el orden del riel (`core/platforms.ts`):
   - Clásicas: `a2600` Atari 2600, `intv` Intellivision, `coleco` ColecoVision, `a7800` Atari 7800.
@@ -88,7 +125,9 @@ la oficina ve sola los cambios hechos a mano antes de escribir encima.
   texto libre viejo: no es la portada).
 - `coverArt` (opcional, lo escribe **solo el servidor**): la portada del juego,
   `{ "source": "libretro" | "igdb" | "subida", "key": "<archivo de libretro o image_id de IGDB>", "at": "<fecha ISO>",
-"type": "png" | "jpg" | "webp" }`. Nunca una ruta. Lo que mande la página en ese campo al guardar se ignora.
+"type": "png" | "jpg" | "webp" }`. La app del celular escribe además `launchbox`, `wikipedia` y `commons` (una foto
+  libre de una consola o accesorio, con `license` y `author`): la oficina los conserva, enseña su fuente y su
+  crédito, y nunca los busca. Nunca una ruta. Lo que mande la página en ese campo al guardar se ignora.
   Si al guardar cambia el **nombre o la consola** (no solo mayúsculas o puntuación), una portada que encontró una
   fuente se quita (ya no es de ese juego) y la ficha dice que hay que buscarla de nuevo; una **subida a mano** se
   queda.
@@ -247,10 +286,13 @@ juegos a la vez en una sola escritura (los «se busca» no se tocan).
 
 ```
 features/coleccion/
-  core/        TypeScript puro, sin la oficina: formato del archivo, consolas, repisas, buscador, «¿Qué jugamos hoy?»
+  core/        TypeScript puro, sin la oficina: formato del archivo (juegos y aparatos), consolas, repisas, buscador,
+               «¿Qué jugamos hoy?»
   server/      La oficina: el archivo coleccion.json, los mensajes y las rutas de portadas
     covers/    Portadas: red segura y cola, libretro, IGDB, archivos de imagen, búsqueda y «buscar las que faltan»
-  webview/     El panel (repisas, estuche, cartel de «se busca», formulario, «¿Qué jugamos hoy?») y su store
+  webview/     El panel (repisas, estuche, cartel de «se busca», formulario, «¿Qué jugamos hoy?», aparatos y su
+               dibujo en machineArt.ts) y su store
+  docs/        Capturas del README (con datos de ejemplo)
   arte/        El estante dibujado por código (armar.py) y el script que lo pone en un plano (poner.cjs)
   assets/      COLECCION_SHELF (2×2)
   test/        Pruebas del núcleo, del servidor y del panel

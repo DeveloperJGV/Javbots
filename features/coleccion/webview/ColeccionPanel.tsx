@@ -38,6 +38,7 @@ import { CoverRun, CoverSheet } from './CoverSheet.js';
 import { floatingRun } from './coverText.js';
 import { GameCase } from './GameCase.js';
 import { GameForm } from './GameForm.js';
+import { MachineForm, MachineSheet } from './Machines.js';
 import { type Offsets, ShelfRow } from './Shelves.js';
 import { Tonight } from './Tonight.js';
 import { WantedPoster } from './WantedPoster.js';
@@ -393,6 +394,13 @@ export function ColeccionOpen({
     },
     [send],
   );
+  const saveMachine = useCallback(
+    (draft: Game) => {
+      const requestId = coleccionStore.startSave('edit');
+      send({ type: 'coleccionSave', requestId, game: draft });
+    },
+    [send],
+  );
   const played = useCallback(
     (g: Game) => {
       const requestId = coleccionStore.startSave('edit');
@@ -442,6 +450,7 @@ export function ColeccionOpen({
         // In a field, Esc only leaves the form (the search box handles its own Esc)
         if (typing && s.view.kind !== 'form') return;
         if (s.view.kind === 'form') coleccionStore.leaveForm();
+        else if (s.view.kind === 'machineForm') coleccionStore.leaveMachineForm();
         else if (s.view.kind !== 'shelves') coleccionStore.show({ kind: 'shelves' });
         else if (s.litSeries || s.onlyWanted) coleccionStore.lightSeries(undefined);
         else coleccionStore.close();
@@ -474,7 +483,7 @@ export function ColeccionOpen({
 
   // The background takes the color of the console you are on
   const tintPlatform =
-    (view.kind === 'case' || view.kind === 'wanted'
+    (view.kind === 'case' || view.kind === 'wanted' || view.kind === 'machine'
       ? games.find((g) => g.id === view.id)?.platform
       : undefined) ??
     games.find((g) => g.id === selectedId)?.platform ??
@@ -483,6 +492,7 @@ export function ColeccionOpen({
   const tint = tintPlatform ? lookOf(tintPlatform).accent : undefined;
 
   const caseGame = view.kind === 'case' ? games.find((g) => g.id === view.id) : undefined;
+  const machine = view.kind === 'machine' ? games.find((g) => g.id === view.id) : undefined;
   const wantedGame = view.kind === 'wanted' ? games.find((g) => g.id === view.id) : undefined;
   const siblings = caseGame
     ? shelfItems(shelves.find((s) => s.platform === (caseGame.platform || 'otra')) ?? shelves[0])
@@ -518,6 +528,12 @@ export function ColeccionOpen({
               {status ? (
                 <>
                   <b>{parts.owned}</b> · <b>{parts.platforms}</b>
+                  {parts.machines && (
+                    <>
+                      {' · '}
+                      <b>{parts.machines}</b>
+                    </>
+                  )}
                   {parts.wanted && (
                     <>
                       {' · '}
@@ -540,6 +556,16 @@ export function ColeccionOpen({
                 title="Agregar (N)"
               >
                 + Agregar
+              </button>
+              <button
+                type="button"
+                className="col-btn"
+                onClick={() =>
+                  coleccionStore.newMachine(current && current !== 'otra' ? current : '', 'consola')
+                }
+                title="Agregar una consola, un control o un accesorio"
+              >
+                + Aparato
               </button>
               <button
                 type="button"
@@ -658,6 +684,18 @@ export function ColeccionOpen({
               games={games}
               onSave={save}
             />
+          </>
+        )}
+        {machine && (
+          <>
+            <div className="col-veil" onClick={() => coleccionStore.show({ kind: 'shelves' })} />
+            <MachineSheet key={machine.id} game={machine} onDelete={remove} />
+          </>
+        )}
+        {view.kind === 'machineForm' && (
+          <>
+            <div className="col-veil" onClick={() => coleccionStore.leaveMachineForm()} />
+            <MachineForm draft={view.draft} state={state} onSave={saveMachine} />
           </>
         )}
         {view.kind === 'tonight' && (

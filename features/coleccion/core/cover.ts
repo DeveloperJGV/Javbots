@@ -2,8 +2,20 @@ import { COVER_KEY_MAX, COVER_MAX_PIXELS, COVER_MAX_SIDE } from './constants.js'
 import { platformById } from './platforms.js';
 import type { Condition, Game } from './types.js';
 
-/** Where a cover came from: a source found it, or the person uploaded it. */
-export const COVER_SOURCES = ['libretro', 'igdb', 'subida'] as const;
+/**
+ * Where a cover came from: a source found it, or the person uploaded it. `launchbox`, `wikipedia` and `commons` are
+ * written by the phone app (the office never looks them up; it keeps and shows them, `commons` with its credit).
+ */
+export const COVER_SOURCES = [
+  'libretro',
+  'igdb',
+  'subida',
+  'launchbox',
+  'wikipedia',
+  'commons',
+] as const;
+/** Longest license or author kept from a free image's credit. */
+export const COVER_CREDIT_MAX = 200;
 export type CoverSource = (typeof COVER_SOURCES)[number];
 
 /** Image formats a cover may have (checked by their first bytes, never by a name). */
@@ -21,6 +33,9 @@ export interface CoverArt {
   /** ISO time it was set. */
   at: string;
   type: CoverType;
+  /** A free image (`commons`): its license and author, as the phone app wrote them. */
+  license?: string;
+  author?: string;
 }
 
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T[0-9:.]+Z$/;
@@ -39,12 +54,22 @@ export function normalizeCoverArt(raw: unknown): CoverArt | null {
   // No control characters and no path separators in a key: it is a name, never a place
   if (/[\u0000-\u001f\u007f/\\]/.test(r.key)) return null;
   if (!isIsoTime(r.at)) return null;
-  return {
+  const art: CoverArt = {
     source: r.source as CoverSource,
     key: r.key,
     at: r.at,
     type: r.type as CoverType,
   };
+  const credit = (v: unknown) =>
+    typeof v === 'string'
+      ? v
+          .replace(/[\u0000-\u001f\u007f]/g, '')
+          .trim()
+          .slice(0, COVER_CREDIT_MAX)
+      : '';
+  if (typeof r.license === 'string') art.license = credit(r.license);
+  if (typeof r.author === 'string') art.author = credit(r.author);
+  return art;
 }
 
 /** The image format from its first bytes: PNG, JPEG or WEBP; null for anything else. */
@@ -194,11 +219,12 @@ export interface LastSearch {
  * key, again once there is a key. The page counts with this same rule.
  */
 export function runSearches(
-  game: Pick<Game, 'wanted' | 'coverArt' | 'coverNone'>,
+  game: Pick<Game, 'wanted' | 'coverArt' | 'coverNone' | 'kind'>,
   last: LastSearch | undefined,
   hasKey: boolean,
 ): boolean {
-  if (game.wanted || game.coverArt || game.coverNone) return false;
+  // Consoles and accessories have no box art in the sources: their picture is uploaded (or the phone app's)
+  if (game.kind || game.wanted || game.coverArt || game.coverNone) return false;
   if (!last) return true;
   if (last.state === 'elige') return false;
   if (last.state !== 'nada') return true;

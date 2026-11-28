@@ -227,6 +227,7 @@ describe('coleccionText', () => {
       owned: '1 juego',
       platforms: '1 consola',
       wanted: '',
+      machines: '',
     });
     expect(summaryParts({ owned: 12, wanted: 3, platforms: 4 }).wanted).toBe('3 se buscan');
     expect(shelfCount({ owned: 3, wanted: 1, halfway: 2 })).toEqual({

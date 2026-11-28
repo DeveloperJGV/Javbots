@@ -1,11 +1,15 @@
 import {
   BARCODE_MAX,
+  COUNT_MAX,
   COVER_MAX,
   DEFAULT_TITLE,
+  EDITION_MAX,
   EXTERNAL_ID_MAX,
   GAME_ID_LENGTH,
   GAME_ID_PATTERN,
   GAMES_MAX,
+  MODEL_MAX,
+  MONEY_MAX,
   NOTES_MAX,
   OWNER_MAX,
   PLAYERS_MAX,
@@ -16,13 +20,16 @@ import {
 } from './constants.js';
 import { isIsoTime, normalizeCoverArt } from './cover.js';
 import {
+  type CollectorView,
   CONDITIONS,
   type Game,
+  KINDS,
   LENGTHS,
   PROGRESS,
   type ReadGame,
   REGIONS,
   type SessionLength,
+  WORKS,
 } from './types.js';
 
 const KNOWN_FIELDS = new Set([
@@ -49,6 +56,12 @@ const KNOWN_FIELDS = new Set([
   'cover',
   'coverArt',
   'coverNone',
+  'kind',
+  'count',
+  'model',
+  'works',
+  // Shown only: never kept from what comes in (the server fills it from the phone app's fields)
+  'collector',
 ]);
 
 /** A platform id as written in the file: lowercase letters, digits and dashes. */
@@ -179,11 +192,24 @@ export function normalizeGame(raw: unknown, today: string): ReadGame | null {
     else problems.push('los datos de su portada no se entienden; se ignoran.');
   }
   if (isIsoTime(r.coverNone)) game.coverNone = r.coverNone;
+  const kind = oneOf(r.kind, KINDS);
+  if (kind) game.kind = kind;
+  else if (r.kind !== undefined && r.kind !== '')
+    problems.push(`tipo no válido (${String(r.kind)}).`);
+  if (typeof r.count === 'number' && Number.isFinite(r.count) && Math.round(r.count) > 1)
+    game.count = Math.min(COUNT_MAX, Math.round(r.count));
+  const model = line(r.model, MODEL_MAX);
+  if (model) game.model = model;
+  const works = oneOf(r.works, WORKS);
+  if (works) game.works = works;
+  const collector = readCollectorView(r.collector);
+  if (collector) game.collector = collector;
   // A wanted gap has no copy yet: what describes a copy does not apply
   if (game.wanted) {
     game.condition = '';
     game.progress = '';
     game.lastPlayed = '';
+    delete game.works;
   }
   return { game, unknown, problems };
 }
@@ -197,6 +223,8 @@ export function gameFileContent(
     id: game.id,
     title: game.title,
     platform: game.platform,
+    // Only when it is not a game, after the platform (where the phone app writes it): old files stay byte for byte
+    ...(game.kind ? { kind: game.kind } : {}),
     wanted: game.wanted,
     region: game.region,
     condition: game.condition,
@@ -219,8 +247,64 @@ export function gameFileContent(
   if (game.coverArt) out.coverArt = { ...game.coverArt };
   if (game.coverNone) out.coverNone = game.coverNone;
   for (const [k, v] of Object.entries(unknown)) if (!(k in out)) out[k] = v;
+  // The office's own optional fields for consoles and accessories go last, after what it does not know (the phone
+  // app's collector fields): there the app also keeps fields it does not know, so a trip through it changes nothing
+  if (game.count && game.count > 1) out.count = game.count;
+  if (game.model) out.model = game.model;
+  if (game.works) out.works = game.works;
   return out;
 }
+
+const num = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(MONEY_MAX, v) : 0;
+const str = (v: unknown, max: number): string => line(v, max);
+const objectOf = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+
+/**
+ * What the phone app's collector mode wrote (`edition`, `purchase`, `value`, kept among the unknown fields of an
+ * item), for showing; undefined when it wrote none. A value with both amounts at 0 means "asked, no price": no worth.
+ */
+export function collectorOf(unknown: Record<string, unknown>): CollectorView | undefined {
+  const purchase = objectOf(unknown.purchase);
+  const value = objectOf(unknown.value);
+  const edition = str(unknown.edition, EDITION_MAX);
+  if (!purchase && !value && !edition) return undefined;
+  const mxn = num(value?.mxn);
+  const usd = num(value?.usd);
+  const rate = num(value?.rate);
+  const currency = str(purchase?.currency, 3).toUpperCase();
+  return {
+    edition,
+    paid: Math.round(num(purchase?.price)),
+    paidCurrency: /^[A-Z]{3}$/.test(currency) ? currency : 'MXN',
+    worth: Math.round(mxn || usd * rate),
+    worthUsd: !mxn && !rate ? Math.round(usd) : 0,
+    worthKind: str(value?.kind, 20),
+    worthAt: str(value?.at, 40),
+  };
+}
+
+/** A collector view as it comes over the wire (the page's side); null when there is none. */
+function readCollectorView(raw: unknown): CollectorView | null {
+  const r = objectOf(raw);
+  if (!r) return null;
+  const n = (v: unknown) => Math.round(num(v));
+  return {
+    edition: str(r.edition, EDITION_MAX),
+    paid: n(r.paid),
+    paidCurrency: str(r.paidCurrency, 3) || 'MXN',
+    worth: n(r.worth),
+    worthUsd: n(r.worthUsd),
+    worthKind: str(r.worthKind, 20),
+    worthAt: str(r.worthAt, 40),
+  };
+}
+
+/** A console or an accessory (not a game). */
+export const isMachine = (g: Pick<Game, 'kind'>): boolean => !!g.kind;
+/** How many pieces an item is (1 unless said). */
+export const countOf = (g: Pick<Game, 'count'>): number => g.count ?? 1;
 
 /** What a collection file holds, read leniently. */
 export interface ReadCollection {
