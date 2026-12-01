@@ -1,0 +1,13 @@
+{
+  "id": "AZOTEA_GUIRNALDA",
+  "name": "Guirnalda de foquitos",
+  "category": "decor",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 1,
+  "type": "asset",
+  "width": 80,
+  "height": 40,
+  "footprintW": 5,
+  "footprintH": 1
+}

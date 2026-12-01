@@ -5,6 +5,15 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 1 de diciembre de 2026
 
+- **La azotea, con ambiente de «Humo y Estrellas».** El jardín de la azotea se aligeró (sin barandal y con menos
+  muebles, para caminar y sentarse) y ganó un rincón para ver el cielo:
+  - un cielo detrás del pretil que sigue el día y la noche de la oficina: azul con nubes que pasan despacio de día;
+    de noche, estrellas que respiran lento, luna, ventanas prendidas en los edificios, la lucecita de la antena y, de
+    vez en cuando, una estrella fugaz;
+  - el tinaco negro asomado sobre el pretil;
+  - dos guirnaldas de foquitos que se prenden de noche, con mesitas de farolito;
+  - sillas plegables de terraza (son asientos), unas mirando al cielo, además de los camastros.
+    La pantalla de control, el cobertizo, el rincón del Pomodoro y el reproductor siguen en su lugar.
 - **Medallas de valor en la Colección.** Cada juego que tienes con un valor anotado en la app del celular lleva su
   medalla arriba a la derecha, igual que en la app:
   - bronce (desde 50 USD) es una moneda; plata (100) una medalla con listón; oro (250) una estrella; diamante (1000)
