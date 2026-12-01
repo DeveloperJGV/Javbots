@@ -17403,10 +17403,10 @@
       "row": 17
     },
     {
-      "uid": "coleccion-estante",
-      "type": "COLECCION_SHELF",
+      "uid": "becarios-planta-grande",
+      "type": "LARGE_PLANT",
       "col": 29,
-      "row": 24
+      "row": 23
     }
   ],
   "pets": [],

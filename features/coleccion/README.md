@@ -46,7 +46,25 @@ juegos; una consola que solo tiene aparatos también tiene su repisa.
 - **Dibujados en pixel art por código** (`webview/machineArt.ts`, sin logos ni marcas): la consola según su época
   (caja gris de 8 bits, la de 16 bits o una moderna) y el accesorio según su nombre («pistola», «tapete», «bazuca»,
   «guitarra», «batería», «teclado», «micrófono», «control»; si no dice, una caja). «Blanca», «negra», «roja», «azul»
-  o «verde» en el nombre pinta la guitarra, el teclado o el control.
+  o «verde» en el nombre pinta la guitarra, el teclado o el control. Dibujos propios de Xbox: la **Xbox One** de
+  primera generación (cualquier consola de la repisa `xone`: negra, mitad brillante y mitad con rejilla, su luz de
+  encendido), el **Kinect de Xbox One** (barra ancha de vidrio oscuro; en las repisas `xone` y `xsx`), el **Kinect
+  de Xbox 360** (barra más delgada sobre su base con motor; en las demás) y el **control Arctic Camo** (un control
+  con «arctic» y «camo» en el nombre, camuflaje azul claro y blanco). «Kinect» gana a «control» si el nombre trae
+  los dos. Se eligen por consola y nombre, nunca por id. Una foto subida sale en la ficha; en la repisa queda el
+  dibujo (una foto reducida a 20-30 pixeles no se lee junto a los dibujados).
+- **Lo repetido se agrupa** (`core/pieceGroups.ts`, la misma regla que la app del celular): los **accesorios** de una
+  repisa de la misma familia se ven como **uno solo, el más reciente** (`addedAt`, luego `updatedAt`, luego `id`),
+  con un **×N** de cuántas entradas son. Las familias salen de las palabras completas del nombre (minúsculas, sin
+  acentos), en este orden: Kinect; guitarra (guitarra, guitar, stratocaster, strat); control (control, controller,
+  mando, gamepad); batería (bateria, drum, drums, tambores); teclado (teclado, keyboard, keytar); micrófono
+  (microfono, microphone, mic); y pistola (zapper), tapete (power pad), bazuca (super scope). Sin familia, se
+  juntan los de nombre igual. Las consolas, los juegos y los «se busca» **nunca** se agrupan. El grupo sale en el
+  lugar del primero de sus piezas; con el teclado es una sola parada. Al abrirlo (o al abrir cualquiera de sus
+  piezas desde el buscador) la ficha enseña arriba **todas las piezas**, cada una con su dibujo: un clic (o las
+  flechas) abre la ficha de esa, con su Editar y Borrar. Cada pieza sigue siendo su propia entrada en el archivo, y
+  los conteos, filtros y el buscador cuentan piezas. `groupRepeatedPieces` agrupa lo que se le dé: con todo lo de
+  Xbox junto, los tres Kinect serían un ×3 (ninguna vista de la oficina lo usa todavía).
 - **Con vida bajo el cursor:** a la pistola le pasa un pato frente al cañón y cae cuando dispara; la batería golpea
   sus tambores; el tapete enciende sus botones uno tras otro; la guitarra vibra y aprieta sus botones; el teclado
   toca; el micrófono echa ondas; las consolas prenden su luz. Con «reducir movimiento» del sistema se quedan quietos.
@@ -58,7 +76,8 @@ juegos; una consola que solo tiene aparatos también tiene su repisa.
   accesorio), consola, si lo tienes o se busca, cuántos, con caja o suelto, si funciona, modelo (con dónde suele venir
   el número: una etiqueta abajo o atrás; en un control, dentro del compartimento de las pilas), de quién es y notas.
   La edición, lo que costó y lo que vale se anotan en la app del celular.
-- No entran en «¿Qué jugamos hoy?» ni en «Buscar las portadas que faltan».
+- No entran en «¿Qué jugamos hoy?» ni en «Buscar las portadas que faltan». Guardar desde una página que no manda
+  `kind` no convierte un aparato en juego: se queda el que tenía.
 
 ![Ficha de un aparato](docs/aparatos-ficha.png)
 
@@ -286,8 +305,8 @@ juegos a la vez en una sola escritura (los «se busca» no se tocan).
 
 ```
 features/coleccion/
-  core/        TypeScript puro, sin la oficina: formato del archivo (juegos y aparatos), consolas, repisas, buscador,
-               «¿Qué jugamos hoy?»
+  core/        TypeScript puro, sin la oficina: formato del archivo (juegos y aparatos), consolas, repisas, agrupado
+               de lo repetido (pieceGroups.ts), buscador, «¿Qué jugamos hoy?»
   server/      La oficina: el archivo coleccion.json, los mensajes y las rutas de portadas
     covers/    Portadas: red segura y cola, libretro, IGDB, archivos de imagen, búsqueda y «buscar las que faltan»
   webview/     El panel (repisas, estuche, cartel de «se busca», formulario, «¿Qué jugamos hoy?», aparatos y su

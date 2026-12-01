@@ -7,7 +7,7 @@ import {
   useRef,
 } from 'react';
 
-import { sameSeries, type Shelf, shelfItems } from '../core/shelves.js';
+import { sameSeries, type Shelf, shelfItems, shownIdOf } from '../core/shelves.js';
 import type { Game } from '../core/types.js';
 import { drawBoxFront, drawDisc, drawLooseCart } from './art.js';
 import { ConfirmButton } from './ColeccionBits.js';
@@ -219,19 +219,21 @@ export function ShelfRow({
   // Where it was left (and clamped when the shelf got shorter)
   useLayoutEffect(() => moveBy(0));
 
+  // A piece inside a group of accessories stands as the group's shown piece
+  const shownSelected = selectedId && shownIdOf([shelf], selectedId);
   // The selected box: brought into view along the shelf, and the shelf into view in the list
   useEffect(() => {
-    if (!selectedId) return;
+    if (!shownSelected) return;
     const t = track.current;
     const w = wood.current;
-    const el = t?.querySelector<HTMLElement>(`[data-id="${selectedId}"]`);
+    const el = t?.querySelector<HTMLElement>(`[data-id="${shownSelected}"]`);
     if (!t || !w || !el) return;
     const x = el.getBoundingClientRect().left - t.getBoundingClientRect().left;
     const off = offsets.get(shelf.platform) ?? 0;
     if (x - off > w.clientWidth - SHELF_FOCUS_MARGIN_PX || x - off < SHELF_FOCUS_MARGIN_PX / 3)
       moveTo(x - w.clientWidth / 3);
     el.closest('.col-shelf')?.scrollIntoView({ block: 'nearest' });
-  }, [selectedId, moveTo, offsets, shelf.platform]);
+  }, [shownSelected, moveTo, offsets, shelf.platform]);
 
   // Wheel: sideways (or with Shift) moves the shelf; up/down scrolls the list as usual
   useEffect(() => {

@@ -4,6 +4,7 @@ export * from './constants.js';
 export * from './cover.js';
 export * from './coverMatch.js';
 export * from './game.js';
+export * from './pieceGroups.js';
 export * from './pixelate.js';
 export * from './platforms.js';
 export * from './shelves.js';

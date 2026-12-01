@@ -1,4 +1,5 @@
 import { byTitle, countOf, isMachine } from './game.js';
+import { groupRepeatedPieces, type ShelfItem, shownPiece } from './pieceGroups.js';
 import { platformById, platformOrder, PLATFORMS } from './platforms.js';
 import type { Game } from './types.js';
 
@@ -92,6 +93,30 @@ export const byMachine = (a: Game, b: Game): number =>
 
 /** The items of a shelf in the order they stand (for the keyboard and "next / previous"). */
 export const shelfItems = (shelf: Shelf): Game[] => shelf.runs.flatMap((r) => r.items);
+
+/** A shelf's consoles and accessories as they stand: repeated accessories as one group (core/pieceGroups.ts). */
+export const machineStops = (shelf: Pick<Shelf, 'machines'>): ShelfItem[] =>
+  groupRepeatedPieces(shelf.machines);
+
+/**
+ * What stands on a shelf, one per stop, in order: its machines (a group by the one it shows) and then its games.
+ * The keyboard walks these: a group is one stop.
+ */
+export const shelfStops = (shelf: Shelf): Game[] => [
+  ...machineStops(shelf).map(shownPiece),
+  ...shelfItems(shelf),
+];
+
+/**
+ * The id of what stands for this piece on the shelves: itself, or the shown member of its group (a piece hidden in
+ * a group has no button of its own to focus or fly from).
+ */
+export function shownIdOf(shelves: readonly Shelf[], id: string): string {
+  for (const s of shelves)
+    for (const stop of machineStops(s))
+      if (stop.kind === 'group' && stop.members.some((g) => g.id === id)) return stop.members[0].id;
+  return id;
+}
 
 /** Whether two series names are the same series (accents and case ignored). */
 export const sameSeries = (a: string, b: string): boolean => !!fold(a) && fold(a) === fold(b);
@@ -190,8 +215,9 @@ export function moveFocus(
   currentId: string | null,
   key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Home' | 'End',
 ): string | null {
-  const rows = shelves.map(shelfItems).filter((r) => r.length > 0);
+  const rows = shelves.map(shelfStops).filter((r) => r.length > 0);
   if (!rows.length) return null;
+  if (currentId) currentId = shownIdOf(shelves, currentId);
   let r = rows.findIndex((row) => row.some((g) => g.id === currentId));
   if (r < 0) return rows[0][0].id;
   const row = rows[r];

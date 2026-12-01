@@ -4,6 +4,7 @@ import { isSoundEnabled } from '../../../webview-ui/src/notificationSound.js';
 import { officeToken } from '../../../webview-ui/src/officeToken.js';
 import { COUNT_MAX, MODEL_MAX, TITLE_MAX } from '../core/constants.js';
 import { countOf, isoDay } from '../core/game.js';
+import { groupRepeatedPieces, itemPieces, shownPiece } from '../core/pieceGroups.js';
 import { platformsByEra } from '../core/platforms.js';
 import { CONDITIONS, type Game, KINDS, WORKS } from '../core/types.js';
 import { ConfirmButton } from './ColeccionBits.js';
@@ -133,15 +134,20 @@ function MachinePiece({
   game,
   selected,
   onOpen,
+  group,
 }: {
   game: Game;
   selected: boolean;
   onOpen: (id: string) => void;
+  /** Standing for a group of repeated accessories: its label and how many pieces (the newest is shown). */
+  group?: { label: string; count: number };
 }) {
   const [hover, setHover] = useState(false);
   const art = machineArtOf(game);
-  const n = countOf(game);
-  const label = `${game.title}${n > 1 ? ` (${n})` : ''}${game.wanted ? ', se busca' : ''}`;
+  const n = group ? group.count : countOf(game);
+  const label = group
+    ? `${group.label}: ${n} piezas`
+    : `${game.title}${n > 1 ? ` (${n})` : ''}${game.wanted ? ', se busca' : ''}`;
   return (
     <button
       type="button"
@@ -189,9 +195,20 @@ export function MachineStand({
   return (
     <div className="col-run machines">
       <span className="plaque">Aparatos</span>
-      {machines.map((m) => (
-        <MachinePiece key={m.id} game={m} selected={m.id === selectedId} onOpen={onOpen} />
-      ))}
+      {groupRepeatedPieces(machines).map((stop) => {
+        const shown = shownPiece(stop);
+        return (
+          <MachinePiece
+            key={shown.id}
+            game={shown}
+            selected={itemPieces(stop).some((m) => m.id === selectedId)}
+            onOpen={onOpen}
+            group={
+              stop.kind === 'group' ? { label: stop.label, count: stop.members.length } : undefined
+            }
+          />
+        );
+      })}
       <button
         type="button"
         className="col-slot add mach"
@@ -237,8 +254,58 @@ function playDrumRoll(): void {
   hit(t + 0.05, 1.1, 0.35, 6000);
 }
 
-/** A console or accessory opened: its drawing, big and alive, and its sheet. */
-export function MachineSheet({ game, onDelete }: { game: Game; onDelete: (id: string) => void }) {
+/**
+ * The pieces of a group, on top of the sheet of the one opened: each with its drawing, a click opens its own sheet
+ * (edit and delete are per piece). The arrows go to the previous / next one.
+ */
+function GroupStrip({ game, group }: { game: Game; group: { label: string; members: Game[] } }) {
+  const at = group.members.findIndex((m) => m.id === game.id);
+  const go = (i: number) => {
+    const m = group.members[i];
+    if (m) coleccionStore.openItem(m.id);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') go(at + 1);
+      else if (e.key === 'ArrowLeft') go(at - 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div className="col-mach-group" aria-label={`${group.label}: ${group.members.length} piezas`}>
+      <span className="hd">
+        {group.label} ×{group.members.length}
+      </span>
+      {group.members.map((m, i) => (
+        <button
+          key={m.id}
+          type="button"
+          className={i === at ? 'col-mach-mini on' : 'col-mach-mini'}
+          aria-pressed={i === at}
+          title={m.title}
+          onClick={() => go(i)}
+        >
+          <MachineCanvas game={m} scale={2} playing={false} />
+          <span>{m.title}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A console or accessory opened: its drawing, big and alive, and its sheet (with its group's pieces, if any). */
+export function MachineSheet({
+  game,
+  onDelete,
+  group,
+}: {
+  game: Game;
+  onDelete: (id: string) => void;
+  /** The group of repeated accessories it belongs to on its shelf (core/pieceGroups.ts). */
+  group?: { label: string; members: Game[] };
+}) {
   const art = machineArtOf(game);
   const [today] = useState(() => isoDay(Date.now()));
   const [roll, setRoll] = useState(false);
@@ -282,6 +349,7 @@ export function MachineSheet({ game, onDelete }: { game: Game; onDelete: (id: st
           ×
         </button>
       </h3>
+      {group && <GroupStrip game={game} group={group} />}
       <div className="cols">
         <div className="pic">
           <div className={roll ? 'stage roll' : 'stage'}>
