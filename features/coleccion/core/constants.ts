@@ -43,3 +43,21 @@ export const MONEY_MAX = 1_000_000_000;
 
 /** Name of a game with none. */
 export const DEFAULT_TITLE = 'Juego sin nombre';
+
+/**
+ * Value medals, the same factory cuts as the phone app (`MedalCuts`): from how many US dollars of market value each
+ * tier starts. The app lets each person change them on the phone (kept there, not in the file); the office uses these.
+ */
+export const MEDAL_CUTS_USD = { bronce: 50, plata: 100, oro: 250, diamante: 1000 } as const;
+/** The phone app's `rarity`: longest reason, signal and source read, and most signals kept for showing. */
+export const RARITY_REASON_MAX = 200;
+export const RARITY_SIGNAL_MAX = 160;
+export const RARITY_SOURCE_MAX = 120;
+export const RARITY_SIGNALS_MAX = 6;
+/** Longest link read from the phone app (value, rarity and release sources). */
+export const SOURCE_URL_MAX = 500;
+/** The phone app's `contents.extras` and `purchase.place`, read for showing. */
+export const EXTRAS_MAX = 120;
+/** Release years the phone app accepts. */
+export const RELEASE_YEAR_MIN = 1950;
+export const RELEASE_YEAR_MAX = 2100;

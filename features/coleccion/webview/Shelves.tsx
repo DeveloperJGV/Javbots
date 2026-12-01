@@ -24,6 +24,7 @@ import {
 import { coverStyle, type PixelSpec, useNearView, usePixelCover } from './coverPixels.js';
 import { machineSize } from './machineArt.js';
 import { MachineStand } from './Machines.js';
+import { ShelfMedal, ShelfRarity } from './Medals.js';
 import {
   batchIds,
   boxArt,
@@ -170,6 +171,8 @@ function GameBox({
       {isDusty(game, today) && <span className="dust" />}
       {game.progress === 'a-medias' && <span className="note" title="A medias" />}
       {isNew(game, today) && <span className="new" />}
+      <ShelfMedal game={game} />
+      <ShelfRarity game={game} />
     </button>
   );
 }

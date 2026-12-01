@@ -59,7 +59,7 @@ interface Entry {
 
 /** The game with what the phone app's collector mode wrote on it (read from its unknown fields), for showing. */
 function withCollector(e: Entry): Game {
-  const collector = collectorOf(e.unknown);
+  const collector = collectorOf(e.unknown, e.game);
   return collector ? { ...e.game, collector } : e.game;
 }
 

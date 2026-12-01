@@ -5,6 +5,18 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 1 de diciembre de 2026
 
+- **Medallas de valor en la Colección.** Cada juego que tienes con un valor anotado en la app del celular lleva su
+  medalla arriba a la derecha, igual que en la app:
+  - bronce (desde 50 USD) es una moneda; plata (100) una medalla con listón; oro (250) una estrella; diamante (1000)
+    una gema;
+  - la pieza se enmarca con su metal y de vez en cuando le sale un destello;
+  - si el precio es de un anuncio, la medalla va hueca, punteada y «sin confirmar».
+- **Marcas de rareza.** Trébol para los juegos raros (con destellos si son muy raros); listón, listón con banda o
+  corona para consolas y accesorios especiales, limitados o escasos.
+- **La ficha enseña todo lo que guarda la app.** De dónde sale el valor (con enlace), por qué es raro y sus fuentes,
+  el año en que salió, qué trae la copia y dónde se compró.
+- **Nada se pierde.** Al guardar desde la oficina, los campos de la app quedan como estaban, en el mismo orden.
+
 - **Platícale a la playlist.** En la Playlist del día ahora le escribes a la lista y te contesta: «rock en español
   para manejar de noche, que vaya subiendo, nada de baladas», y luego «quítale lo lento y que dure media hora más».
   Los mensajes pueden ser largos (hasta 2000 caracteres) y la plática se queda mientras armas esa lista.
