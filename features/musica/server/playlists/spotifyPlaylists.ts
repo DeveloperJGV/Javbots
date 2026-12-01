@@ -33,7 +33,9 @@ export interface FoundPlaylist {
 type Json = Record<string, unknown>;
 type Request = SpotifyApi['request'];
 
-const TOP_RANGES = ['short_term', 'medium_term', 'long_term'];
+/** Spotify's time ranges for "most played": about 4 weeks, 6 months, and about a year. */
+export const TOP_RANGES = ['short_term', 'medium_term', 'long_term'] as const;
+export type TopRange = (typeof TOP_RANGES)[number];
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
@@ -160,9 +162,9 @@ export function createSpotifyPlaylists(request: Request) {
     return out;
   }
 
-  async function topArtists(): Promise<PlaylistArtist[]> {
+  async function topArtists(range: TopRange = 'medium_term'): Promise<PlaylistArtist[]> {
     const json = (await request('/me/top/artists', {
-      query: { limit: SPOTIFY_PAGE_SMALL, time_range: 'medium_term' },
+      query: { limit: SPOTIFY_PAGE_SMALL, time_range: range },
     })) as Json | undefined;
     const out: PlaylistArtist[] = [];
     for (const a of (Array.isArray(json?.items) ? json.items : []) as Json[]) {

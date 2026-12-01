@@ -666,6 +666,8 @@ export function createFakeSpotify(opts: FakeSpotifyOptions = {}) {
     tracks,
     playlists,
     library,
+    /** Ids of the liked songs (tests may empty or change it). */
+    liked,
     handle,
     fetcher,
     /** The current access token stops working (the client has to refresh). */

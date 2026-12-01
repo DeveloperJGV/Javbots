@@ -246,6 +246,26 @@ export const PLAYLIST_CLAUDE_MINUTES_MAX = 240;
 /** "Más como esta": songs added after it. */
 export const PLAYLIST_MORE_LIKE = 3;
 
+// ── The owner's music in the conversation prompt (his Spotify, summarized) ──
+/** How long the summary is kept before reading Spotify again. */
+export const PLAYLIST_PROFILE_TTL_MS = 30 * 60_000;
+/** After a failed read, how long the conversation goes on without it before trying again. */
+export const PLAYLIST_PROFILE_RETRY_MS = 2 * 60_000;
+/** His own lists read for the summary (in the order /me/playlists gives them). */
+export const PLAYLIST_PROFILE_LISTS_MAX = 30;
+/** Most-played artists named per time range. */
+export const PLAYLIST_PROFILE_TOP_ARTISTS = 15;
+/** Most-played songs named. */
+export const PLAYLIST_PROFILE_TOP_SONGS = 20;
+/** Artists of his own songs (liked + his lists), with how many each. */
+export const PLAYLIST_PROFILE_OWN_ARTISTS = 40;
+/** His own songs listed for Claude to pick from (the ones about the request first, then a spread). */
+export const PLAYLIST_PROFILE_SAMPLE = 80;
+/** His messages whose words filter that sample (the last ones). */
+export const PLAYLIST_PROFILE_KEYWORD_TURNS = 3;
+/** His most-played artists named in the refill round. */
+export const PLAYLIST_PROFILE_REFILL_ARTISTS = 15;
+
 // ── Remembered tastes (~/.pixel-agents/gustos-musica.json) ──
 export const PLAYLIST_TASTES_FILE = 'gustos-musica.json';
 export const PLAYLIST_TASTES_MAX = 120;
