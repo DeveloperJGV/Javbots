@@ -54,6 +54,30 @@ export function ShelfRarity({ game }: { game: Game }) {
   );
 }
 
+/** On the open sheet: the medal top right of the cover panel and the rarity mark bottom right, at sheet size. */
+export function CaseMarks({ game }: { game: Game }) {
+  const m = game.collector?.medal;
+  const r = game.collector?.rarity;
+  return (
+    <>
+      {m && (
+        <span
+          className="col-medal big"
+          title={medalLabel(m)}
+          dangerouslySetInnerHTML={{ __html: medalSvg(m.tier, m.asking) }}
+        />
+      )}
+      {r?.marked && isMarkedRarity(r.level) && (
+        <span
+          className="col-rare big"
+          title={RARITY_NAME[r.level]}
+          dangerouslySetInnerHTML={{ __html: raritySvg(r.level) }}
+        />
+      )}
+    </>
+  );
+}
+
 /** A link that opens outside the office, or plain text without one. */
 function Source({ name, url }: { name: string; url: string }) {
   if (!name && !url) return null;

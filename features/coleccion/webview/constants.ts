@@ -1031,6 +1031,8 @@ textarea.col-input { resize: none; height: 70px; line-height: 1.2; font-size: 18
 .col-medal { right: 0; top: -6px; }
 .col-box.front .col-medal { width: 27px; height: 27px; top: -9px; }
 .col-rare { right: 2px; bottom: 4px; }
+.col-medal.big { right: -14px; top: -20px; width: 54px; height: 54px; }
+.col-rare.big { right: -10px; bottom: -10px; width: 45px; height: 45px; }
 .col-mach .col-rare { right: -4px; bottom: -4px; }
 .col-box:hover .col-medal, .col-box.sel .col-medal { animation: col-medal-bob .5s steps(2) infinite; }
 @keyframes col-medal-bob { 50% { transform: translateY(-2px); } }

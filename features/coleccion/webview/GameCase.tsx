@@ -19,7 +19,7 @@ import {
 import { lookOf, lookVars } from './constants.js';
 import { ConditionSwitch, CoverPanel } from './CoverPanel.js';
 import { coverUrl } from './coverPixels.js';
-import { AppFacts } from './Medals.js';
+import { AppFacts, CaseMarks } from './Medals.js';
 
 const reduced = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -173,6 +173,7 @@ export function GameCase({
         >
           <div className="base">
             <CoverPanel game={game} look={look} search={search} state={state} send={send} />
+            <CaseMarks game={game} />
           </div>
           <div className="lid" ref={lidRef}>
             {coverArt ? (
