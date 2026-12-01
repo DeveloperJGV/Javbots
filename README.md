@@ -31,7 +31,7 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
   acuerda de tus gustos. Mientras piensa, gira un vinilo en pixel. Y llega la **Sala Xbox**, un cuarto de videojuegos
   nuevo en el piso Personal con el look «Medianoche 360» (pantalla grande con tarjeta de jugador, tira de luz verde,
   stand de prueba de consola). La **Colección** se mudó ahí en repisas de plástico blanco, y los accesorios repetidos
-  se ven juntos con un «×N».
+  se ven juntos con un «×N». El **librero** y los **cómics** se mudaron al cuarto de Freelance, junto al escritorio.
 - **28 de noviembre de 2026**: la **Colección de juegos** guarda también **consolas y accesorios** (pistola de luz,
   tapete, bazuca, guitarras, batería, teclado, micrófonos, controles), dibujados en pixel art al inicio de la repisa
   de su consola y con vida bajo el cursor: el pato que cae frente a la pistola, la batería que toca. Con cuántos

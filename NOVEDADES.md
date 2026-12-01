@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 1 de diciembre de 2026
 
+- **El librero y los cómics se mudan a Freelance.** En el piso Personal, el librero y el estante de cómics y manga
+  pasan del cuarto Cerebro al de Freelance, el que parece oficina: juntos contra la pared de arriba, junto al
+  escritorio, que ahora queda entre dos lámparas iguales. Se siguen abriendo con un clic. Cerebro queda más despejado.
 - **Platícale a la playlist.** En la Playlist del día ahora le escribes a la lista y te contesta: «rock en español
   para manejar de noche, que vaya subiendo, nada de baladas», y luego «quítale lo lento y que dure media hora más».
   Los mensajes pueden ser largos (hasta 2000 caracteres) y la plática se queda mientras armas esa lista.
