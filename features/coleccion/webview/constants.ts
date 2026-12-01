@@ -4,10 +4,15 @@ import type { CSSProperties } from 'react';
 export const COLECCION_SHELF_TYPE = 'COLECCION_SHELF';
 /** The same shelf in white plastic, in the video game room of the Personal floor (features/salaxbox). */
 export const COLECCION_SHELF_360_TYPE = 'COLECCION_SHELF_360';
+/** The picture on the video game room's wall: opens the panel on «Tus juegos más valiosos». */
+export const COLECCION_VALUABLE_TYPE = 'COLECCION_MEDALS_FRAME';
 export const COLECCION_PANEL_TYPES: readonly string[] = [
   COLECCION_SHELF_TYPE,
   COLECCION_SHELF_360_TYPE,
+  COLECCION_VALUABLE_TYPE,
 ];
+/** How many games the most valuable list shows. */
+export const VALUABLE_TOP = 10;
 
 /** Opening the page with this hash opens the panel (a link, or a check script, without the furniture). */
 export const COLECCION_OPEN_HASH = '#coleccion';
@@ -1031,6 +1036,27 @@ textarea.col-input { resize: none; height: 70px; line-height: 1.2; font-size: 18
 .col-medal { right: 0; top: -6px; }
 .col-box.front .col-medal { width: 27px; height: 27px; top: -9px; }
 .col-rare { right: 2px; bottom: 4px; }
+.col-valuable { width: min(560px, calc(100% - 32px)); }
+.col-vcounts { display: flex; gap: 18px; margin: 4px 0 12px; }
+.col-vcount { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; }
+.col-vcount b { font-weight: normal; }
+.col-vmedal { display: inline-block; width: 28px; height: 28px; font-style: normal; }
+.col-vmedal svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.col-vcount .col-vmedal { animation: col-bob 2.4s ease-in-out infinite; }
+.col-vcount:nth-child(2) .col-vmedal { animation-delay: -.6s; } .col-vcount:nth-child(3) .col-vmedal { animation-delay: -1.2s; }
+.col-vcount:nth-child(4) .col-vmedal { animation-delay: -1.8s; }
+.col-vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.col-vlist button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 24px 28px 1fr auto auto;
+  align-items: center; gap: 10px; padding: 4px 8px; cursor: pointer; background: rgba(255,255,255,.04); font-size: 18px; }
+.col-vlist button:hover, .col-vlist button:focus-visible { background: rgba(255,255,255,.12); }
+.col-vlist .n { color: var(--color-text-muted); text-align: right; }
+.col-vlist .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-vlist .p { color: var(--color-text-muted); font-size: 15px; }
+.col-vlist .v { color: #f2c230; }
+.col-vempty { color: var(--color-text-muted); font-size: 18px; }
+@keyframes col-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.col-medal.big { right: -14px; top: -20px; width: 54px; height: 54px; }
+.col-rare.big { right: -10px; bottom: -10px; width: 45px; height: 45px; }
 .col-mach .col-rare { right: -4px; bottom: -4px; }
 .col-box:hover .col-medal, .col-box.sel .col-medal { animation: col-medal-bob .5s steps(2) infinite; }
 @keyframes col-medal-bob { 50% { transform: translateY(-2px); } }

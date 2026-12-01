@@ -288,6 +288,19 @@ Igual que en la app del celular (`ValueMedal.kt`, `Medals.kt`, `RarityMarks.kt`)
 - Colores en `webview/constants.ts` (`MEDAL_COLORS`, `RARITY_COLORS`).
 - `mostValuable` y `medalCounts` (`core/appFields.ts`) ya existen para una futura vista «Tus juegos más valiosos».
 
+### Tus juegos más valiosos
+
+El botón «Más valiosos» de la cabecera (y el cuadro de la pared de la Sala Xbox, `COLECCION_MEDALS_FRAME`) abre un
+cajón con el conteo por metal y el top `VALUABLE_TOP` (10) de lo que tienes, con su medalla (`webview/Valuable.tsx`).
+Los cortes de las medallas son fijos (`MEDAL_CUTS_USD`), sin ajuste.
+
+### Separar `count` en piezas
+
+La oficina ya no escribe `count` (el ×N cuenta entradas, como la app). Para limpiar un archivo viejo, con la oficina
+cerrada: `npx tsx features/coleccion/scripts/separar-count.ts --probar` (solo cuenta y comprueba) y después, sin
+`--probar`. Deja `coleccion.backup-antes-separar-count-<fecha>.json`, copia la portada a cada copia, verifica y
+reescribe el archivo de forma atómica. Una segunda corrida no cambia nada.
+
 ## Caja o suelto
 
 `condition` vacío se dibuja con el de fábrica de su consola (`defaultCondition` en `core/cover.ts`): **suelto** para

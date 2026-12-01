@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 
 import { isSoundEnabled } from '../../../webview-ui/src/notificationSound.js';
 import { officeToken } from '../../../webview-ui/src/officeToken.js';
-import { COUNT_MAX, MODEL_MAX, TITLE_MAX } from '../core/constants.js';
+import { MODEL_MAX, TITLE_MAX } from '../core/constants.js';
 import { countOf, isoDay } from '../core/game.js';
 import {
   groupRepeatedPieces,
@@ -544,22 +544,6 @@ export function MachineForm({
         >
           No, se busca
         </button>
-      </div>
-      <div className="col-q">
-        <span className="k">Cuántos</span>
-        <input
-          className="col-input"
-          type="number"
-          min={1}
-          max={COUNT_MAX}
-          style={{ width: 80 }}
-          value={countOf(draft)}
-          aria-label="Cuántos"
-          onChange={(e) => {
-            const v = Math.max(1, Math.min(COUNT_MAX, Math.round(Number(e.target.value) || 1)));
-            set({ count: v > 1 ? v : undefined });
-          }}
-        />
       </div>
       {!draft.wanted && (
         <>
