@@ -249,6 +249,8 @@ export const PLAYLIST_MORE_LIKE = 3;
 // ── The owner's music in the conversation prompt (his Spotify, summarized) ──
 /** How long the summary is kept before reading Spotify again. */
 export const PLAYLIST_PROFILE_TTL_MS = 30 * 60_000;
+/** Longest a conversation turn waits for it (the rest of the read goes on in the background). */
+export const PLAYLIST_PROFILE_WAIT_MS = 12_000;
 /** After a failed read, how long the conversation goes on without it before trying again. */
 export const PLAYLIST_PROFILE_RETRY_MS = 2 * 60_000;
 /** His own lists read for the summary (in the order /me/playlists gives them). */

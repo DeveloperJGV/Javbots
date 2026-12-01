@@ -361,8 +361,14 @@ function coreTitle(title: string): string {
 /**
  * The best search result for a song Claude named, or undefined. The artist must match (one of the song's artists
  * contains it or the other way round) and the title too (same core title, or one starts with the other).
+ * `exact`: the same artist name and the same core title only (for a big list like his own songs, where a looser match
+ * would take "Love" for "Love of My Life").
  */
-export function matchSong(results: PoolSong[], want: WantedSong): PoolSong | undefined {
+export function matchSong(
+  results: PoolSong[],
+  want: WantedSong,
+  exact = false,
+): PoolSong | undefined {
   const artist = fold(want.artist);
   const title = coreTitle(want.title) || fold(want.title);
   if (!artist || !title) return undefined;
@@ -370,9 +376,9 @@ export function matchSong(results: PoolSong[], want: WantedSong): PoolSong | und
     s.artist
       .split(', ')
       .map(fold)
-      .some((a) => a && (a === artist || a.includes(artist) || artist.includes(a)));
-  const exact = results.find((s) => artistOk(s) && coreTitle(s.title) === title);
-  if (exact) return exact;
+      .some((a) => a && (a === artist || (!exact && (a.includes(artist) || artist.includes(a)))));
+  const same = results.find((s) => artistOk(s) && coreTitle(s.title) === title);
+  if (same || exact) return same;
   return results.find((s) => {
     if (!artistOk(s)) return false;
     const t = coreTitle(s.title) || fold(s.title);

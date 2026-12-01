@@ -182,3 +182,18 @@ export function profileText(p: MusicProfile, keys: string[]): ProfileText {
   }
   return { text: out.join('\n'), matched: hits.length, own: own.length };
 }
+
+/** Waits for `work`, but no longer than `ms` nor past `signal` aborting (`work` keeps running; its result is dropped). */
+export function untilFirst(work: Promise<unknown>, ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done);
+    work.then(done, done);
+  });
+}

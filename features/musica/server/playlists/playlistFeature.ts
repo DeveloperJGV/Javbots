@@ -41,6 +41,7 @@ import {
   PLAYLIST_PROFILE_REFILL_ARTISTS,
   PLAYLIST_PROFILE_RETRY_MS,
   PLAYLIST_PROFILE_TTL_MS,
+  PLAYLIST_PROFILE_WAIT_MS,
   PLAYLIST_RECENT_DAYS,
   PLAYLIST_RECIPES_MAX,
   PLAYLIST_REJECTED_MAX,
@@ -89,7 +90,13 @@ import {
   type ScoredSong,
   shuffle,
 } from './generator.js';
-import { keywordsOf, type MusicProfile, ownSongs, profileText } from './musicProfile.js';
+import {
+  keywordsOf,
+  type MusicProfile,
+  ownSongs,
+  profileText,
+  untilFirst,
+} from './musicProfile.js';
 import {
   type CreatedList,
   type PlaylistData,
@@ -1020,7 +1027,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
         const want = wants[i];
         const key = `${fold(want.title)}|${fold(want.artist)}`;
         // On screen, or one of his own songs (the exact version he keeps, and no search).
-        const known = matchSong(onScreen, want) ?? matchSong(profile?.own ?? [], want);
+        const known = matchSong(onScreen, want) ?? matchSong(profile?.own ?? [], want, true);
         if (known) {
           out[i] = known;
           continue;
@@ -1110,6 +1117,15 @@ export function createPlaylists(opts: PlaylistsOptions) {
       profile = { at: now(), own: profile?.own ?? [] };
       return undefined;
     }
+  }
+
+  /** The read in course, if any: a turn that gave up waiting doesn't start a second one. */
+  let profileRead: Promise<MusicProfile | undefined> | undefined;
+  function loadingProfile(): Promise<MusicProfile | undefined> {
+    profileRead ??= loadProfile().finally(() => {
+      profileRead = undefined;
+    });
+    return profileRead;
   }
 
   function promptContext(c: Chat): PromptContext {
@@ -1241,7 +1257,9 @@ export function createPlaylists(opts: PlaylistsOptions) {
     const ctrl = new AbortController();
     chatAbort = ctrl;
     try {
-      await loadProfile();
+      // Not longer than PLAYLIST_PROFILE_WAIT_MS (a slow or limited Spotify): the turn goes on without it, and the
+      // read finishes in the background for the next one. Detener stops the wait too.
+      await untilFirst(loadingProfile(), PLAYLIST_PROFILE_WAIT_MS, ctrl.signal);
       if (ctrl.signal.aborted)
         return { ok: false, reason: failureText('cancelled'), cancelled: true };
       const r = await claude.run(
