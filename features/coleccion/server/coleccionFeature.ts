@@ -497,5 +497,10 @@ export function toWireGame(g: Game): ColeccionGame {
   if (g.cover) out.cover = g.cover;
   if (g.coverArt) out.coverArt = { ...g.coverArt };
   if (g.coverNone) out.coverNone = g.coverNone;
+  if (g.kind) out.kind = g.kind;
+  if (g.count && g.count > 1) out.count = g.count;
+  if (g.model) out.model = g.model;
+  if (g.works) out.works = g.works;
+  if (g.collector) out.collector = { ...g.collector };
   return out;
 }

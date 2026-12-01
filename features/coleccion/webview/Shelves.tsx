@@ -12,7 +12,7 @@ import type { Game } from '../core/types.js';
 import { drawBoxFront, drawDisc, drawLooseCart } from './art.js';
 import { ConfirmButton } from './ColeccionBits.js';
 import { coleccionStore } from './coleccionStore.js';
-import { isDusty, isNew, shelfCount, shortPrice } from './coleccionText.js';
+import { isDusty, isNew, machinesCount, shelfCount, shortPrice } from './coleccionText.js';
 import {
   lookOf,
   lookVars,
@@ -22,6 +22,8 @@ import {
   SHELF_FOCUS_MARGIN_PX,
 } from './constants.js';
 import { coverStyle, type PixelSpec, useNearView, usePixelCover } from './coverPixels.js';
+import { machineSize } from './machineArt.js';
+import { MachineStand } from './Machines.js';
 import {
   batchIds,
   boxArt,
@@ -191,6 +193,7 @@ export function ShelfRow({
   const rowH = Math.max(
     look.h,
     ...owned.map((g) => pieceSize(pieceOf(g, !!g.coverArt), g.platform, style, look).h),
+    ...shelf.machines.map((m) => machineSize(m).h),
   );
   const wood = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -303,8 +306,21 @@ export function ShelfRow({
             </>
           )}
           {counts.halfway && ` · ${counts.halfway}`}
+          {machinesCount(shelf.machines) && ` · ${machinesCount(shelf.machines)}`}
         </span>
         {lit && <span className="star">★ lo que más tienes</span>}
+        {shelf.machines.length === 0 && (
+          <button
+            type="button"
+            className="col-mini"
+            title={`Agregar la consola, un control o un accesorio de ${shelf.name}`}
+            onClick={() =>
+              coleccionStore.newMachine(shelf.platform === 'otra' ? '' : shelf.platform, 'consola')
+            }
+          >
+            + Aparato
+          </button>
+        )}
         {onCondition && owned.length >= 2 && (
           <span className="all">
             {toBox.length > 0 && (
@@ -348,6 +364,12 @@ export function ShelfRow({
       </div>
       <div className="col-wood" ref={wood} onPointerDown={onPointerDown}>
         <div className="col-track" ref={track} style={{ '--h': `${rowH + 34}px` } as CSSProperties}>
+          <MachineStand
+            machines={shelf.machines}
+            platform={shelf.platform}
+            selectedId={selectedId}
+            onOpen={open}
+          />
           {shelf.runs.map((run) =>
             run.series !== null ? (
               <div className="col-run series" key={`s:${run.items[0].id}`}>

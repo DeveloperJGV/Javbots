@@ -5,6 +5,7 @@ import { COLLECTION_FILE_VERSION, GAMES_MAX, TRASH_MAX } from '../core/constants
 import type { CoverArt } from '../core/cover.js';
 import { sameCoverTitle } from '../core/coverMatch.js';
 import {
+  collectorOf,
   gameFileContent,
   isGameId,
   isoDay,
@@ -54,6 +55,12 @@ export interface CollectionStore {
 interface Entry {
   game: Game;
   unknown: Record<string, unknown>;
+}
+
+/** The game with what the phone app's collector mode wrote on it (read from its unknown fields), for showing. */
+function withCollector(e: Entry): Game {
+  const collector = collectorOf(e.unknown);
+  return collector ? { ...e.game, collector } : e.game;
 }
 
 /** The whole collection in one JSON file, written atomically (tmp + rename), with a size cap. */
@@ -119,7 +126,11 @@ export function createCollectionStore(opts: CollectionStoreOptions): CollectionS
       problems.push(
         `${COLLECTION_FILE} es de una versión más nueva (${version}); se conservan los campos que no conozco.`,
       );
-    for (const r of result.games) entries.set(r.game.id, { game: r.game, unknown: r.unknown });
+    for (const r of result.games) {
+      // Shown only: filled from the phone app's fields, never from the file itself
+      delete r.game.collector;
+      entries.set(r.game.id, { game: r.game, unknown: r.unknown });
+    }
     topUnknown = result.unknown;
     trash = result.trash;
     problems.push(...result.problems);
@@ -175,6 +186,8 @@ export function createCollectionStore(opts: CollectionStoreOptions): CollectionS
     if (!previous && entries.size >= GAMES_MAX)
       throw new Error(`la colección ya tiene ${GAMES_MAX} juegos`);
     const game = mergeSave(previous?.game, read.game, today, new Date(now()).toISOString());
+    // What the phone app's collector mode wrote is shown, never taken from a page
+    delete game.collector;
     // The cover is the server's: what the client sends for it is ignored, what was there stays. Except when the
     // title or the console changed: a cover a source found for the old one no longer fits (an uploaded one is the
     // person's and stays), and an old «Ninguna» was about another game
@@ -273,8 +286,11 @@ export function createCollectionStore(opts: CollectionStoreOptions): CollectionS
 
   return {
     file: () => file,
-    games: () => [...entries.values()].map((e) => e.game),
-    get: (id) => entries.get(id)?.game,
+    games: () => [...entries.values()].map(withCollector),
+    get: (id) => {
+      const e = entries.get(id);
+      return e && withCollector(e);
+    },
     problems: () => [...problems],
     check,
     save,

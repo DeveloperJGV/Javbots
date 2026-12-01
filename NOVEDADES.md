@@ -3,6 +3,19 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 28 de noviembre de 2026
+
+- **Consolas y accesorios en la Colección.** Cada repisa enseña primero sus aparatos, dibujados en pixel art: la
+  consola gris de 8 bits, la de 16 bits, la pistola de luz, el tapete de botones, la bazuca, guitarras, batería,
+  teclado, micrófonos y controles. Se agregan a mano con «+ Aparato», con cuántos tienes (cuatro micrófonos son una
+  pieza «×4»), si funciona o tiene la carcasa rota, su modelo y notas.
+- **Con vida.** Al pasar el cursor, a la pistola le pasa un pato frente al cañón y cae al disparar, la batería golpea
+  sus tambores, el tapete enciende sus botones, la guitarra vibra y el micrófono suena. La ficha de la batería tiene
+  «¡Redoble!» (suena si el sonido de la oficina está prendido).
+- **Lo que anota la app del celular se respeta.** La edición, lo que costó y lo que vale se ven en la ficha; las
+  fotos de consolas de Wikimedia Commons (con su licencia y autor) y las portadas de LaunchBox y Wikipedia ya no se
+  pierden al guardar en la oficina.
+
 ## 24 de noviembre de 2026
 
 - **El librero y el estante de cómics ya tienen lugar.** En el piso Personal, en el cuarto Cerebro: el librero junto a

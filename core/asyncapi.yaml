@@ -1487,7 +1487,16 @@ components:
         Mexico for the artists they listen to most. Privileged connections only.
       type: object
       additionalProperties: false
-      required: [type, googleConfigured, googleConnected, ticketmasterConfigured, concerts, found, searching]
+      required:
+        [
+          type,
+          googleConfigured,
+          googleConnected,
+          ticketmasterConfigured,
+          concerts,
+          found,
+          searching,
+        ]
       properties:
         type:
           const: concertsStatus
@@ -2008,7 +2017,23 @@ components:
         Privileged connections only.
       type: object
       additionalProperties: false
-      required: [type, connected, today, plants, supplies, inbox, recent, checks, saving, defaultTime, calendarName, taskListName, folderName, eventPrefix]
+      required:
+        [
+          type,
+          connected,
+          today,
+          plants,
+          supplies,
+          inbox,
+          recent,
+          checks,
+          saving,
+          defaultTime,
+          calendarName,
+          taskListName,
+          folderName,
+          eventPrefix,
+        ]
       properties:
         type:
           const: jardinStatus
@@ -4057,8 +4082,26 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, title, platform, wanted, region, condition, progress, players, coop, length, series, owner, notes,
-         price, seenAt, addedAt, lastPlayed, updatedAt]
+        [
+          id,
+          title,
+          platform,
+          wanted,
+          region,
+          condition,
+          progress,
+          players,
+          coop,
+          length,
+          series,
+          owner,
+          notes,
+          price,
+          seenAt,
+          addedAt,
+          lastPlayed,
+          updatedAt,
+        ]
       properties:
         id:
           type: string
@@ -4113,6 +4156,44 @@ components:
           description: >-
             ISO time the person answered «Ninguna» to its cover choice (set only by the server): Buscar las que faltan
             leaves it alone until it is searched by hand, its title or console changes, or it gets a cover.
+        kind:
+          type: string
+          description: Absent or empty for a game; consola or accesorio for a machine (controllers are accesorio).
+        count:
+          type: integer
+          description: How many equal ones (absent = 1).
+        model:
+          type: string
+          description: Model as printed on its label.
+        works:
+          type: string
+          description: A machine - funciona, carcasa-rota, falla or no-funciona (absent = not said).
+        collector:
+          $ref: '#/components/schemas/ColeccionCollector'
+
+    ColeccionCollector:
+      description: >-
+        What the phone app's collector mode wrote on an item (edition, purchase, value), for showing only; set by the
+        server, ignored when a page sends it. Money in whole units; 0 = not said. worth is in Mexican pesos; worthUsd
+        only when the value came in dollars with no rate.
+      type: object
+      additionalProperties: false
+      required: [edition, paid, paidCurrency, worth, worthUsd, worthKind, worthAt]
+      properties:
+        edition:
+          type: string
+        paid:
+          type: integer
+        paidCurrency:
+          type: string
+        worth:
+          type: integer
+        worthUsd:
+          type: integer
+        worthKind:
+          type: string
+        worthAt:
+          type: string
 
     ColeccionCoverArt:
       description: >-
@@ -4132,10 +4213,16 @@ components:
           type: string
         type:
           $ref: '#/components/schemas/ColeccionCoverType'
+        license:
+          type: string
+          description: A free image (source commons, written by the phone app) - its license.
+        author:
+          type: string
+          description: A free image (source commons) - its author.
 
     ColeccionCoverSource:
       type: string
-      enum: [libretro, igdb, subida]
+      enum: [libretro, igdb, subida, launchbox, wikipedia, commons]
 
     ColeccionCoverType:
       type: string
@@ -4474,8 +4561,31 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, title, authors, publisher, genre, year, isbn, language, format, pages, series, seriesNumber, reading,
-         owner, lentTo, lentAt, notes, wanted, price, seenAt, addedAt, finishedAt, updatedAt]
+        [
+          id,
+          title,
+          authors,
+          publisher,
+          genre,
+          year,
+          isbn,
+          language,
+          format,
+          pages,
+          series,
+          seriesNumber,
+          reading,
+          owner,
+          lentTo,
+          lentAt,
+          notes,
+          wanted,
+          price,
+          seenAt,
+          addedAt,
+          finishedAt,
+          updatedAt,
+        ]
       properties:
         id:
           type: string
@@ -4890,8 +5000,27 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, title, writers, artists, publisher, localPublisher, kind, genre, year, language, format, totalVolumes,
-         finished, readUpTo, owner, notes, volumes, addedAt, updatedAt]
+        [
+          id,
+          title,
+          writers,
+          artists,
+          publisher,
+          localPublisher,
+          kind,
+          genre,
+          year,
+          language,
+          format,
+          totalVolumes,
+          finished,
+          readUpTo,
+          owner,
+          notes,
+          volumes,
+          addedAt,
+          updatedAt,
+        ]
       properties:
         id:
           type: string

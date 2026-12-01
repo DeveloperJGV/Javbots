@@ -1,4 +1,4 @@
-import { byTitle } from './game.js';
+import { byTitle, isMachine } from './game.js';
 import type { Game, SessionLength } from './types.js';
 
 /** "¿Qué jugamos hoy?": who plays, for how long, what's wanted, and on which console ('' = any). */
@@ -20,7 +20,9 @@ export function defaultAsk(games: readonly Game[]): TonightAsk {
   return {
     players: 2,
     time: '1h',
-    mood: games.some((g) => !g.wanted && g.progress === 'a-medias') ? 'medias' : 'cualquiera',
+    mood: games.some((g) => !g.wanted && !isMachine(g) && g.progress === 'a-medias')
+      ? 'medias'
+      : 'cualquiera',
     platform: '',
   };
 }
@@ -61,7 +63,7 @@ function mix(id: string, seed: number): number {
 export function tonightCandidates(games: readonly Game[], ask: TonightAsk, seed = 0): Game[] {
   const fits = FITS[ask.time];
   const list = games.filter((g) => {
-    if (g.wanted) return false;
+    if (g.wanted || isMachine(g)) return false;
     if (ask.platform && g.platform !== ask.platform) return false;
     // Unknown player count: assume it is for one
     if (ask.players > 1 && (g.players || 1) < ask.players) return false;

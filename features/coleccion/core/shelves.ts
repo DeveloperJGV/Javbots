@@ -1,4 +1,4 @@
-import { byTitle } from './game.js';
+import { byTitle, countOf, isMachine } from './game.js';
 import { platformById, platformOrder, PLATFORMS } from './platforms.js';
 import type { Game } from './types.js';
 
@@ -11,6 +11,8 @@ export interface Shelf {
   era: string;
   cartridge: boolean;
   runs: ShelfRun[];
+  /** Its consoles and accessories (owned and wanted), at the start of the shelf: consoles first, then by name. */
+  machines: Game[];
   /** Games owned on this shelf (not counting wanted gaps). */
   owned: number;
   wanted: number;
@@ -43,7 +45,9 @@ export function buildShelves(games: readonly Game[], bySeries: boolean): Shelf[]
     (a, b) => platformOrder(a) - platformOrder(b) || a.localeCompare(b),
   );
   return ids.map((id) => {
-    const list = [...(groups.get(id) ?? [])].sort(byTitle);
+    const all = groups.get(id) ?? [];
+    const list = all.filter((g) => !isMachine(g)).sort(byTitle);
+    const machines = all.filter(isMachine).sort(byMachine);
     const p = platformById(id);
     return {
       platform: id,
@@ -51,6 +55,7 @@ export function buildShelves(games: readonly Game[], bySeries: boolean): Shelf[]
       era: p?.era ?? 'Otras',
       cartridge: p?.cartridge ?? false,
       runs: shelfRuns(list, bySeries),
+      machines,
       owned: list.filter((g) => !g.wanted).length,
       wanted: list.filter((g) => g.wanted).length,
       halfway: list.filter((g) => !g.wanted && g.progress === 'a-medias').length,
@@ -80,6 +85,10 @@ function shelfRuns(sorted: Game[], bySeries: boolean): ShelfRun[] {
   for (const g of sorted) if (!grouped.has(g.id)) runs.push({ series: null, items: [g] });
   return runs;
 }
+
+/** Consoles first, then accessories; by name inside each. */
+export const byMachine = (a: Game, b: Game): number =>
+  (a.kind === 'consola' ? 0 : 1) - (b.kind === 'consola' ? 0 : 1) || byTitle(a, b);
 
 /** The items of a shelf in the order they stand (for the keyboard and "next / previous"). */
 export const shelfItems = (shelf: Shelf): Game[] => shelf.runs.flatMap((r) => r.items);
@@ -147,16 +156,20 @@ export function knownSeries(games: readonly Game[]): string[] {
 }
 
 /** The whole collection in numbers, for the header. */
-export function totals(games: readonly Game[]): {
+export function totals(items: readonly Game[]): {
   owned: number;
   wanted: number;
   platforms: number;
+  /** Consoles and accessories owned, counting how many equal ones each is. */
+  machines: number;
 } {
+  const games = items.filter((g) => !isMachine(g));
   const owned = games.filter((g) => !g.wanted);
   return {
     owned: owned.length,
     wanted: games.length - owned.length,
     platforms: new Set(owned.map((g) => g.platform)).size,
+    machines: items.filter((g) => isMachine(g) && !g.wanted).reduce((n, g) => n + countOf(g), 0),
   };
 }
 

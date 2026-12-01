@@ -1510,6 +1510,11 @@ export interface ColeccionGame {
   cover?: string;
   coverArt?: ColeccionCoverArt;
   coverNone?: string;
+  kind?: string;
+  count?: number;
+  model?: string;
+  works?: string;
+  collector?: ColeccionCollector;
 }
 
 export interface ColeccionCoverArt {
@@ -1517,11 +1522,24 @@ export interface ColeccionCoverArt {
   key: string;
   at: string;
   type: ColeccionCoverType;
+  license?: string;
+  author?: string;
 }
 
-export type ColeccionCoverSource = 'libretro' | 'igdb' | 'subida';
+export type ColeccionCoverSource =
+  'libretro' | 'igdb' | 'subida' | 'launchbox' | 'wikipedia' | 'commons';
 
 export type ColeccionCoverType = 'png' | 'jpg' | 'webp';
+
+export interface ColeccionCollector {
+  edition: string;
+  paid: number;
+  paidCurrency: string;
+  worth: number;
+  worthUsd: number;
+  worthKind: string;
+  worthAt: string;
+}
 
 export interface ColeccionCoverState {
   id: string;
@@ -1932,10 +1950,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1070;
+  action: AnonymousSchema_1083;
 }
 
-export type AnonymousSchema_1070 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1083 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
