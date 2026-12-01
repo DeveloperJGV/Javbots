@@ -228,6 +228,9 @@ const ROOM_GLOWS: Record<string, Glow> = {
   JARDIN_REFLECTING_POOL: at(SCREEN, 8),
   JARDIN_SMART_POT: at(GREEN_SCREEN, 8),
   JARDIN_SENSOR: at(GREEN_SCREEN, 8),
+  // «Humo y Estrellas»: the string lights and the lanterns on the little tables
+  AZOTEA_GUIRNALDA: at(STRING, 14),
+  AZOTEA_MESITA: at(STRING, 4),
 };
 /** A private pack's light for this furniture type (WebviewPack.glow), its color parsed once. */
 const packRgb = new Map<string, Rgb>();

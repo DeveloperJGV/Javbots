@@ -1,3 +1,4 @@
+import { renderRoofSky } from '../../../../features/jardin/webview/cielo.js';
 import type { ColorValue } from '../../components/ui/types.js';
 import {
   AREA_ACTIVE_ALPHA_MULTIPLIER,
@@ -978,6 +979,9 @@ export function renderFrame(
   // Center map in viewport + pan offset (integer device pixels). Shared with
   // the DOM overlays so a label lands exactly on the sprite it belongs to.
   const { offsetX, offsetY } = mapOffset(canvasWidth, canvasHeight, cols, rows, zoom, panX, panY);
+
+  // Optional feature (features/jardin): the roof's sky behind the parapet, on a floor with the water tank
+  renderRoofSky(ctx, tileMap, furniture, cols, offsetX, offsetY, zoom);
 
   // Draw tiles (floor + wall base color)
   renderTileGrid(ctx, tileMap, offsetX, offsetY, zoom, tileColors, layoutCols);

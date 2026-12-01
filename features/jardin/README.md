@@ -23,6 +23,14 @@ Si una planta dice cuál es su mueble (su tipo, por ejemplo `JARDIN_MONSTERA`), 
 gris y un poco caído) mientras su riego esté atrasado, y un clic en él abre el panel con esa planta primero
 (`webview/jardinFurniture.ts`, sirve para cualquier dibujo de planta).
 
+## El ambiente de azotea («Humo y Estrellas»)
+
+Un piso con el **tinaco** (`AZOTEA_TINACO`) tiene cielo en las filas vacías de arriba del pretil
+(`webview/cielo.ts`, se dibuja antes que el suelo). Sigue el día y la noche de la oficina: de día, azul con nubes
+lentas; de noche, estrellas que respiran despacio, luna, ventanas prendidas, la luz de la antena y una estrella fugaz
+cada 45 a 120 s. Las guirnaldas y los farolitos se prenden de noche con la luz de la oficina (`lighting.ts`). Las
+sillas plegables (`AZOTEA_SILLA`) son asientos, como las de la oficina.
+
 ## Avisos en Google
 
 Usa la sesión de Google de la oficina ([features/google](../google/README.md)): permisos de **Calendar**, **Tasks** y
@@ -123,14 +131,14 @@ Los nombres se cambian en `jardin.json`, en `"ajustes"` (si falta, los de abajo)
 
 ## Carpetas
 
-| Carpeta    | Qué hay                                                                                                                                                          |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server/`  | `jardinFeature.ts` (panel, Drive, entrada, piso), `jardinSync.ts` (eventos y tareas), `jardinGoogle.ts`, `jardinNotes.ts` (reglas de las notas), `jardinData.ts` |
-| `webview/` | `JardinPanel.tsx`, `JardinFotos.tsx` (galería y "Quitar foto"), `jardinText.ts`, `jardinFurniture.ts` (plantas sedientas), `jardinStore.ts`                      |
-| `arte/`    | `plano.cjs` arma el plano de la azotea                                                                                                                           |
-| `planos/`  | `azotea.json`: el plano por defecto del piso                                                                                                                     |
-| `skill/`   | La skill del jardín                                                                                                                                              |
-| `test/`    | Pruebas del servidor (con un doble de Google: Calendar, Tasks y Drive, sin red) y de la página                                                                   |
+| Carpeta    | Qué hay                                                                                                                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server/`  | `jardinFeature.ts` (panel, Drive, entrada, piso), `jardinSync.ts` (eventos y tareas), `jardinGoogle.ts`, `jardinNotes.ts` (reglas de las notas), `jardinData.ts`                                                                        |
+| `webview/` | `cielo.ts` (el cielo detrás del pretil: día y noche, estrellas, estrella fugaz, edificios), `JardinPanel.tsx`, `JardinFotos.tsx` (galería y "Quitar foto"), `jardinText.ts`, `jardinFurniture.ts` (plantas sedientas), `jardinStore.ts` |
+| `arte/`    | `plano.cjs` arma el plano de la azotea; `azotea.py` dibuja el tinaco, la guirnalda de foquitos, la silla plegable y la mesita con farolito (`assets/furniture/AZOTEA_*`)                                                                |
+| `planos/`  | `azotea.json`: el plano por defecto del piso                                                                                                                                                                                            |
+| `skill/`   | La skill del jardín                                                                                                                                                                                                                     |
+| `test/`    | Pruebas del servidor (con un doble de Google: Calendar, Tasks y Drive, sin red) y de la página                                                                                                                                          |
 
 Toca al resto del proyecto en: el piso de azotea (`roof` en `core/src/offices.ts` y `server/src/officeRegistry.ts`),
 mensajes en `core/asyncapi.yaml` (`jardinStatus` y los que llevan `Jardin`, como `removeJardinPhoto`), el registro
