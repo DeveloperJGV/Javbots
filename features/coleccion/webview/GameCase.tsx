@@ -19,6 +19,7 @@ import {
 import { lookOf, lookVars } from './constants.js';
 import { ConditionSwitch, CoverPanel } from './CoverPanel.js';
 import { coverUrl } from './coverPixels.js';
+import { AppFacts } from './Medals.js';
 
 const reduced = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -218,6 +219,7 @@ export function GameCase({
                   {addedText(game, today)}
                 </div>
               </div>
+              <AppFacts c={game.collector} isMachine={false} />
               {series.length > 1 && (
                 <>
                   <h4>Serie {game.series}</h4>

@@ -44,6 +44,78 @@ export interface CollectorView {
   worthKind: string;
   /** value.at, as written. */
   worthAt: string;
+  /** value.basis (completo, suelto or sellado), value.source and value.url: what the worth is for and where from. */
+  worthBasis?: string;
+  worthSource?: string;
+  worthUrl?: string;
+  /** purchase.place and purchase.date. */
+  paidPlace?: string;
+  paidDate?: string;
+  /** The value medal (owned games only, worked out from `value` like the phone app does). */
+  medal?: ValueMedal;
+  /** The phone app's `rarity`, when it has a level. */
+  rarity?: RarityView;
+  /** The phone app's `release`: the year it came out, and where that was read. */
+  release?: ReleaseView;
+  /** The phone app's `contents`: what the copy has. */
+  contents?: ContentsView;
+  /** The source of the phone app's `mediaArt` (a picture of the disc or cartridge, kept as it came). */
+  mediaArt?: string;
+}
+
+/** Value medal tiers, low to high (the phone app's `ValueTier` wire names). */
+export const MEDAL_TIERS = ['bronce', 'plata', 'oro', 'diamante'] as const;
+export type MedalTier = (typeof MEDAL_TIERS)[number];
+
+/**
+ * A piece's value medal: its tier, the dollars that decide it (and the same in pesos, 0 when unknown), whether the
+ * value comes from an asking price (`anuncio`: drawn hollow and dotted, "sin confirmar") or the owner wrote it.
+ */
+export interface ValueMedal {
+  tier: MedalTier;
+  usd: number;
+  mxn: number;
+  asking: boolean;
+  own: boolean;
+}
+
+/** The phone app's rarity levels: games, then hardware. */
+export const GAME_RARITIES = ['comun', 'poco_comun', 'raro', 'muy_raro'] as const;
+export const HARDWARE_RARITIES = ['serie', 'especial', 'limitada', 'escasa'] as const;
+export type RarityLevel = (typeof GAME_RARITIES)[number] | (typeof HARDWARE_RARITIES)[number];
+
+/** One reason a piece is rare, with where it was read. */
+export interface RaritySignal {
+  what: string;
+  source: string;
+  url: string;
+}
+
+export interface RarityView {
+  level: RarityLevel;
+  /** It carries a mark on the shelf (raro, muy raro, especial, limitada, escasa, fitting its kind, owned). */
+  marked: boolean;
+  reason: string;
+  signals: RaritySignal[];
+  /** The owner set it by hand (`kind: "propio"`). */
+  own: boolean;
+  at: string;
+}
+
+export interface ReleaseView {
+  year: number;
+  source: string;
+  url: string;
+  own: boolean;
+}
+
+export interface ContentsView {
+  box: boolean;
+  manual: boolean;
+  media: boolean;
+  extras: string;
+  /** nuevo, bueno, maltratado or "". */
+  state: string;
 }
 
 /**

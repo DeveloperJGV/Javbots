@@ -139,8 +139,9 @@ describe('coleccion: consoles and accessories in the same games list', () => {
   });
 
   it('shows what the phone app wrote: edition, what it cost and what it is worth', () => {
-    const { unknown } = normalizeGame(PHONE_CONSOLE, TODAY)!;
-    expect(collectorOf(unknown)).toEqual({
+    const { game, unknown } = normalizeGame(PHONE_CONSOLE, TODAY)!;
+    // A console: its worth shows, with no medal
+    expect(collectorOf(unknown, game)).toEqual({
       edition: 'Edición de ejemplo',
       paid: 900,
       paidCurrency: 'MXN',
@@ -148,6 +149,11 @@ describe('coleccion: consoles and accessories in the same games list', () => {
       worthUsd: 0,
       worthKind: 'propio',
       worthAt: '2026-11-23',
+      worthBasis: 'suelto',
+      paidPlace: 'Un tianguis',
+      paidDate: '2026-11-03',
+      contents: { box: false, manual: false, media: true, extras: '', state: 'bueno' },
+      mediaArt: 'launchbox',
     });
     // Dollars with a rate become pesos; "asked, no price" (both 0) is no worth
     expect(collectorOf({ value: { usd: 10, mxn: 0, rate: 18 } })?.worth).toBe(180);

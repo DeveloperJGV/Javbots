@@ -91,6 +91,28 @@ export const COL_SERIES = '#cca700';
 /** Paper of the case's back and of the "se busca" poster. */
 export const COL_PAPER = '#efe3c6';
 export const COL_PAPER_INK = '#2b2233';
+/** Value medals: the phone app's metals (theme/Palette.kt), their sparkle, and how light and shade are mixed in. */
+export const MEDAL_COLORS = {
+  bronce: '#cd7f32',
+  plata: '#b8bcc8',
+  oro: '#f2c230',
+  diamante: '#7fddf0',
+} as const;
+export const MEDAL_SHINE = '#ffffff';
+export const MEDAL_RIBBON = '#746fff';
+export const MEDAL_LIGHT = 0.55;
+export const MEDAL_SHADE = 0.38;
+export const RIBBON_SHADE = 0.35;
+/** Rarity marks (piece/RarityMarks.kt): each level its own shape, these its colors. */
+export const RARITY_COLORS = {
+  raro: '#89d185',
+  muy_raro: '#746fff',
+  especial: '#ff8a8a',
+  limitada: '#f2c230',
+  escasa: '#746fff',
+} as const;
+export const RARITY_LIGHT = 0.5;
+export const RARITY_SHADE = 0.4;
 /** Disc colors (drawn on a canvas). */
 export const DISC_COLORS = {
   hub: '#bfc4cc',
@@ -1001,4 +1023,45 @@ textarea.col-input { resize: none; height: 70px; line-height: 1.2; font-size: 18
 .col-mach-sheet .hint, .col-q .hint { font-size: 15px; color: var(--color-text-muted); }
 .col-mach-preview { flex: none; display: grid; place-items: center; min-width: 90px; }
 
+/* Value medals and rarity marks (the phone app's shapes, 2 screen px per art pixel; 3 on a box seen from the front) */
+.col-mfr { position: absolute; inset: 0; pointer-events: none; border: 2px solid var(--metal); z-index: 2; }
+.col-mfr.ask { border-style: dashed; }
+.col-medal, .col-rare { position: absolute; width: 18px; height: 18px; pointer-events: none; z-index: 3; image-rendering: pixelated; }
+.col-medal svg, .col-rare svg, .col-plaque i svg { display: block; width: 100%; height: 100%; }
+.col-medal { right: 0; top: -6px; }
+.col-box.front .col-medal { width: 27px; height: 27px; top: -9px; }
+.col-rare { right: 2px; bottom: 4px; }
+.col-mach .col-rare { right: -4px; bottom: -4px; }
+.col-box:hover .col-medal, .col-box.sel .col-medal { animation: col-medal-bob .5s steps(2) infinite; }
+@keyframes col-medal-bob { 50% { transform: translateY(-2px); } }
+/* The sparkle: a cross at the top left corner, inside the piece; each piece in its own turn of the cycle */
+.col-spk { position: absolute; left: 4px; top: 4px; width: 10px; height: 10px; pointer-events: none; z-index: 3; opacity: 0;
+  animation: col-spk 9.6s step-end infinite; }
+.col-spk::before, .col-spk::after { content: ''; position: absolute; background: ${MEDAL_SHINE}; box-shadow: 0 0 0 1px ${COL_INK}; }
+.col-spk::before { left: 0; right: 0; top: 4px; height: 2px; }
+.col-spk::after { top: 0; bottom: 0; left: 4px; width: 2px; }
+@keyframes col-spk {
+  0% { opacity: 0; transform: scale(1); }
+  95.3125% { opacity: 1; transform: scale(.4); }
+  96.875% { opacity: 1; transform: scale(1); }
+  98.4375% { opacity: 1; transform: scale(.4); }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .col-spk { display: none; } }
+/* On a sheet: plaques and what the phone app wrote */
+.col-app { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+.col-app .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.col-app .say { font-size: 16px; line-height: 1.15; }
+.col-app .fact { font-size: 17px; line-height: 1.1; }
+.col-app .fact span { color: var(--paper-muted); margin-right: 6px; }
+.col-app a { color: inherit; text-decoration: underline dotted; }
+.col-plaque { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 5px; font-size: 16px; line-height: 1;
+  color: ${COL_INK}; background: var(--metal, ${COL_PAPER}); border: 2px solid ${COL_INK}; box-shadow: 2px 2px 0px ${COL_INK}; }
+.col-plaque i { width: 18px; height: 18px; flex: none; image-rendering: pixelated; }
+.col-plaque.medal.ask { background: ${COL_PAPER}; border: 2px dashed var(--metal); outline: 2px solid ${COL_INK}; outline-offset: -4px; }
+.col-plaque.rare { background: ${COL_PAPER}; box-shadow: inset 0 0 0 2px var(--tone, ${COL_PAPER}), 2px 2px 0px ${COL_INK}; }
+.col-plaque.rare.plain { padding-left: 8px; }
+.col-signals { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.2; }
+.col-mach-sheet .col-app .fact span, .col-mach-sheet .col-app .say { color: inherit; }
+.col-mach-sheet .col-app .fact span { color: var(--color-text-muted); }
 `;

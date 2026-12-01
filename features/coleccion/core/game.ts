@@ -1,3 +1,4 @@
+import { contentsOf, medalOf, mediaArtOf, rarityOf, releaseOf } from './appFields.js';
 import {
   BARCODE_MAX,
   COUNT_MAX,
@@ -5,6 +6,7 @@ import {
   DEFAULT_TITLE,
   EDITION_MAX,
   EXTERNAL_ID_MAX,
+  EXTRAS_MAX,
   GAME_ID_LENGTH,
   GAME_ID_PATTERN,
   GAMES_MAX,
@@ -14,8 +16,10 @@ import {
   OWNER_MAX,
   PLAYERS_MAX,
   PRICE_MAX,
+  RARITY_SOURCE_MAX,
   SEEN_AT_MAX,
   SERIES_MAX,
+  SOURCE_URL_MAX,
   TITLE_MAX,
 } from './constants.js';
 import { isIsoTime, normalizeCoverArt } from './cover.js';
@@ -25,6 +29,8 @@ import {
   type Game,
   KINDS,
   LENGTHS,
+  MEDAL_TIERS,
+  type MedalTier,
   PROGRESS,
   type ReadGame,
   REGIONS,
@@ -265,16 +271,24 @@ const objectOf = (v: unknown): Record<string, unknown> | null =>
  * What the phone app's collector mode wrote (`edition`, `purchase`, `value`, kept among the unknown fields of an
  * item), for showing; undefined when it wrote none. A value with both amounts at 0 means "asked, no price": no worth.
  */
-export function collectorOf(unknown: Record<string, unknown>): CollectorView | undefined {
+export function collectorOf(
+  unknown: Record<string, unknown>,
+  item: Pick<Game, 'kind' | 'wanted'> = { wanted: false },
+): CollectorView | undefined {
   const purchase = objectOf(unknown.purchase);
   const value = objectOf(unknown.value);
   const edition = str(unknown.edition, EDITION_MAX);
-  if (!purchase && !value && !edition) return undefined;
+  const rarity = rarityOf(item, unknown.rarity);
+  const release = releaseOf(unknown.release);
+  const contents = contentsOf(unknown.contents);
+  const mediaArt = mediaArtOf(unknown.mediaArt);
+  if (!purchase && !value && !edition && !rarity && !release && !contents && !mediaArt)
+    return undefined;
   const mxn = num(value?.mxn);
   const usd = num(value?.usd);
   const rate = num(value?.rate);
   const currency = str(purchase?.currency, 3).toUpperCase();
-  return {
+  const view: CollectorView = {
     edition,
     paid: Math.round(num(purchase?.price)),
     paidCurrency: /^[A-Z]{3}$/.test(currency) ? currency : 'MXN',
@@ -283,6 +297,24 @@ export function collectorOf(unknown: Record<string, unknown>): CollectorView | u
     worthKind: str(value?.kind, 20),
     worthAt: str(value?.at, 40),
   };
+  // The rest only when it says something, so a piece without them reads as before
+  const basis = str(value?.basis, 20);
+  if (basis) view.worthBasis = basis;
+  const source = str(value?.source, RARITY_SOURCE_MAX);
+  if (source) view.worthSource = source;
+  const url = str(value?.url, SOURCE_URL_MAX);
+  if (/^https?:\/\/\S+$/i.test(url)) view.worthUrl = url;
+  const place = str(purchase?.place, EXTRAS_MAX);
+  if (place) view.paidPlace = place;
+  const date = str(purchase?.date, 10);
+  if (DAY_PATTERN.test(date)) view.paidDate = date;
+  const medal = medalOf(item, value);
+  if (medal) view.medal = medal;
+  if (rarity) view.rarity = rarity;
+  if (release) view.release = release;
+  if (contents) view.contents = contents;
+  if (mediaArt) view.mediaArt = mediaArt;
+  return view;
 }
 
 /** A collector view as it comes over the wire (the page's side); null when there is none. */
@@ -290,7 +322,7 @@ function readCollectorView(raw: unknown): CollectorView | null {
   const r = objectOf(raw);
   if (!r) return null;
   const n = (v: unknown) => Math.round(num(v));
-  return {
+  const view: CollectorView = {
     edition: str(r.edition, EDITION_MAX),
     paid: n(r.paid),
     paidCurrency: str(r.paidCurrency, 3) || 'MXN',
@@ -299,6 +331,44 @@ function readCollectorView(raw: unknown): CollectorView | null {
     worthKind: str(r.worthKind, 20),
     worthAt: str(r.worthAt, 40),
   };
+  const opt = (
+    k: 'worthBasis' | 'worthSource' | 'worthUrl' | 'paidPlace' | 'paidDate',
+    max: number,
+  ) => {
+    const s = str(r[k], max);
+    if (s) view[k] = s;
+  };
+  opt('worthBasis', 20);
+  opt('worthSource', RARITY_SOURCE_MAX);
+  opt('worthUrl', SOURCE_URL_MAX);
+  opt('paidPlace', EXTRAS_MAX);
+  opt('paidDate', 10);
+  const medal = objectOf(r.medal);
+  if (medal && (MEDAL_TIERS as readonly unknown[]).includes(medal.tier))
+    view.medal = {
+      tier: medal.tier as MedalTier,
+      usd: num(medal.usd),
+      mxn: num(medal.mxn),
+      asking: medal.asking === true,
+      own: medal.own === true,
+    };
+  // Rarity, release and contents come over the wire as the server built them: read again with the same rules
+  const rarity = objectOf(r.rarity);
+  if (rarity) {
+    const read = rarityOf({ wanted: false }, { ...rarity, kind: rarity.own ? 'propio' : '' });
+    if (read)
+      view.rarity = { ...read, marked: rarity.marked === true && read.level === rarity.level };
+  }
+  const release = objectOf(r.release);
+  if (release) {
+    const read = releaseOf({ ...release, kind: release.own ? 'propio' : '' });
+    if (read) view.release = read;
+  }
+  const contents = contentsOf(r.contents);
+  if (contents) view.contents = contents;
+  const mediaArt = str(r.mediaArt, 20);
+  if (mediaArt) view.mediaArt = mediaArt;
+  return view;
 }
 
 /** A console or an accessory (not a game). */

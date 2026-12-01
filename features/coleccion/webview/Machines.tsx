@@ -39,6 +39,7 @@ import {
   machineSprite,
   type Sprite,
 } from './machineArt.js';
+import { AppFacts, ShelfRarity } from './Medals.js';
 
 const reduced = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -173,6 +174,7 @@ function MachinePiece({
       {hover && art === 'pistola' && !reduced() && <DuckScene />}
       {n > 1 && <span className="n">×{n}</span>}
       {game.wanted && <span className="w">SE BUSCA</span>}
+      <ShelfRarity game={game} />
       {(game.works === 'falla' ||
         game.works === 'no-funciona' ||
         game.works === 'carcasa-rota') && (
@@ -399,6 +401,7 @@ export function MachineSheet({
                 <span>{v}</span>
               </div>
             ))}
+          <AppFacts c={c} isMachine />
           {game.notes && <p className="notes">{game.notes}</p>}
           {!c?.paid && !c?.worth && !c?.worthUsd && !game.wanted && (
             <p className="hint">Lo que costó y lo que vale se anotan en la app del celular.</p>

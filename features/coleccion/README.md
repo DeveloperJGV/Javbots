@@ -125,6 +125,14 @@ la oficina ve sola los cambios hechos a mano antes de escribir encima.
   - La oficina **no escribe** `edition`, `purchase`, `contents`, `value`, `rarity` ni `mediaArt` (los de la app del
     celular): los conserva como vienen, en su lugar, y enseña la edición, lo que costó (`purchase.price`) y lo que
     vale (`value.mxn`, o `value.usd` × `value.rate`; los dos en 0 es «se consultó y no hubo precio»).
+  - Además enseña en la ficha (`core/appFields.ts`, lo que va por el cable en `collector`):
+    - de dónde sale el valor (`basis`, `source`, `url`, `at`);
+    - dónde y cuándo se compró (`purchase.place`, `purchase.date`);
+    - qué trae la copia (`contents`), el año en que salió (`release.year`);
+    - la rareza con su razón y sus fuentes (`rarity`);
+    - si la app guardó foto del disco o cartucho (`mediaArt`).
+  - La app no tiene `count`: cada pieza física es una entrada. `core/splitCounts.ts` separa un `count` en piezas
+    sueltas (y dice qué imágenes copiar). **No se corre sola**: está lista para cuando se decida migrar.
 - Texto vacío y 0 quieren decir «sin anotar». Un hueco «se busca» es un juego con `"wanted": true` y su `price`.
 - `platform`, en el orden del riel (`core/platforms.ts`):
   - Clásicas: `a2600` Atari 2600, `intv` Intellivision, `coleco` ColecoVision, `a7800` Atari 7800.
@@ -259,6 +267,26 @@ Mensajes (`core/asyncapi.yaml`, solo clientes con la llave): `coleccionCoverFind
 `coleccionCoverRemove {requestId, id}`, `coleccionIgdbKey {requestId, clientId, clientSecret}`,
 `coleccionIgdbKeyRemove {requestId}`. `coleccionStatus` trae además `igdbKey`, `covers` (la última búsqueda de cada
 juego desde que arrancó la oficina) y `coverRun` (avance y resumen).
+
+## Medallas de valor y rareza
+
+Igual que en la app del celular (`ValueMedal.kt`, `Medals.kt`, `RarityMarks.kt`):
+
+- **Medalla**: solo en juegos que tienes (ni «se busca» ni aparatos).
+  - Sale de `value` en dólares: `usd`, o si no `mxn / rate`.
+  - Cortes en `MEDAL_CUTS_USD` (`core/constants.ts`): bronce 50, plata 100, oro 250, diamante 1000.
+  - Formas de 7 × 7 en pixel (`webview/medalArt.ts`): moneda, medalla con listón, estrella y gema, con borde de tinta.
+  - Va colgada arriba a la derecha de la pieza, con un contorno de su metal.
+  - Cada tanto brilla: un destello por pieza, en su turno de un ciclo de 9.6 s.
+  - Un valor de **anuncio** se dibuja hueca, con contorno punteado, sin brillo y «sin confirmar».
+  - Un valor **propio** dice «según tu valor».
+- **Rareza** (`rarity.level`): una marca abajo a la derecha, para juegos y aparatos.
+  - Trébol para `raro`; trébol con destellos para `muy_raro`.
+  - Listón para `especial`; listón con banda para `limitada`; corona para `escasa`.
+  - Solo cuando el nivel es del tipo de la pieza (de juego o de aparato) y la tienes.
+  - La ficha muestra la placa, la razón y las fuentes como enlaces (solo `http(s)`).
+- Colores en `webview/constants.ts` (`MEDAL_COLORS`, `RARITY_COLORS`).
+- `mostValuable` y `medalCounts` (`core/appFields.ts`) ya existen para una futura vista «Tus juegos más valiosos».
 
 ## Caja o suelto
 
