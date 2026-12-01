@@ -4,7 +4,12 @@ import { isSoundEnabled } from '../../../webview-ui/src/notificationSound.js';
 import { officeToken } from '../../../webview-ui/src/officeToken.js';
 import { COUNT_MAX, MODEL_MAX, TITLE_MAX } from '../core/constants.js';
 import { countOf, isoDay } from '../core/game.js';
-import { groupRepeatedPieces, itemPieces, shownPiece } from '../core/pieceGroups.js';
+import {
+  groupRepeatedPieces,
+  itemPieces,
+  physicalPieces,
+  shownPiece,
+} from '../core/pieceGroups.js';
 import { platformsByEra } from '../core/platforms.js';
 import { CONDITIONS, type Game, KINDS, WORKS } from '../core/types.js';
 import { ConfirmButton } from './ColeccionBits.js';
@@ -204,7 +209,9 @@ export function MachineStand({
             selected={itemPieces(stop).some((m) => m.id === selectedId)}
             onOpen={onOpen}
             group={
-              stop.kind === 'group' ? { label: stop.label, count: stop.members.length } : undefined
+              stop.kind === 'group'
+                ? { label: stop.label, count: physicalPieces(stop.members) }
+                : undefined
             }
           />
         );
@@ -275,9 +282,12 @@ function GroupStrip({ game, group }: { game: Game; group: { label: string; membe
     return () => window.removeEventListener('keydown', onKey);
   });
   return (
-    <div className="col-mach-group" aria-label={`${group.label}: ${group.members.length} piezas`}>
+    <div
+      className="col-mach-group"
+      aria-label={`${group.label}: ${physicalPieces(group.members)} piezas`}
+    >
       <span className="hd">
-        {group.label} ×{group.members.length}
+        {group.label} ×{physicalPieces(group.members)}
       </span>
       {group.members.map((m, i) => (
         <button

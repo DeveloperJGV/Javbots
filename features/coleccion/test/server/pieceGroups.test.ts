@@ -10,6 +10,7 @@ import {
   groupRepeatedPieces,
   moveFocus,
   pieceFamilyOf,
+  physicalPieces,
   pieceWords,
   shelfStops,
   shownIdOf,
@@ -231,5 +232,19 @@ describe('saving keeps what a piece is', () => {
     };
     expect(file.games[0].kind).toBe('accesorio');
     expect(store.save({ ...withoutKind, kind: '' }).kind).toBeFalsy();
+  });
+});
+
+describe('physicalPieces', () => {
+  it('counts one per entry, and an old entry with count adds its count (the ×N says physical pieces)', () => {
+    const one = acc('Micrófono de Rock Band', 'x360');
+    const four = acc('Micrófono USB', 'x360', { count: 4 });
+    expect(physicalPieces([one])).toBe(1);
+    const [group] = groupRepeatedPieces([one, four]);
+    expect(group.kind).toBe('group');
+    if (group.kind === 'group') {
+      expect(group.members).toHaveLength(2);
+      expect(physicalPieces(group.members)).toBe(5);
+    }
   });
 });

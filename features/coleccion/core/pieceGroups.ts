@@ -115,6 +115,14 @@ export function groupRepeatedPieces(pieces: readonly Game[]): ShelfItem[] {
 export const shownPiece = (item: ShelfItem): Game =>
   item.kind === 'single' ? item.game : item.members[0];
 
+/**
+ * How many physical pieces a group stands for: the ×N. Each entry is one piece (as in the phone app), but an old
+ * office entry may still carry a `count` above 1 (four microphones as one entry); those add up until the phone copy
+ * splits them into one entry per piece.
+ */
+export const physicalPieces = (members: readonly Pick<Game, 'count'>[]): number =>
+  members.reduce((n, m) => n + (m.count ?? 1), 0);
+
 /** The pieces of a shelf item (one, or every member). */
 export const itemPieces = (item: ShelfItem): Game[] =>
   item.kind === 'single' ? [item.game] : item.members;
