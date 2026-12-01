@@ -49,11 +49,26 @@ export const PLAYLIST_BUSY_TEXT: Readonly<Record<string, string>> = {
   searching: 'Buscando…',
   saving: 'Guardando en Spotify…',
   improving: 'Pensando cambios…',
+  thinking: 'Claude está armando…',
 };
 
 /** Example in the "Dime qué quieres" box. */
 export const PLAYLIST_DESCRIBE_EXAMPLE = 'Ej. rock en español de los 90 para manejar de noche';
-export const PLAYLIST_DESCRIBE_MAX = 200;
+export const PLAYLIST_DESCRIBE_MAX = 500;
+
+/** The conversation box: examples, and what the record says while Claude answers. */
+export const PLAYLIST_CHAT_EXAMPLE =
+  'Ej. rock en español de los 90 para manejar de noche, nada de baladas, que vaya subiendo de energía';
+export const PLAYLIST_CHAT_EXAMPLE_MORE =
+  'Ej. quítale lo lento, más guitarras, y que dure una hora más';
+export const PLAYLIST_THINKING_LINES: readonly string[] = [
+  'Claude está escuchando ideas',
+  'Buscando en sus discos',
+  'Acomodando el orden',
+  'Probando cómo suena',
+];
+export const PLAYLIST_THINKING_DOT_MS = 450;
+export const PLAYLIST_THINKING_LINE_MS = 2700;
 
 /** "Mejorar": what can be done without understanding words like "más movida". */
 export const PLAYLIST_IMPROVE_BUTTONS: ReadonlyArray<{

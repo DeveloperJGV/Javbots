@@ -9,12 +9,21 @@ import type {
   PlaylistStatus,
 } from '../../../../core/src/messages.js';
 import type { FeatureClient } from '../../../../server/src/serverFeature.js';
+import type { Runner } from '../../../ofertas/server/asistente/runner.js';
 import {
   LOG_PREFIX,
   PLAYLIST_ALBUMS_TTL_MS,
   PLAYLIST_ARTIST_NEWEST_ALBUMS,
   PLAYLIST_ARTIST_RANDOM_ALBUMS,
+  PLAYLIST_AVG_SONG_MS,
+  PLAYLIST_CHAT_MAX,
+  PLAYLIST_CHAT_TURNS_MAX,
   PLAYLIST_CHECK_TTL_MS,
+  PLAYLIST_CLAUDE_DOWN_MS,
+  PLAYLIST_CLAUDE_MODELS,
+  PLAYLIST_CLAUDE_PROBE_MS,
+  PLAYLIST_CLAUDE_SEARCH_CONCURRENCY,
+  PLAYLIST_CLAUDE_SEARCH_MAX,
   PLAYLIST_DESCRIPTION,
   PLAYLIST_DISCOVER_ALBUMS,
   PLAYLIST_DISCOVER_ARTISTS,
@@ -25,6 +34,7 @@ import {
   PLAYLIST_IMPROVE_MORE_MS,
   PLAYLIST_LIST_NAME_MAX,
   PLAYLIST_MINUTES,
+  PLAYLIST_MORE_LIKE,
   PLAYLIST_POOL_TTL_MS,
   PLAYLIST_RECENT_DAYS,
   PLAYLIST_RECIPES_MAX,
@@ -33,10 +43,33 @@ import {
   PLAYLIST_SCORE_JITTER,
   PLAYLIST_SOURCES_TTL_MS,
   PLAYLIST_SURPRISE_LISTS,
+  PLAYLIST_TASTE_BOOST,
   SPOTIFY_PLAYLIST_SCOPES,
 } from '../constants.js';
 import { type SpotifyApi, SpotifyError } from '../spotifyApi.js';
-import { parseDescription, requestTitle, snapMinutes } from './describe.js';
+import {
+  buildChatPrompt,
+  buildRefillPrompt,
+  CHAT_SCHEMA,
+  type ChatTurn,
+  createPlaylistClaude,
+  failureText,
+  matchSong,
+  parseChatAnswer,
+  parseRefill,
+  type PromptContext,
+  REFILL_SCHEMA,
+  songQuery,
+  type WantedSong,
+} from './claudeChat.js';
+import {
+  type Description,
+  fold,
+  parseDescription,
+  requestTitle,
+  saysLasting,
+  snapMinutes,
+} from './describe.js';
 import { describeOrigin, gatherDescribed, type Material } from './describeSearch.js';
 import {
   buildPlaylist,
@@ -64,6 +97,16 @@ import {
   createSpotifyPlaylists,
   type SpotifyPlaylists,
 } from './spotifyPlaylists.js';
+import {
+  addTastes,
+  avoidedGenres,
+  byArtistIn,
+  readTastes,
+  type StoredTaste,
+  tasteArtists,
+  toPageTaste,
+  writeTastes,
+} from './tastes.js';
 
 export interface PlaylistsOptions {
   /** The account's Web API client (undefined when music.json has no Spotify app). */
@@ -74,6 +117,8 @@ export interface PlaylistsOptions {
   rng?: () => number;
   /** The Spotify calls (tests may pass their own); default: over `spotify.request`. */
   api?: SpotifyPlaylists;
+  /** Makes the local Claude Code CLI runner for the chosen model (tests use a fake CLI); default: claudeChat's. */
+  claude?: (model: () => string) => Runner;
 }
 
 /** The preview the owner is looking at, with the material it came from (rerolls reuse it). */
@@ -91,6 +136,19 @@ interface Preview {
   origin?: string;
   /** What gets stored with the list (to improve it later). */
   request: StoredRequest;
+  /** Claude chose its songs (they are the whole material: rerolls go back to Claude). */
+  claude?: boolean;
+}
+
+/** The conversation about the list being built (it lives until the list is created or dropped). */
+interface Chat {
+  turns: ChatTurn[];
+  minutes: number;
+  avoidRecent: boolean;
+  /** Claude's name for the list. */
+  title?: string;
+  /** Why the last answer came from the rules. */
+  fallback?: string;
 }
 
 /** What "improve" would do to a list, waiting for the owner's OK. */
@@ -177,6 +235,20 @@ export function createPlaylists(opts: PlaylistsOptions) {
   const albums = new Map<string, { at: number; albums: ArtistAlbum[] }>();
   /** The command running now (tests await it). */
   let running: Promise<void> = Promise.resolve();
+  let chat: Chat | undefined;
+  /** Songs taken out of the list being made ("Quitar"): never back in it, but not in the bin. */
+  const dropped = new Set<string>();
+  let tastes: StoredTaste[] = readTastes();
+  const chosenModel = () => data.claudeModel;
+  const claude: Runner = opts.claude
+    ? opts.claude(chosenModel)
+    : createPlaylistClaude({ model: chosenModel });
+  /** The CLI was missing or had no subscription: the rules answer until then. */
+  let claudeDownUntil = -Infinity;
+  let probe: { at: number; ok: boolean } | undefined;
+  let chatAbort: AbortController | undefined;
+  /** Songs Claude named, already looked up in Spotify (null = not there). */
+  const resolved = new Map<string, PoolSong | null>();
 
   const connected = () => spotify?.connected() ?? false;
 
@@ -252,7 +324,32 @@ export function createPlaylists(opts: PlaylistsOptions) {
             },
           }
         : {}),
+      chat: {
+        engine: claudeReady() ? 'claude' : 'rules',
+        model: data.claudeModel,
+        models: [...PLAYLIST_CLAUDE_MODELS],
+        turns: chat?.turns ?? [],
+        textMax: claudeReady() ? PLAYLIST_CHAT_MAX : PLAYLIST_REQUEST_MAX,
+        ...(chat?.fallback ? { fallback: chat.fallback } : {}),
+      },
+      tastes: tastes.map(toPageTaste),
     };
+  }
+
+  /** Is Claude there to answer (the CLI found, and not known to be unusable)? Cached for a few seconds. */
+  function claudeReady(): boolean {
+    if (now() < claudeDownUntil) return false;
+    if (!probe || now() - probe.at >= PLAYLIST_CLAUDE_PROBE_MS)
+      probe = { at: now(), ok: claude.available() };
+    return probe.ok;
+  }
+
+  function saveTastes(learned: Parameters<typeof addTastes>[1]): void {
+    if (learned.length === 0) return;
+    const next = addTastes(tastes, learned, now(), rng);
+    if (JSON.stringify(next) === JSON.stringify(tastes)) return;
+    tastes = next;
+    writeTastes(tastes);
   }
 
   /** Runs one Spotify job with the panel showing `kind`; failures become the owner-facing `error`. */
@@ -371,7 +468,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
 
   /** URIs never to use: the bin, and (when the recipe asks) what went into this week's lists. */
   function excluded(recipe: PlaylistRecipe): Set<string> {
-    const out = new Set(data.rejected.map((r) => r.uri));
+    const out = new Set([...data.rejected.map((r) => r.uri), ...dropped]);
     if (recipe.avoidRecent) {
       const since = now() - PLAYLIST_RECENT_DAYS * DAY_MS;
       for (const l of data.lists)
@@ -381,9 +478,17 @@ export function createPlaylists(opts: PlaylistsOptions) {
   }
 
   function build(p: Preview): void {
+    const less = tasteArtists(tastes, 'less');
+    const more = tasteArtists(tastes, 'more');
+    const liked = (s: PoolSong) => !byArtistIn(s, less);
     if (p.material) {
+      const scored = p.material.scored
+        .filter((x) => liked(x.song))
+        .map((x) =>
+          byArtistIn(x.song, more) ? { ...x, score: x.score + PLAYLIST_TASTE_BOOST } : x,
+        );
       const result = buildRanked(
-        p.material.scored,
+        scored,
         p.targetMs,
         excluded(p.recipe),
         rng,
@@ -396,8 +501,8 @@ export function createPlaylists(opts: PlaylistsOptions) {
       return;
     }
     const result = buildPlaylist({
-      own: p.own,
-      discover: p.discover,
+      own: p.own.filter(liked),
+      discover: p.discover.filter(liked),
       targetMs: p.targetMs,
       discoverShare: p.recipe.discover ? PLAYLIST_DISCOVER_SHARE : 0,
       excluded: excluded(p.recipe),
@@ -458,8 +563,14 @@ export function createPlaylists(opts: PlaylistsOptions) {
   }
 
   /** "Dime qué quieres": a preview from a typed description. Nothing found → a note and no preview. */
-  async function makeDescribed(request: StoredRequest): Promise<void> {
+  async function makeDescribed(
+    request: StoredRequest,
+    adjust?: (d: Description) => void,
+  ): Promise<void> {
     const d = parseDescription(request.text ?? '');
+    adjust?.(d);
+    const avoided = avoidedGenres(tastes);
+    d.genres = d.genres.filter((g) => !avoided.includes(fold(g)));
     const material = await gatherDescribed(searchContext(), d);
     const recipe: PlaylistRecipe = {
       id: '',
@@ -789,6 +900,8 @@ export function createPlaylists(opts: PlaylistsOptions) {
     data = { ...data, lists: [...data.lists, list] };
     save();
     preview = undefined;
+    chat = undefined;
+    dropped.clear();
     if (play ?? data.autoPlay) {
       try {
         await a.play(created.id);
@@ -835,6 +948,405 @@ export function createPlaylists(opts: PlaylistsOptions) {
     }
   }
 
+  // ── Talking with the list ────────────────────────────────────────────────
+
+  function pushTurn(from: ChatTurn['from'], text: string): void {
+    if (!chat) return;
+    chat.turns = [...chat.turns, { from, text }].slice(-PLAYLIST_CHAT_TURNS_MAX);
+  }
+
+  /** The conversation for the preview on screen, started if there is none. */
+  function ensureChat(minutes?: number, avoidRecent?: boolean): Chat {
+    if (!chat) {
+      chat = {
+        turns: [],
+        minutes: minutes ?? (preview ? Math.max(1, Math.round(preview.targetMs / MINUTE_MS)) : 60),
+        avoidRecent: avoidRecent ?? preview?.request.avoidRecent ?? true,
+      };
+    }
+    return chat;
+  }
+
+  /** A typed message: one line per paragraph, no control characters, clipped. */
+  function chatText(raw: unknown, max: number): string {
+    if (typeof raw !== 'string') return '';
+    return raw
+      .replace(/\r\n?/g, '\n')
+      .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ')
+      .split('\n')
+      .map((l) => l.replace(/\s+/g, ' ').trim())
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, max);
+  }
+
+  const identity = (s: { title: string; artist: string }) =>
+    `${fold(s.title)}|${fold(s.artist.split(', ')[0] ?? '')}`;
+  const songLabel = (s: { title: string; artist: string }) =>
+    `«${s.title}» de ${s.artist.split(', ')[0]}`;
+
+  /** URIs no list may take: the bin and (when asked) this week's lists. */
+  function blockedUris(avoidRecent: boolean): Set<string> {
+    const out = new Set([...data.rejected.map((r) => r.uri), ...dropped]);
+    if (avoidRecent) {
+      const since = now() - PLAYLIST_RECENT_DAYS * DAY_MS;
+      for (const l of data.lists)
+        if (Date.parse(l.createdAt) >= since) for (const u of l.uris) out.add(u);
+    }
+    return out;
+  }
+
+  /** Looks Claude's songs up in Spotify, a few at a time, in order. Undefined = not there (or not looked up). */
+  async function resolveSongs(wants: WantedSong[]): Promise<Array<PoolSong | undefined>> {
+    const out: Array<PoolSong | undefined> = new Array<PoolSong | undefined>(wants.length).fill(
+      undefined,
+    );
+    const onScreen = preview?.songs ?? [];
+    let budget = PLAYLIST_CLAUDE_SEARCH_MAX;
+    let stopped = false;
+    let next = 0;
+    const worker = async () => {
+      while (next < wants.length) {
+        const i = next++;
+        const want = wants[i];
+        const key = `${fold(want.title)}|${fold(want.artist)}`;
+        const known = matchSong(onScreen, want);
+        if (known) {
+          out[i] = known;
+          continue;
+        }
+        if (resolved.has(key)) {
+          out[i] = resolved.get(key) ?? undefined;
+          continue;
+        }
+        if (stopped || budget <= 0) continue;
+        budget--;
+        try {
+          const res = await api!.searchTracks(songQuery(want));
+          const hit = matchSong(res.songs, want);
+          resolved.set(key, hit ?? null);
+          out[i] = hit;
+        } catch (err) {
+          if (
+            err instanceof SpotifyError &&
+            (err.kind === 'rate-limit' || err.kind === 'network' || err.kind === 'http')
+          ) {
+            stopped = true;
+            continue;
+          }
+          throw err;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: PLAYLIST_CLAUDE_SEARCH_CONCURRENCY }, () => worker()));
+    return out;
+  }
+
+  /** In order, the songs that fit `targetMs` (none past it + slack); `all` keeps them all. */
+  function fitLength(songs: PoolSong[], targetMs: number, all: boolean): PoolSong[] {
+    if (all) return songs;
+    const out: PoolSong[] = [];
+    let total = 0;
+    for (const s of songs) {
+      if (total >= targetMs - PLAYLIST_DURATION_SLACK_MS) break;
+      if (total + s.durationMs > targetMs + PLAYLIST_DURATION_SLACK_MS) continue;
+      out.push(s);
+      total += s.durationMs;
+    }
+    return out;
+  }
+
+  function promptContext(c: Chat): PromptContext {
+    return {
+      turns: c.turns,
+      minutes: c.minutes,
+      tastes: tastes.map(toPageTaste),
+      bin: [...data.rejected].sort((a, b) => b.at.localeCompare(a.at)),
+      current: preview?.songs ?? [],
+      avoidRecent: c.avoidRecent,
+    };
+  }
+
+  function claudePreview(c: Chat, songs: PoolSong[]): void {
+    const first = c.turns.find((t) => t.from === 'me')?.text ?? '';
+    const text = oneLine(first, PLAYLIST_REQUEST_MAX);
+    preview = {
+      recipe: {
+        id: '',
+        name: c.title || requestTitle(text) || 'Platicada',
+        top: false,
+        liked: false,
+        surprise: false,
+        playlists: [],
+        artists: [],
+        decades: [],
+        minutes: snapMinutes(c.minutes),
+        discover: false,
+        avoidRecent: c.avoidRecent,
+      },
+      targetMs: c.minutes * MINUTE_MS,
+      songs,
+      own: songs,
+      discover: [],
+      gatheredAt: now(),
+      origin: `La armó Claude (${data.claudeModel}) platicando contigo`,
+      request: {
+        ...(text ? { text } : {}),
+        minutes: snapMinutes(c.minutes),
+        avoidRecent: c.avoidRecent,
+      },
+      claude: true,
+    };
+  }
+
+  /** Claude's songs → the preview: looked up, filtered (bin, recent, unwanted artists), fitted; one refill round. */
+  async function applyClaudeSongs(
+    c: Chat,
+    wants: WantedSong[],
+    keepAll: boolean,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const blocked = blockedUris(c.avoidRecent);
+    const less = tasteArtists(tastes, 'less');
+    const seen = new Set<string>();
+    const unusable: WantedSong[] = [];
+    const take = (found: Array<PoolSong | undefined>, from: WantedSong[]) => {
+      const out: PoolSong[] = [];
+      found.forEach((s, i) => {
+        if (!s || blocked.has(s.uri) || byArtistIn(s, less)) {
+          unusable.push(from[i]);
+          return;
+        }
+        const id = identity(s);
+        if (seen.has(s.uri) || seen.has(id)) return;
+        seen.add(s.uri);
+        seen.add(id);
+        out.push(s);
+      });
+      return out;
+    };
+    const targetMs = c.minutes * MINUTE_MS;
+    const first = take(await resolveSongs(wants), wants);
+    const firstUnusable = unusable.length;
+    let picked = fitLength(first, targetMs, keepAll);
+    const total = () => picked.reduce((t, s) => t + s.durationMs, 0);
+    let refilled = false;
+    if (!keepAll && total() < targetMs - PLAYLIST_DURATION_SLACK_MS && !signal.aborted) {
+      const count = Math.ceil((targetMs - total()) / PLAYLIST_AVG_SONG_MS) + 2;
+      const r = await claude.run(
+        {
+          prompt: buildRefillPrompt(promptContext(c), unusable, picked, count),
+          schema: REFILL_SCHEMA,
+          parse: parseRefill,
+        },
+        signal,
+      );
+      if (r.ok && r.data.length > 0) {
+        const more = take(await resolveSongs(r.data), r.data);
+        picked = fitLength([...picked, ...more], targetMs, false);
+        refilled = more.length > 0;
+      }
+    }
+    if (picked.length === 0) {
+      pushTurn(
+        'office',
+        'No encontré en Spotify ninguna de esas canciones; la lista se quedó como estaba.',
+      );
+      return;
+    }
+    claudePreview(c, picked);
+    if (firstUnusable > 0) {
+      const what =
+        firstUnusable === 1
+          ? '1 canción no estaba en Spotify (o no se puede usar)'
+          : `${firstUnusable} canciones no estaban en Spotify (o no se pueden usar)`;
+      pushTurn('office', refilled ? `${what}: Claude puso otras.` : `${what}: se quedó fuera.`);
+    }
+  }
+
+  /** One turn with Claude. ok, or why it gave nothing (then the rules answer, unless it was stopped). */
+  async function askClaude(
+    c: Chat,
+    keepAll: boolean,
+  ): Promise<{ ok: true } | { ok: false; reason: string; cancelled?: boolean }> {
+    const ctrl = new AbortController();
+    chatAbort = ctrl;
+    try {
+      const r = await claude.run(
+        { prompt: buildChatPrompt(promptContext(c)), schema: CHAT_SCHEMA, parse: parseChatAnswer },
+        ctrl.signal,
+      );
+      if (!r.ok) {
+        if (r.reason === 'no-cli' || r.reason === 'no-subscription' || r.reason === 'off')
+          claudeDownUntil = now() + PLAYLIST_CLAUDE_DOWN_MS;
+        return {
+          ok: false,
+          reason: failureText(r.reason, r.detail),
+          ...(r.reason === 'cancelled' ? { cancelled: true } : {}),
+        };
+      }
+      const a = r.data;
+      const lastSaid = [...c.turns].reverse().find((t) => t.from === 'me')?.text ?? '';
+      if (saysLasting(lastSaid)) saveTastes(a.tastes);
+      if (a.minutes) c.minutes = a.minutes;
+      if (a.title) c.title = a.title;
+      pushTurn('claude', a.message);
+      if (a.changes) await applyClaudeSongs(c, a.songs, keepAll, ctrl.signal);
+      return { ok: true };
+    } finally {
+      chatAbort = undefined;
+    }
+  }
+
+  /**
+   * One turn with the rules, built again from scratch: the first message is the search; what came after only adds
+   * what the rules understand (genres, decades, "nada de…", "para descubrir", a length, "media hora más"). Its other
+   * words are not searched: "quítale lo lento" would only narrow the search to nothing.
+   */
+  async function rulesTurn(c: Chat): Promise<void> {
+    const said = c.turns.filter((t) => t.from === 'me').map((t) => t.text);
+    const text = oneLine(said[0] ?? '', PLAYLIST_REQUEST_MAX);
+    const later = said.slice(1).map((t) => ({ t, d: parseDescription(t) }));
+    const first = parseDescription(text);
+    if (first.minutes) c.minutes = first.minutes;
+    for (const { t, d } of later) {
+      if (!d.minutes) continue;
+      c.minutes = /(?:hora|horas|min|mins|minutos)\s+m[aá]s\b/i.test(t)
+        ? snapMinutes(c.minutes + d.minutes)
+        : d.minutes;
+    }
+    const avoid = [...first.avoid, ...later.flatMap((x) => x.d.avoid)];
+    const forGood = [{ t: text, d: first }, ...later]
+      .filter((x) => saysLasting(x.t))
+      .flatMap((x) => x.d.avoid);
+    saveTastes(forGood.map((g) => ({ kind: 'less' as const, what: 'genre' as const, text: g })));
+    await makeDescribed(
+      { text, minutes: snapMinutes(c.minutes), avoidRecent: c.avoidRecent },
+      (d) => {
+        for (const { d: f } of later) {
+          if (f.years.length) d.years = f.years;
+          for (const g of f.genres) if (!d.genres.includes(g)) d.genres.push(g);
+          if (f.discover) {
+            d.discover = true;
+            d.onlyMine = false;
+          }
+          if (f.onlyMine) {
+            d.onlyMine = true;
+            d.discover = false;
+          }
+        }
+        d.avoid = [...new Set([...d.avoid, ...avoid])];
+        d.genres = d.genres.filter((g) => !d.avoid.includes(g));
+      },
+    );
+    if (preview) {
+      const p = preview;
+      const from = p.origin ? `: ${p.origin.charAt(0).toLowerCase()}${p.origin.slice(1)}` : '';
+      pushTurn('office', `Armé ${p.songs.length} canciones con las reglas${from}.`);
+    } else if (note) pushTurn('office', note);
+  }
+
+  /** The owner said something (or pressed a button that talks): Claude answers, or the rules if it can't. */
+  async function chatTurn(keepAll = false): Promise<void> {
+    const c = chat;
+    if (!c) return;
+    if (claudeReady()) {
+      const r = await askClaude(c, keepAll);
+      if (r.ok) {
+        c.fallback = undefined;
+        return;
+      }
+      if (r.cancelled) {
+        pushTurn('office', 'Lo detuviste: la lista se quedó como estaba.');
+        return;
+      }
+      c.fallback = `${r.reason}; armé con las reglas`;
+    } else c.fallback = undefined;
+    await rulesTurn(c);
+  }
+
+  /** Songs like `song` for the rules: same artist first, then same decade; a search by the artist if short. */
+  async function similarTo(p: Preview, song: PoolSong, want: number): Promise<PoolSong[]> {
+    const blocked = blockedUris(p.request.avoidRecent);
+    const less = tasteArtists(tastes, 'less');
+    const inList = new Set(p.songs.flatMap((s) => [s.uri, identity(s)]));
+    const ok = (s: PoolSong) =>
+      !blocked.has(s.uri) && !inList.has(s.uri) && !inList.has(identity(s)) && !byArtistIn(s, less);
+    const decade = (y?: number) => (y === undefined ? undefined : Math.floor(y / 10));
+    const rank = (s: PoolSong) =>
+      s.artistKey === song.artistKey ? 2 : s.year && decade(s.year) === decade(song.year) ? 1 : 0;
+    let pool = (
+      p.material ? p.material.scored.map((x) => x.song) : [...p.own, ...p.discover]
+    ).filter(ok);
+    if (pool.filter((s) => rank(s) === 2).length < want) {
+      try {
+        const res = await api!.searchTracks(song.artist.split(', ')[0]);
+        pool = [...pool, ...res.songs.filter(ok)];
+      } catch (err) {
+        if (err instanceof SpotifyError && err.kind === 'permission') throw err;
+        // a search is a bonus: what the material has is enough
+      }
+    }
+    const seen = new Set<string>();
+    const unique = pool.filter((s) => {
+      const id = identity(s);
+      if (seen.has(s.uri) || seen.has(id)) return false;
+      seen.add(s.uri);
+      seen.add(id);
+      return true;
+    });
+    return shuffle(unique, rng)
+      .map((s) => ({ s, r: rank(s) }))
+      .filter((x) => x.r > 0 || p.material !== undefined)
+      .sort((a, b) => b.r - a.r)
+      .slice(0, want)
+      .map((x) => x.s);
+  }
+
+  /** "Quitar": out of this list only (it never comes back to it); the bin is "Esta no". The conversation hears it. */
+  function removeSong(uri: string): void {
+    const p = preview;
+    const song = p?.songs.find((s) => s.uri === uri);
+    if (!p || !song) return;
+    dropped.add(uri);
+    p.songs = p.songs.filter((s) => s.uri !== uri);
+    if (chat) pushTurn('office', `Quitaste ${songLabel(song)} de esta lista.`);
+  }
+
+  /** "Cambiar" with the rules: the same place, a similar song. */
+  async function swapByRules(uri: string): Promise<void> {
+    const p = preview;
+    const song = p?.songs.find((s) => s.uri === uri);
+    if (!p || !song) return;
+    const [other] = await similarTo(p, song, 1);
+    if (!other) {
+      note = `No encontré otra parecida a ${songLabel(song)}`;
+      return;
+    }
+    p.songs = p.songs.map((s) => (s.uri === uri ? other : s));
+    if (chat) pushTurn('office', `Cambié ${songLabel(song)} por ${songLabel(other)}.`);
+  }
+
+  /** "Más como esta" with the rules: a few similar songs right after it. */
+  async function moreLikeByRules(uri: string): Promise<void> {
+    const p = preview;
+    const song = p?.songs.find((s) => s.uri === uri);
+    if (!p || !song) return;
+    const more = await similarTo(p, song, PLAYLIST_MORE_LIKE);
+    if (more.length === 0) {
+      note = `No encontré más como ${songLabel(song)}`;
+      return;
+    }
+    const at = p.songs.findIndex((s) => s.uri === uri);
+    p.songs = [...p.songs.slice(0, at + 1), ...more, ...p.songs.slice(at + 1)];
+    if (chat)
+      pushTurn(
+        'office',
+        `Agregué ${more.length} como ${songLabel(song)}: ${more.map(songLabel).join(', ')}.`,
+      );
+  }
+
   function saveRecipe(raw: unknown): void {
     const recipe = cleanRecipe(raw);
     if (!recipe) {
@@ -860,8 +1372,13 @@ export function createPlaylists(opts: PlaylistsOptions) {
   /** A `playlistCommand` from a client; true when it was one (handled or ignored). */
   function handle(msg: Record<string, unknown>, client: FeatureClient): boolean {
     if (msg.type !== 'playlistCommand') return false;
-    if (!client.privileged || busy) return true;
+    if (!client.privileged) return true;
     const action = msg.action;
+    if (busy) {
+      // Only stopping Claude goes through while something runs.
+      if (action === 'stopChat') chatAbort?.abort();
+      return true;
+    }
     const id = typeof msg.id === 'string' ? msg.id : undefined;
     const uri = typeof msg.uri === 'string' ? msg.uri : undefined;
     const play = typeof msg.play === 'boolean' ? msg.play : undefined;
@@ -898,6 +1415,18 @@ export function createPlaylists(opts: PlaylistsOptions) {
       case 'reroll': {
         const p = preview;
         if (!p) break;
+        if (p.claude) {
+          if (!chat) break;
+          ensureChat();
+          if (claudeReady()) {
+            pushTurn('me', 'Rehaz toda la lista con otras canciones, con la misma idea.');
+            remote('thinking', () => chatTurn());
+          } else {
+            const c = chat;
+            remote('preview', () => rulesTurn(c));
+          }
+          break;
+        }
         if (now() - p.gatheredAt >= PLAYLIST_POOL_TTL_MS)
           remote('preview', () => (p.material ? makeDescribed(p.request) : makePreview(p.recipe)));
         else local(() => build(p));
@@ -906,11 +1435,104 @@ export function createPlaylists(opts: PlaylistsOptions) {
       case 'cancel':
         local(() => {
           preview = undefined;
+          chat = undefined;
+          dropped.clear();
           note = undefined;
         });
         break;
+      case 'chat': {
+        const ready = claudeReady();
+        const text = chatText(msg.text, ready ? PLAYLIST_CHAT_MAX : PLAYLIST_REQUEST_MAX);
+        if (!text) {
+          local(() => (error = 'Escribe qué quieres escuchar'));
+          break;
+        }
+        if (!canCall()) {
+          remote('preview', async () => undefined);
+          break;
+        }
+        const asked =
+          typeof msg.minutes === 'number' && PLAYLIST_MINUTES.includes(msg.minutes)
+            ? msg.minutes
+            : undefined;
+        const fresh = !chat;
+        const c = ensureChat(
+          parseDescription(text).minutes ?? asked,
+          typeof msg.avoidRecent === 'boolean' ? msg.avoidRecent : undefined,
+        );
+        // Only the first message picks the length from the buttons; later ones change it by saying so.
+        if (!fresh && parseDescription(text).minutes === undefined && asked && !preview)
+          c.minutes = asked;
+        pushTurn('me', text);
+        remote(ready ? 'thinking' : 'preview', () => chatTurn());
+        break;
+      }
+      case 'remove':
+        if (uri) local(() => removeSong(uri));
+        break;
+      case 'swap':
+      case 'moreLike': {
+        const song = uri ? preview?.songs.find((s) => s.uri === uri) : undefined;
+        if (!uri || !song) break;
+        const label = songLabel(song);
+        if (claudeReady() && canCall()) {
+          ensureChat();
+          pushTurn(
+            'me',
+            action === 'swap'
+              ? `Cambia ${label} por otra parecida; lo demás déjalo igual.`
+              : `Agrega ${PLAYLIST_MORE_LIKE} canciones parecidas a ${label}, justo después de ella; lo demás déjalo igual.`,
+          );
+          remote('thinking', () => chatTurn(action === 'moreLike'));
+        } else
+          remote('preview', () => (action === 'swap' ? swapByRules(uri) : moreLikeByRules(uri)));
+        break;
+      }
+      case 'redo': {
+        const p = preview;
+        if (!p && !chat) break;
+        const talked = chat?.turns.some((t) => t.from === 'me') ?? false;
+        if (claudeReady() && (talked || p?.claude) && canCall()) {
+          ensureChat();
+          pushTurn(
+            'me',
+            'Rehaz toda la lista con otras canciones, con la misma idea de lo que hemos platicado.',
+          );
+          remote('thinking', () => chatTurn());
+        } else if (talked && chat) {
+          const c = chat;
+          remote('preview', () => rulesTurn(c));
+        } else if (p) {
+          if (now() - p.gatheredAt >= PLAYLIST_POOL_TTL_MS)
+            remote('preview', () =>
+              p.material ? makeDescribed(p.request) : makePreview(p.recipe),
+            );
+          else local(() => build(p));
+        }
+        break;
+      }
+      case 'forgetTaste':
+        if (id)
+          local(() => {
+            tastes = tastes.filter((t) => t.id !== id);
+            writeTastes(tastes);
+          });
+        break;
+      case 'setChatModel':
+        if ((PLAYLIST_CLAUDE_MODELS as readonly unknown[]).includes(msg.model))
+          local(() => {
+            data = { ...data, claudeModel: msg.model as string };
+            save();
+          });
+        break;
       case 'reject':
-        if (uri) local(() => reject(uri));
+        if (uri)
+          local(() => {
+            const song = preview?.songs.find((x) => x.uri === uri);
+            reject(uri);
+            if (song && chat)
+              pushTurn('office', `Mandaste ${songLabel(song)} al bote: no vuelve a salir.`);
+          });
         break;
       case 'unreject':
         if (uri)
@@ -1065,6 +1687,9 @@ export function createPlaylists(opts: PlaylistsOptions) {
       permissionDenied = false;
       sources = undefined;
       preview = undefined;
+      chat = undefined;
+      dropped.clear();
+      resolved.clear();
       editing = undefined;
       found = [];
       proposal = undefined;

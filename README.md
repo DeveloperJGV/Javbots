@@ -25,12 +25,14 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 ## Novedades
 
+- **1 de diciembre de 2026**: a la **Playlist del día** ahora se le **platica**: le escribes lo que quieres (largo, si
+  quieres), te contesta y la ajustas mensaje a mensaje. Contesta **Claude** si tienes Claude Code con tu suscripción
+  (si no, las reglas). Cada canción trae **Quitar**, **Cambiar**, **Más así** y **Esta no**, hay **Rehacer todo**, y la oficina se
+  acuerda de tus gustos. Mientras piensa, gira un vinilo en pixel.
 - **28 de noviembre de 2026**: la **Colección de juegos** guarda también **consolas y accesorios** (pistola de luz,
   tapete, bazuca, guitarras, batería, teclado, micrófonos, controles), dibujados en pixel art al inicio de la repisa
   de su consola y con vida bajo el cursor: el pato que cae frente a la pistola, la batería que toca. Con cuántos
   tienes, si funcionan y su modelo.
-- **24 de noviembre de 2026**: el **librero** y el estante de **cómics** ya tienen su lugar en el piso Personal (cuarto
-  Cerebro), y el cuarto de Freelance quedó más ordenado.
 
 Todo lo nuevo, por fecha, en [NOVEDADES.md](NOVEDADES.md).
 

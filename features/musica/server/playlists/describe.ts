@@ -26,6 +26,8 @@ export interface Description {
   discover: boolean;
   /** Spotify genres for the `genre:` search filter ("rock en español" → "rock en espanol"). */
   genres: string[];
+  /** Genres the text rules out ("nada de reggaetón", "sin banda"): never searched, remembered as tastes. */
+  avoid: string[];
   /** The words left to search with (no stop words, nothing already understood). */
   keywords: string[];
 }
@@ -228,6 +230,19 @@ export function parseDescription(raw: string): Description {
   );
   if (discover) onlyMine = false;
 
+  // ── Genres ruled out ("nada de reggaetón", "sin banda", "no quiero cumbia") ──
+  const avoid: string[] = [];
+  for (const [word, genre] of GENRES) {
+    take(
+      new RegExp(
+        ` (?:nada de|sin|no quiero|no me pongas|no pongas|cero|ni|menos|odio|detesto|no soporto|no me gusta|no me gustan|nunca) (?:el |la |los |las )?${word.replace(/[&]/g, '\\&')} `,
+      ),
+      () => {
+        if (!avoid.includes(genre)) avoid.push(genre);
+      },
+    );
+  }
+
   // ── Genres ──
   const genres: string[] = [];
   for (const [word, genre] of GENRES) {
@@ -246,10 +261,22 @@ export function parseDescription(raw: string): Description {
     onlyMine,
     liked,
     discover,
-    genres,
+    genres: genres.filter((g) => !avoid.includes(g)),
+    avoid,
     keywords,
   };
 }
+
+/**
+ * Did the owner say it for good ("nunca", "siempre", "no me gusta", "odio", "me encanta"…)? Only then a taste is
+ * remembered for every list; otherwise it applies to the list being made.
+ */
+export function saysLasting(text: string): boolean {
+  return LASTING.test(` ${fold(text)} `);
+}
+
+const LASTING =
+  / (?:nunca|jamas|siempre|para siempre|de ahora en adelante|desde ahora|en general|no me gusta|no me gustan|odio|detesto|aborrezco|no soporto|me choca|me chocan|me encanta|me encantan|me fascina|me fascinan|amo|adoro|mi favorito|mi favorita|mis favoritos|mis favoritas) /;
 
 /** Is the year inside the asked ranges (any year when none was asked; unknown years are out then)? */
 export function inYears(year: number | undefined, years: Array<[number, number]>): boolean {

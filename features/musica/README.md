@@ -84,10 +84,50 @@ de otras pantallas) funcionan igual sin la extensión, a través de la API.
 ## Playlist del día (opcional, con la cuenta conectada)
 
 Un clic en la **prensa de vinilos** de la sala de música (o en el neón "Hoy suena") abre el panel **Playlist del
-día**. Todo se arma por reglas: no hay modelo de IA de por medio.
+día**. Arriba está la **plática**: le escribes a la lista y ella contesta. Si en la computadora está **Claude Code**
+con sesión de suscripción, contesta Claude; si no, contestan las reglas de siempre (más abajo). Nada se rompe sin él.
 
-**Dime qué quieres** (lo primero del panel): escribes lo que quieres oír ("rock en español de los 90 para manejar de
-noche"), escoges 30 min, 1 h o 2 h y das **Buscar y armar**. Del texto se entiende, sin importar mayúsculas ni
+### Platícale a la lista
+
+Escribes lo que quieres oír como se lo dirías a alguien ("rock en español para manejar de noche, que vaya subiendo de
+energía, nada de baladas"), escoges 30 min, 1 h o 2 h y das **Platicar y armar**. Claude contesta en corto y arma la
+lista; luego le sigues escribiendo para ajustarla ("quítale lo lento y que dure media hora más", "¿por qué ese
+orden?"). La plática se queda mientras armas esa lista: se borra al crearla o al cancelarla.
+
+- **Mensajes largos:** hasta 2000 caracteres con Claude (500 con las reglas). Enter manda; Mayús + Enter es otra línea.
+- **Mientras piensa** gira un vinilo en el panel, la prensa de la sala parpadea y hay un botón **Detener**.
+- **Modelo:** Sonnet de fábrica, o Haiku (más rápido), con los botones del panel. Se guarda en `playlists.json`
+  (`claudeModel`).
+- **Cómo lo corre:** `claude -p` con el runner del asistente de Ofertas (`features/ofertas/server/asistente/`), pero
+  **sin ninguna herramienta** (`--tools ""`): no ve archivos, no corre comandos, no busca en internet. Va en una
+  carpeta temporal vacía, sin ajustes ni hooks del usuario, sin guardar la sesión, con entorno limpio (sin
+  `ANTHROPIC_*`), tope de 4 turnos y 3 minutos. Antes de cada mensaje revisa que la sesión sea de **suscripción**; si
+  no, no corre. Cada mensaje manda la plática entera (el CLI no guarda nada). Otra ruta al CLI: `JAVBOTS_CLAUDE_COMMAND`.
+- **Qué contesta:** un mensaje corto y, cuando cambia la lista, la lista completa como artista + título. Es dato no
+  confiable: se valida y se recorta. La oficina busca cada canción en Spotify (con tope de búsquedas), tira las que no
+  existen o están en el bote, las de los días recientes (si lo pediste) y las de artistas que no quieres, y la ajusta a
+  la duración. Si queda corta, le pide a Claude reemplazos **una** vez más. En la plática sale cuántas no estaban.
+- **Si Claude falla** (sin sesión, tardó, respondió algo raro), ese mensaje lo contestan las reglas y el panel lo avisa
+  ("Se usaron las reglas: …"). Si el CLI no está o no tiene suscripción, la oficina deja de intentarlo 10 min.
+- **Con reglas:** el primer mensaje es la búsqueda (lo de abajo); los siguientes solo suman lo que las reglas
+  entienden (géneros, décadas, "nada de…", "para descubrir", la duración, "media hora más") y la lista se arma de nuevo.
+
+En la vista previa, cada canción tiene **Quitar** (sale de esta lista y no vuelve a ella; en otras listas sí puede
+salir), **Cambiar** (otra parecida en su lugar), **Más así** (unas parecidas justo después) y **Esta no** (al bote: no
+vuelve a salir en ninguna lista). Con Claude, **Cambiar** y **Más así** se le piden
+en la plática; con reglas, salen del mismo artista o la misma década. **Rehacer todo** tira la lista y arma otra con lo
+mismo que han platicado.
+
+**Lo que sé de tus gustos:** solo se guarda lo que dices **para siempre**, con palabras claras ("nunca me pongas
+reggaetón", "odio la banda", "no me gusta el jazz", "me encanta Caifanes", "siempre algo de rock"). Lo demás ("nada de
+reggaetón", "más rock") vale solo para la lista que estás armando. La oficina revisa esas palabras en tu mensaje aunque
+Claude anote algo de más. Lo que se guarda va a `~/.pixel-agents/gustos-musica.json` y entra a cada lista nueva: Claude lo
+lee todo; las reglas quitan los artistas que no quieres, suben los que sí y no buscan los géneros que no quieres. En el
+panel se ve cada gusto y se borra con su ×. Las canciones que no quieres viven en el bote.
+
+### Con reglas (sin Claude)
+
+Del texto se entiende, sin importar mayúsculas ni
 acentos: la duración ("media hora", "2 horas"; siempre queda en 30 min, 1 h o 2 h, y lo escrito gana a los botones),
 décadas o años ("de los 80", "noventas", "2005", "del 1990 al 1995"), géneros comunes ("rock en español", "cumbia",
 "jazz"…), "solo lo mío" / "mis me gusta" y "para descubrir" / "nuevas". Con eso busca en Spotify: tus listas cuyo
@@ -96,7 +136,7 @@ con las palabras (con filtros de género y año) y discos de los artistas que no
 me gusta, tus listas) sube; lo del bote nunca sale. La vista previa dice de dónde salió ("De 3 listas públicas
 parecidas, 5 canciones que casan con lo que pediste y 4 canciones tuyas"); si no encontró nada lo dice y propone
 quitar palabras. Las llamadas tienen tope (`PLAYLIST_SEARCH_MAX_CALLS`) y lo que Spotify no deja leer se salta.
-Palabras de ánimo ("más movida") no se entienden: no hay de dónde sacarlo sin IA.
+Palabras de ánimo ("más movida") no se entienden con reglas: para eso está Claude.
 
 Ojo: desde 2026 Spotify solo deja leer las canciones de **tus** listas (o colaborativas); las de otras personas
 responden 403. La oficina lo intenta una vez por sesión y, si Spotify dice que no, sigue con búsqueda de canciones y
@@ -112,9 +152,9 @@ Debajo siguen las recetas y "A mi gusto", con botones:
 - **Recetas rápidas:** combinaciones con nombre que arman con un clic ("Lo de siempre", "Para trabajar"…). Se editan,
   se quitan y puedes guardar las tuyas.
 
-Antes de crear nada ves la **vista previa** (canciones y duración). Ahí hay **Otra tirada** y, en cada canción,
-**Esta no**: la manda al bote (no vuelve a salir en ninguna lista) y pone otra en su lugar. El bote se revisa en su
-pestaña, o con un clic en el **bote** que está junto a la prensa; de ahí se pueden sacar.
+Antes de crear nada ves la **vista previa** (canciones y duración), con **Rehacer todo** y los botones de cada
+canción (arriba). El bote se revisa en su pestaña, o con un clic en el **bote** que está junto a la prensa; de ahí se
+pueden sacar.
 
 **Crear en Spotify** la crea en tu cuenta como "Hoy suena · 12 nov · Para trabajar" (o con las primeras palabras de
 lo que escribiste; tu texto va en la descripción de la lista) y, si quieres, la pone a sonar (necesita Spotify
@@ -207,17 +247,17 @@ comandos. Si el programa se cerró de golpe, la oficina lo ve apagado (revisa qu
 
 ## Carpetas
 
-| Carpeta                                   | Qué hay                                                                                                                                                                             |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server/`                                 | Ruta `/api/music`, token, carátulas, instalación en Spicetify, puerto de pantallas (`screenServer.ts`), API web de Spotify (`spotifyApi.ts`)                                        |
-| `webview/`                                | Columna, sección de Ajustes, estado, tocadiscos que gira, cuadro y notas                                                                                                            |
-| `spicetify/`                              | La extensión que corre dentro de Spotify                                                                                                                                            |
-| `assets/furniture/`                       | Muebles `TURNTABLE` y `ALBUM_FRAME` (esbuild los copia a `dist/assets`)                                                                                                             |
-| `arte/`                                   | Originales de PixelLab, `armar.py` (muebles) y `poner-en-plano.cjs` (los pone en un `layout.json`)                                                                                  |
-| `test/`                                   | Pruebas del servidor y de la página (corren con `npm test`)                                                                                                                         |
-| `server/playlists/`, `webview/playlists/` | Playlist del día: reglas (`generator.ts`), el texto (`describe.ts`) y su búsqueda (`describeSearch.ts`), llamadas a Spotify, `playlists.json` y el panel                            |
-| `server/rueda/`, `webview/rueda/`         | Rueda de volumen: lectura y escritura de sus archivos, el lanzador (`ruedaFeature.ts`, `ruedaFiles.ts`), la escena de la perilla (`ruedaScene.ts`), textos y paneles                |
-| `test/dobles/`                            | Spotify de mentira para pruebas (`fakeSpotify.ts`) y para una oficina aislada (`servidor.ts`, con `JAVBOTS_SPOTIFY_API_URL` y `JAVBOTS_SPOTIFY_ACCOUNTS_URL` apuntando a 127.0.0.1) |
+| Carpeta                                   | Qué hay                                                                                                                                                                                                                                                                          |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server/`                                 | Ruta `/api/music`, token, carátulas, instalación en Spicetify, puerto de pantallas (`screenServer.ts`), API web de Spotify (`spotifyApi.ts`)                                                                                                                                     |
+| `webview/`                                | Columna, sección de Ajustes, estado, tocadiscos que gira, cuadro y notas                                                                                                                                                                                                         |
+| `spicetify/`                              | La extensión que corre dentro de Spotify                                                                                                                                                                                                                                         |
+| `assets/furniture/`                       | Muebles `TURNTABLE` y `ALBUM_FRAME` (esbuild los copia a `dist/assets`)                                                                                                                                                                                                          |
+| `arte/`                                   | Originales de PixelLab, `armar.py` (muebles) y `poner-en-plano.cjs` (los pone en un `layout.json`)                                                                                                                                                                               |
+| `test/`                                   | Pruebas del servidor y de la página (corren con `npm test`)                                                                                                                                                                                                                      |
+| `server/playlists/`, `webview/playlists/` | Playlist del día: reglas (`generator.ts`), el texto (`describe.ts`) y su búsqueda (`describeSearch.ts`), la plática con Claude (`claudeChat.ts`), los gustos (`tastes.ts`), llamadas a Spotify, `playlists.json` y el panel                                                      |
+| `server/rueda/`, `webview/rueda/`         | Rueda de volumen: lectura y escritura de sus archivos, el lanzador (`ruedaFeature.ts`, `ruedaFiles.ts`), la escena de la perilla (`ruedaScene.ts`), textos y paneles                                                                                                             |
+| `test/dobles/`                            | Spotify de mentira para pruebas (`fakeSpotify.ts`) y para una oficina aislada (`servidor.ts`, con `JAVBOTS_SPOTIFY_API_URL` y `JAVBOTS_SPOTIFY_ACCOUNTS_URL` apuntando a 127.0.0.1); Claude de mentira (`claudeFalso.mjs`, lee el catálogo que escribe `servidor.ts --catalogo`) |
 
 Puntos donde toca al resto del proyecto (todos chicos y marcados con `features/musica`): mensajes en
 `core/asyncapi.yaml`, `features` en `server/src/httpServer.ts` + `cli.ts`, la columna en `App.tsx`, la sección

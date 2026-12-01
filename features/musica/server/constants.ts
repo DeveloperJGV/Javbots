@@ -158,8 +158,8 @@ export const SPOTIFY_ADD_BATCH = 100;
 export const PLAYLIST_DESCRIPTION = 'Hecha por la oficina';
 
 // ── "Dime qué quieres": a playlist from a typed description (rules, no AI) ──
-/** Longest description kept (characters). */
-export const PLAYLIST_REQUEST_MAX = 200;
+/** Longest description kept (characters): what the rules read when Claude is not there. */
+export const PLAYLIST_REQUEST_MAX = 500;
 /** Spotify's limit for a playlist description. */
 export const SPOTIFY_DESCRIPTION_MAX = 300;
 /** Words of the description that go into the playlist's name, and its longest length. */
@@ -208,3 +208,47 @@ export const SPOTIFY_EXTENSION_FRESH_MS = 20_000;
 export const SPOTIFY_FETCH_TIMEOUT_MS = 8_000;
 /** Volume buttons without the extension: percent per press. */
 export const SPOTIFY_VOLUME_STEP = 10;
+
+// ── Talking with the playlist (Claude when the CLI is there, the rules otherwise) ──
+/** Longest chat message (characters) when Claude answers; the rules read PLAYLIST_REQUEST_MAX. */
+export const PLAYLIST_CHAT_MAX = 2000;
+/** Turns kept in one conversation, and the newest ones sent to Claude each time. */
+export const PLAYLIST_CHAT_TURNS_MAX = 60;
+export const PLAYLIST_CHAT_PROMPT_TURNS = 24;
+/** Longest answer from Claude shown in the chat (characters). */
+export const PLAYLIST_CHAT_ANSWER_MAX = 600;
+/** Models the panel offers (the first is the default). */
+export const PLAYLIST_CLAUDE_MODELS = ['sonnet', 'haiku'] as const;
+export const PLAYLIST_CLAUDE_COMMAND = 'claude';
+/** Another path to the CLI (the isolated test office points it at a fake one). */
+export const PLAYLIST_CLAUDE_COMMAND_ENV = 'JAVBOTS_CLAUDE_COMMAND';
+export const PLAYLIST_CLAUDE_TIMEOUT_MS = 3 * 60_000;
+/** No tools at all: Claude only answers with the structured list. Turns: the answer itself plus slack. */
+export const PLAYLIST_CLAUDE_LIMITS = { tools: [] as string[], maxTurns: 4, maxBudgetUsd: 0.5 };
+export const PLAYLIST_CLAUDE_TMP_PREFIX = 'musica-playlist-';
+/** How long "the CLI is missing / has no subscription" is believed before trying again. */
+export const PLAYLIST_CLAUDE_DOWN_MS = 10 * 60_000;
+/** How long the "is the CLI there" answer is reused. */
+export const PLAYLIST_CLAUDE_PROBE_MS = 30_000;
+/** Songs Claude may propose per answer, and Spotify searches spent resolving one answer. */
+export const PLAYLIST_CLAUDE_SONGS_MAX = 60;
+export const PLAYLIST_CLAUDE_SEARCH_MAX = 70;
+export const PLAYLIST_CLAUDE_SEARCH_CONCURRENCY = 4;
+/** An average song, to tell Claude how many songs fill the length. */
+export const PLAYLIST_AVG_SONG_MS = 3.8 * 60_000;
+/** Songs asked beyond the length (some won't be in Spotify). */
+export const PLAYLIST_CLAUDE_EXTRA = 1.25;
+/** Songs of the bin named in the prompt (newest first). */
+export const PLAYLIST_CLAUDE_BIN_IN_PROMPT = 40;
+/** Shortest and longest length Claude may set (minutes). */
+export const PLAYLIST_CLAUDE_MINUTES_MIN = 10;
+export const PLAYLIST_CLAUDE_MINUTES_MAX = 240;
+/** "Más como esta": songs added after it. */
+export const PLAYLIST_MORE_LIKE = 3;
+
+// ── Remembered tastes (~/.pixel-agents/gustos-musica.json) ──
+export const PLAYLIST_TASTES_FILE = 'gustos-musica.json';
+export const PLAYLIST_TASTES_MAX = 120;
+export const PLAYLIST_TASTE_TEXT_MAX = 80;
+/** Score added (rules) to songs of an artist the owner asked more of. */
+export const PLAYLIST_TASTE_BOOST = 2;

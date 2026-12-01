@@ -5637,11 +5637,90 @@ components:
             $ref: '#/components/schemas/PlaylistSong'
         proposal:
           $ref: '#/components/schemas/PlaylistProposal'
+        chat:
+          $ref: '#/components/schemas/PlaylistChat'
+        tastes:
+          type: array
+          description: What the office remembers of the owner's tastes (every new list uses it), newest first.
+          items:
+            $ref: '#/components/schemas/PlaylistTaste'
 
     PlaylistBusy:
       type: string
-      description: What the office is doing right now.
-      enum: [sources, preview, creating, deleting, loading, searching, saving, improving]
+      description: What the office is doing right now (`thinking` = Claude is answering).
+      enum: [sources, preview, creating, deleting, loading, searching, saving, improving, thinking]
+
+    PlaylistChat:
+      description: >-
+        Talking with the playlist being built: who answers now (Claude, through
+        the local Claude Code CLI with the owner's subscription, or the rules
+        when it is not there), the conversation so far and the longest message
+        the box takes.
+      type: object
+      additionalProperties: false
+      required: [engine, model, models, turns, textMax]
+      properties:
+        engine:
+          $ref: '#/components/schemas/PlaylistChatEngine'
+        model:
+          type: string
+          description: The Claude model chosen in the panel.
+        models:
+          type: array
+          items:
+            type: string
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaylistChatTurn'
+        textMax:
+          type: number
+          description: Longest message (characters) the one answering takes.
+        fallback:
+          type: string
+          description: Why the last answer came from the rules instead of Claude.
+
+    PlaylistChatTurn:
+      type: object
+      additionalProperties: false
+      required: [from, text]
+      properties:
+        from:
+          $ref: '#/components/schemas/PlaylistChatFrom'
+        text:
+          type: string
+
+    PlaylistChatEngine:
+      type: string
+      enum: [claude, rules]
+
+    PlaylistChatFrom:
+      type: string
+      description: '`me` = the owner, `claude` = the answer, `office` = something done with a button.'
+      enum: [me, claude, office]
+
+    PlaylistTaste:
+      description: Something the owner likes or doesn't, remembered across lists.
+      type: object
+      additionalProperties: false
+      required: [id, kind, what, text]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/PlaylistTasteKind'
+        what:
+          $ref: '#/components/schemas/PlaylistTasteWhat'
+        text:
+          type: string
+
+    PlaylistTasteKind:
+      type: string
+      enum: [more, less]
+
+    PlaylistTasteWhat:
+      type: string
+      enum: [artist, genre, song, other]
 
     PlaylistEditing:
       description: A playlist the office created, open to modify (its songs as Spotify has them now).
@@ -5865,6 +5944,12 @@ components:
         `improve` proposes a change (`mode`, `text`); `applyImprove` /
         `dropImprove` decide on it; `checkLists` checks which lists are still
         in the library; `forget` drops a missing list from the office.
+        `chat` sends the typed `text` to the playlist's conversation (it
+        builds a list or adjusts the preview; `minutes`, `avoidRecent`);
+        `stopChat` stops Claude; `remove` / `swap` / `moreLike` act on the
+        preview's song `uri` (out to the bin, for a similar one, add similar
+        ones); `redo` builds the whole list again with the same idea;
+        `forgetTaste` forgets the taste `id`; `setChatModel` picks `model`.
         Privileged connections only.
       type: object
       additionalProperties: false
@@ -5896,6 +5981,8 @@ components:
           $ref: '#/components/schemas/PlaylistImproveMode'
         avoidRecent:
           type: boolean
+        model:
+          type: string
 
     PlaylistAction:
       type: string
@@ -5923,6 +6010,14 @@ components:
         - dropImprove
         - checkLists
         - forget
+        - chat
+        - stopChat
+        - remove
+        - swap
+        - moreLike
+        - redo
+        - forgetTaste
+        - setChatModel
 
     SetMusicEnabled:
       description: Show or hide the music column and the turntable animation.

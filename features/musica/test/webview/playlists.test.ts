@@ -18,12 +18,14 @@ import {
   emptyRecipe,
   keptLists,
   localDay,
+  modelLabel,
   myLists,
   pendingLists,
   previewLength,
   recipeSummary,
   roundedDuration,
   songDuration,
+  tasteLabel,
   todayLists,
   toggleArtist,
   toggleDecade,
@@ -220,6 +222,7 @@ describe('the record press', () => {
     expect(pressWorking(busy('sources'))).toBe(false);
     expect(pressWorking(busy('deleting'))).toBe(false);
     expect(pressWorking(busy('preview'))).toBe(true);
+    expect(pressWorking(busy('thinking'))).toBe(true);
     expect(pressWorking(busy('creating'))).toBe(true);
   });
 
@@ -273,5 +276,27 @@ describe('Mis listas (text)', () => {
     });
     playlistStore.close();
     expect(playlistStore.get().draft.text).toBe('jazz de los 60');
+  });
+});
+
+describe('playlist conversation (page)', () => {
+  it('says each remembered taste in words', () => {
+    expect(tasteLabel({ id: '1', kind: 'less', what: 'genre', text: 'reggaetón' })).toBe(
+      'reggaetón (género)',
+    );
+    expect(tasteLabel({ id: '2', kind: 'more', what: 'artist', text: 'Caifanes' })).toBe(
+      'Caifanes (artista)',
+    );
+    expect(tasteLabel({ id: '3', kind: 'more', what: 'song', text: 'Afuera — Caifanes' })).toBe(
+      'como «Afuera — Caifanes»',
+    );
+    expect(tasteLabel({ id: '4', kind: 'less', what: 'other', text: 'nada muy lento' })).toBe(
+      'nada muy lento',
+    );
+  });
+
+  it('names the models', () => {
+    expect(modelLabel('sonnet')).toBe('Sonnet');
+    expect(modelLabel('haiku')).toBe('Haiku');
   });
 });

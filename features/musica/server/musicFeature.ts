@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 
 import type { ConnectionInfo, MusicStatus, MusicTrack } from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
+import type { Runner } from '../../ofertas/server/asistente/runner.js';
 import {
   CONTROL_ERROR_MAX_CHARS,
   CONTROL_RESULT_TIMEOUT_MS,
@@ -60,6 +61,8 @@ export interface MusicFeatureOptions {
   rng?: () => number;
   /** The volume wheel program (features/musica/rueda); injectable for tests. */
   rueda?: RuedaOptions;
+  /** The local Claude Code CLI the playlist talks with (tests pass one over a fake CLI). */
+  playlistClaude?: (model: () => string) => Runner;
 }
 
 /** Who reported the current track. */
@@ -213,6 +216,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     now,
     rng: opts.rng,
     onChange: () => broadcastPlaylists(),
+    ...(opts.playlistClaude ? { claude: opts.playlistClaude } : {}),
   });
   /** The volume wheel program (features/musica/rueda): only the owner sees it or drives it. */
   const rueda = createRueda(opts.rueda);
