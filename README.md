@@ -27,7 +27,7 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 - **1 de diciembre de 2026**: a la **Playlist del día** ahora se le **platica**: le escribes lo que quieres (largo, si
   quieres), te contesta y la ajustas mensaje a mensaje. Contesta **Claude** si tienes Claude Code con tu suscripción
-  (si no, las reglas). Cada canción trae **Quitar**, **Cambiar** y **Más así**, hay **Rehacer todo**, y la oficina se
+  (si no, las reglas). Cada canción trae **Quitar**, **Cambiar**, **Más así** y **Esta no**, hay **Rehacer todo**, y la oficina se
   acuerda de tus gustos. Mientras piensa, gira un vinilo en pixel.
 - **24 de noviembre de 2026**: el **librero** y el estante de **cómics** ya tienen su lugar en el piso Personal (cuarto
   Cerebro), y el cuarto de Freelance quedó más ordenado.

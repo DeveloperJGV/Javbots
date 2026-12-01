@@ -62,7 +62,14 @@ import {
   songQuery,
   type WantedSong,
 } from './claudeChat.js';
-import { type Description, fold, parseDescription, requestTitle, snapMinutes } from './describe.js';
+import {
+  type Description,
+  fold,
+  parseDescription,
+  requestTitle,
+  saysLasting,
+  snapMinutes,
+} from './describe.js';
 import { describeOrigin, gatherDescribed, type Material } from './describeSearch.js';
 import {
   buildPlaylist,
@@ -229,6 +236,8 @@ export function createPlaylists(opts: PlaylistsOptions) {
   /** The command running now (tests await it). */
   let running: Promise<void> = Promise.resolve();
   let chat: Chat | undefined;
+  /** Songs taken out of the list being made ("Quitar"): never back in it, but not in the bin. */
+  const dropped = new Set<string>();
   let tastes: StoredTaste[] = readTastes();
   const chosenModel = () => data.claudeModel;
   const claude: Runner = opts.claude
@@ -459,7 +468,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
 
   /** URIs never to use: the bin, and (when the recipe asks) what went into this week's lists. */
   function excluded(recipe: PlaylistRecipe): Set<string> {
-    const out = new Set(data.rejected.map((r) => r.uri));
+    const out = new Set([...data.rejected.map((r) => r.uri), ...dropped]);
     if (recipe.avoidRecent) {
       const since = now() - PLAYLIST_RECENT_DAYS * DAY_MS;
       for (const l of data.lists)
@@ -892,6 +901,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
     save();
     preview = undefined;
     chat = undefined;
+    dropped.clear();
     if (play ?? data.autoPlay) {
       try {
         await a.play(created.id);
@@ -978,7 +988,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
 
   /** URIs no list may take: the bin and (when asked) this week's lists. */
   function blockedUris(avoidRecent: boolean): Set<string> {
-    const out = new Set(data.rejected.map((r) => r.uri));
+    const out = new Set([...data.rejected.map((r) => r.uri), ...dropped]);
     if (avoidRecent) {
       const since = now() - PLAYLIST_RECENT_DAYS * DAY_MS;
       for (const l of data.lists)
@@ -1177,7 +1187,8 @@ export function createPlaylists(opts: PlaylistsOptions) {
         };
       }
       const a = r.data;
-      saveTastes(a.tastes);
+      const lastSaid = [...c.turns].reverse().find((t) => t.from === 'me')?.text ?? '';
+      if (saysLasting(lastSaid)) saveTastes(a.tastes);
       if (a.minutes) c.minutes = a.minutes;
       if (a.title) c.title = a.title;
       pushTurn('claude', a.message);
@@ -1206,7 +1217,10 @@ export function createPlaylists(opts: PlaylistsOptions) {
         : d.minutes;
     }
     const avoid = [...first.avoid, ...later.flatMap((x) => x.d.avoid)];
-    saveTastes(avoid.map((g) => ({ kind: 'less' as const, what: 'genre' as const, text: g })));
+    const forGood = [{ t: text, d: first }, ...later]
+      .filter((x) => saysLasting(x.t))
+      .flatMap((x) => x.d.avoid);
+    saveTastes(forGood.map((g) => ({ kind: 'less' as const, what: 'genre' as const, text: g })));
     await makeDescribed(
       { text, minutes: snapMinutes(c.minutes), avoidRecent: c.avoidRecent },
       (d) => {
@@ -1290,24 +1304,14 @@ export function createPlaylists(opts: PlaylistsOptions) {
       .map((x) => x.s);
   }
 
-  /** "Quitar": out of the list and into the bin (never again); the conversation hears it. */
+  /** "Quitar": out of this list only (it never comes back to it); the bin is "Esta no". The conversation hears it. */
   function removeSong(uri: string): void {
     const p = preview;
     const song = p?.songs.find((s) => s.uri === uri);
     if (!p || !song) return;
-    if (!data.rejected.some((r) => r.uri === uri)) {
-      const entry = {
-        uri,
-        title: song.title,
-        artist: song.artist,
-        durationMs: song.durationMs,
-        at: new Date(now()).toISOString(),
-      };
-      data = { ...data, rejected: [entry, ...data.rejected].slice(0, PLAYLIST_REJECTED_MAX) };
-      save();
-    }
+    dropped.add(uri);
     p.songs = p.songs.filter((s) => s.uri !== uri);
-    if (chat) pushTurn('office', `Quitaste ${songLabel(song)} (se fue al bote).`);
+    if (chat) pushTurn('office', `Quitaste ${songLabel(song)} de esta lista.`);
   }
 
   /** "Cambiar" with the rules: the same place, a similar song. */
@@ -1432,6 +1436,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
         local(() => {
           preview = undefined;
           chat = undefined;
+          dropped.clear();
           note = undefined;
         });
         break;
@@ -1470,8 +1475,6 @@ export function createPlaylists(opts: PlaylistsOptions) {
         const song = uri ? preview?.songs.find((s) => s.uri === uri) : undefined;
         if (!uri || !song) break;
         const label = songLabel(song);
-        if (action === 'moreLike')
-          saveTastes([{ kind: 'more', what: 'song', text: `${song.title} — ${song.artist}` }]);
         if (claudeReady() && canCall()) {
           ensureChat();
           pushTurn(
@@ -1523,7 +1526,13 @@ export function createPlaylists(opts: PlaylistsOptions) {
           });
         break;
       case 'reject':
-        if (uri) local(() => reject(uri));
+        if (uri)
+          local(() => {
+            const song = preview?.songs.find((x) => x.uri === uri);
+            reject(uri);
+            if (song && chat)
+              pushTurn('office', `Mandaste ${songLabel(song)} al bote: no vuelve a salir.`);
+          });
         break;
       case 'unreject':
         if (uri)
@@ -1679,6 +1688,7 @@ export function createPlaylists(opts: PlaylistsOptions) {
       sources = undefined;
       preview = undefined;
       chat = undefined;
+      dropped.clear();
       resolved.clear();
       editing = undefined;
       found = [];

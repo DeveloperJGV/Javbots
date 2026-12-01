@@ -112,13 +112,16 @@ orden?"). La plática se queda mientras armas esa lista: se borra al crearla o a
 - **Con reglas:** el primer mensaje es la búsqueda (lo de abajo); los siguientes solo suman lo que las reglas
   entienden (géneros, décadas, "nada de…", "para descubrir", la duración, "media hora más") y la lista se arma de nuevo.
 
-En la vista previa, cada canción tiene **Quitar** (al bote: no vuelve a salir en ninguna lista), **Cambiar** (otra
-parecida en su lugar) y **Más así** (unas parecidas justo después). Con Claude, **Cambiar** y **Más así** se le piden
+En la vista previa, cada canción tiene **Quitar** (sale de esta lista y no vuelve a ella; en otras listas sí puede
+salir), **Cambiar** (otra parecida en su lugar), **Más así** (unas parecidas justo después) y **Esta no** (al bote: no
+vuelve a salir en ninguna lista). Con Claude, **Cambiar** y **Más así** se le piden
 en la plática; con reglas, salen del mismo artista o la misma década. **Rehacer todo** tira la lista y arma otra con lo
 mismo que han platicado.
 
-**Lo que sé de tus gustos:** lo que pides de más o de menos y que va para siempre ("nada de reggaetón", "me encanta
-Caifanes", "más como esta") se guarda en `~/.pixel-agents/gustos-musica.json` y entra a cada lista nueva: Claude lo
+**Lo que sé de tus gustos:** solo se guarda lo que dices **para siempre**, con palabras claras ("nunca me pongas
+reggaetón", "odio la banda", "no me gusta el jazz", "me encanta Caifanes", "siempre algo de rock"). Lo demás ("nada de
+reggaetón", "más rock") vale solo para la lista que estás armando. La oficina revisa esas palabras en tu mensaje aunque
+Claude anote algo de más. Lo que se guarda va a `~/.pixel-agents/gustos-musica.json` y entra a cada lista nueva: Claude lo
 lee todo; las reglas quitan los artistas que no quieres, suben los que sí y no buscan los géneros que no quieres. En el
 panel se ve cada gusto y se borra con su ×. Las canciones que no quieres viven en el bote.
 

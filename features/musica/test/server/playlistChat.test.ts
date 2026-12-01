@@ -20,7 +20,7 @@ import {
   matchSong,
   parseChatAnswer,
 } from '../../server/playlists/claudeChat.js';
-import { parseDescription } from '../../server/playlists/describe.js';
+import { parseDescription, saysLasting } from '../../server/playlists/describe.js';
 import type { PoolSong } from '../../server/playlists/generator.js';
 import { addTastes, readTastes } from '../../server/playlists/tastes.js';
 import type { SpicetifyRunner } from '../../server/spicetify.js';
@@ -62,7 +62,7 @@ interface Call {
 }
 
 /** The office with the fake Spotify and (unless `cli: false`) the fake Claude. */
-function setup(o: { mode?: string; cli?: boolean } = {}) {
+function setup(o: { mode?: string; cli?: boolean; env?: NodeJS.ProcessEnv } = {}) {
   const fake = createFakeSpotify();
   const catalog = path.join(dir, 'catalogo.json');
   const log = path.join(dir, 'llamadas.jsonl');
@@ -85,6 +85,7 @@ function setup(o: { mode?: string; cli?: boolean } = {}) {
         FALSO_CATALOGO: catalog,
         FALSO_LOG: log,
         FALSO_MODO: o.mode ?? 'auto',
+        ...o.env,
       },
       timeoutMs: 30_000,
     });
@@ -210,6 +211,19 @@ describe('playlist conversation: pieces', () => {
     expect(d.keywords).not.toContain('reggaeton');
   });
 
+  it('tells a taste said for good from one for this list', () => {
+    for (const t of [
+      'nunca me pongas reggaetón',
+      'odio la cumbia',
+      'no me gusta la banda',
+      'me encanta Caifanes',
+      'siempre algo de jazz',
+    ])
+      expect(saysLasting(t), t).toBe(true);
+    for (const t of ['nada de reggaetón', 'más rock', 'sin cumbia esta vez', 'quítale lo lento'])
+      expect(saysLasting(t), t).toBe(false);
+  });
+
   it('remembers tastes once, and the opposite replaces it', () => {
     let t = addTastes([], [{ kind: 'less', what: 'genre', text: 'Cumbia' }], 1, () => 0.5);
     t = addTastes(t, [{ kind: 'less', what: 'genre', text: 'cumbia' }], 2, () => 0.5);
@@ -273,29 +287,40 @@ describe('playlist conversation: with Claude (a fake CLI, never the real one)', 
     );
   });
 
-  it('remembers "nada de cumbia" and keeps it out of the next lists', async () => {
+  it('"nada de cumbia" is for this list; "nunca me pongas cumbia" is remembered', async () => {
     const { last, send } = setup();
+    const cumbia = (st: PlaylistStatus) =>
+      st.preview!.songs.some((s) => /Trueno Manso|Luz de Bengala/.test(s.artist));
     await send({ action: 'chat', text: 'algo para trabajar, nada de cumbia', minutes: 60 });
-    const st = last();
-    expect(st.tastes).toEqual([
+    expect(cumbia(last())).toBe(false);
+    expect(last().tastes).toEqual([]);
+    expect(readTastes()).toEqual([]);
+
+    await send({ action: 'chat', text: 'y nunca me pongas cumbia' });
+    expect(last().tastes).toEqual([
       expect.objectContaining({ kind: 'less', what: 'genre', text: 'cumbia' }),
     ]);
     expect(readTastes()).toHaveLength(1);
-    expect(st.preview!.songs.some((s) => /Trueno Manso|Luz de Bengala/.test(s.artist))).toBe(false);
 
     await send({ action: 'cancel' });
     await send({ action: 'chat', text: 'lo que sea', minutes: 30 });
     expect(last().chat!.turns[0].text).toBe('lo que sea');
-    expect(last().preview!.songs.some((s) => /Trueno Manso|Luz de Bengala/.test(s.artist))).toBe(
-      false,
-    );
+    expect(cumbia(last())).toBe(false);
 
     await send({ action: 'forgetTaste', id: last().tastes![0].id });
     expect(last().tastes).toEqual([]);
     expect(readTastes()).toEqual([]);
   });
 
-  it('per song: quitar → bin, cambiar → a similar one in its place, más así → after it', async () => {
+  it('a taste Claude notes without "nunca / me encanta…" is not kept (the office checks the words)', async () => {
+    const { last, send } = setup({ env: { FALSO_ANOTA_TODO: '1' } });
+    await send({ action: 'chat', text: 'rock, nada de cumbia', minutes: 30 });
+    expect(last().preview!.songs.length).toBeGreaterThan(0);
+    expect(last().tastes).toEqual([]);
+    expect(readTastes()).toEqual([]);
+  });
+
+  it('per song: quitar (this list only), esta no (bin), cambiar, más así', async () => {
     const { last, send } = setup();
     await send({ action: 'chat', text: 'Los Faroles Azules', minutes: 60 });
     let songs = last().preview!.songs;
@@ -303,9 +328,15 @@ describe('playlist conversation: with Claude (a fake CLI, never the real one)', 
 
     const gone = songs[0];
     await send({ action: 'remove', uri: gone.uri });
-    expect(last().rejected[0].uri).toBe(gone.uri);
+    expect(last().rejected).toEqual([]);
     expect(last().preview!.songs).toHaveLength(n - 1);
-    expect(last().chat!.turns.at(-1)!.text).toMatch(/^Quitaste «.+» de .+ \(se fue al bote\)\.$/);
+    expect(last().chat!.turns.at(-1)!.text).toMatch(/^Quitaste «.+» de .+ de esta lista\.$/);
+
+    const binned = last().preview!.songs[0];
+    await send({ action: 'reject', uri: binned.uri });
+    expect(last().rejected[0].uri).toBe(binned.uri);
+    expect(last().preview!.songs.some((s) => s.uri === binned.uri)).toBe(false);
+    expect(last().chat!.turns.at(-1)!.text).toMatch(/al bote: no vuelve a salir\.$/);
 
     songs = last().preview!.songs;
     const swapped = songs[1];
@@ -322,9 +353,19 @@ describe('playlist conversation: with Claude (a fake CLI, never the real one)', 
     const afterMore = last().preview!.songs;
     expect(afterMore.length).toBeGreaterThan(afterSwap.length);
     expect(afterMore[3].artist).toBe(like.artist);
-    expect(last().tastes!.some((t) => t.kind === 'more' && t.what === 'song')).toBe(true);
-    // The bin travels to Claude every time.
-    expect(last().preview!.songs.some((s) => s.uri === gone.uri)).toBe(false);
+    // A button is not "for good": nothing remembered.
+    expect(last().tastes).toEqual([]);
+
+    // Neither the removed nor the binned song comes back, even when Claude proposes them again.
+    await send({ action: 'redo' });
+    const redone = last().preview!.songs.map((s) => s.uri);
+    expect(redone).not.toContain(gone.uri);
+    expect(redone).not.toContain(binned.uri);
+
+    // A new list may take the removed song again (it is not in the bin).
+    await send({ action: 'cancel' });
+    await send({ action: 'chat', text: 'Los Faroles Azules', minutes: 60 });
+    expect(last().preview!.songs.map((s) => s.uri)).toContain(gone.uri);
   });
 
   it('redo builds another list with the same conversation; create ends the conversation', async () => {
@@ -405,7 +446,8 @@ describe('playlist conversation: without Claude Code', () => {
     expect(calls()).toEqual([]);
     expect(st.preview!.songs.length).toBeGreaterThan(3);
     expect(st.chat!.turns.at(-1)!.text).toMatch(/^Armé \d+ canciones con las reglas/);
-    expect(st.tastes).toEqual([expect.objectContaining({ kind: 'less', text: 'cumbia' })]);
+    // Said for this list only: not remembered.
+    expect(st.tastes).toEqual([]);
 
     const n = st.preview!.songs.length;
     const s0 = st.preview!.songs[0];
@@ -430,6 +472,12 @@ describe('playlist conversation: without Claude Code', () => {
     st = last();
     expect(st.preview!.targetMs).toBe(60 * 60_000);
     expect(fake.state.searches.slice(searches).some((q) => /lento|quitale/i.test(q))).toBe(false);
+
+    // Said for good: remembered.
+    await send({ action: 'chat', text: 'odio la cumbia' });
+    expect(last().tastes).toEqual([
+      expect.objectContaining({ kind: 'less', what: 'genre', text: 'cumbia' }),
+    ]);
 
     await send({ action: 'redo' });
     expect(last().preview!.songs.length).toBeGreaterThan(0);

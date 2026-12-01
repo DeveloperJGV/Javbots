@@ -98,7 +98,8 @@ export const CHAT_SCHEMA = {
     gustos: {
       type: 'array',
       maxItems: 6,
-      description: 'Gustos duraderos que la persona dijo en este mensaje',
+      description:
+        'Solo gustos que la persona dijo para siempre en este mensaje (nunca, siempre, no me gusta, odio, me encanta…)',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -254,8 +255,9 @@ export function buildChatPrompt(ctx: PromptContext): string {
     '- Si cambias aunque sea una canción, manda la lista COMPLETA como debe quedar (cambiaLista = true).',
     '- Si solo platicas o contestas una pregunta, cambiaLista = false y no mandes canciones.',
     '- Si la persona pide otra duración o muchas canciones más, pon "minutos" con la nueva duración.',
-    '- En "gustos" anota solo lo que la persona diga como gusto duradero (p. ej. «nada de reggaetón», «me encanta',
-    '  Soda Stereo»), no lo que pide solo para esta lista.',
+    '- En "gustos" anota algo SOLO si la persona lo dice para siempre, con palabras claras como «nunca», «siempre»,',
+    '  «no me gusta», «odio», «me encanta» (p. ej. «nunca me pongas reggaetón», «me encanta Soda Stereo»). Lo que pide',
+    '  sin decirlo así («nada de reggaetón», «más rock») es solo para esta lista: hazle caso, pero no lo anotes.',
     '- Nunca pongas canciones del bote ni de lo que no quiere.',
     ctx.avoidRecent ? '- La oficina quita sola lo que ya sonó en las listas de estos días.' : '',
     '',

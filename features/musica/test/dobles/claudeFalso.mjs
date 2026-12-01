@@ -99,9 +99,15 @@ function main(prompt) {
     .filter(Boolean)
     .map(fold);
   const gustos = [];
-  const nada = /nada de ([a-záéíóúñ ]+?)(?:[,.]|$)/i.exec(last);
+  // Like the real one: every "nada de X" is followed for this list; only "nunca"/"odio"… goes to the tastes.
+  const nada = /(?:nada de|nunca me pongas|odio(?: la| el)?) ([a-záéíóúñ ]+?)(?:[,.]|$)/i.exec(
+    last,
+  );
+  // FALSO_ANOTA_TODO: notes every "nada de" as a taste (a model that over-reads; the office must not keep it).
+  const forGood =
+    /nunca|odio|no me gusta|me encanta|siempre/i.test(last) || !!process.env.FALSO_ANOTA_TODO;
   if (nada) {
-    gustos.push({ tipo: 'menos', que: 'genero', texto: nada[1].trim() });
+    if (forGood) gustos.push({ tipo: 'menos', que: 'genero', texto: nada[1].trim() });
     lessGenres.push(fold(nada[1]));
   }
   const usable = all.filter(

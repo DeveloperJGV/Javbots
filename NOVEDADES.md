@@ -12,10 +12,11 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   Haiku si lo eliges): arma la lista con canciones reales y la oficina las busca en Spotify. Corre sin herramientas,
   en una carpeta vacía y sin guardar nada. Sin Claude Code contestan las reglas de siempre, ahora con 500 caracteres,
   y el panel avisa cuando las usó.
-- **Canción por canción.** Cada canción trae **Quitar** (al bote), **Cambiar** (otra parecida en su lugar) y **Más
-  así** (unas parecidas justo después). **Rehacer todo** arma otra lista con lo que ya platicaron.
-- **Se acuerda de tus gustos.** «Nada de reggaetón», «me encanta Caifanes» o «más como esta» se guardan y entran a
-  cada lista nueva; en el panel los ves y borras cada uno.
+- **Canción por canción.** Cada canción trae **Quitar** (solo de esta lista), **Cambiar** (otra parecida en su lugar),
+  **Más así** (unas parecidas justo después) y **Esta no** (al bote, para ninguna lista). **Rehacer todo** arma otra lista con lo que ya platicaron.
+- **Se acuerda de tus gustos** cuando los dices para siempre: «nunca me pongas reggaetón», «me encanta Caifanes».
+  Entran a cada lista nueva; en el panel los ves y borras cada uno. «Nada de reggaetón» a secas vale solo para esa
+  lista.
 - **Mientras piensa** gira un vinilo en pixel con sus notitas, la prensa de la sala parpadea y puedes detenerlo.
 
 ## 24 de noviembre de 2026

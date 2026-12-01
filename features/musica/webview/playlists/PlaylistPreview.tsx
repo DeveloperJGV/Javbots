@@ -6,13 +6,14 @@ import { previewLength, songDuration } from './playlistText.js';
 
 /** The three buttons on every song. */
 const SONG_ACTIONS: ReadonlyArray<{
-  action: 'remove' | 'swap' | 'moreLike';
+  action: 'remove' | 'swap' | 'moreLike' | 'reject';
   label: string;
   hint: string;
 }> = [
-  { action: 'remove', label: 'Quitar', hint: 'La quita y la manda al bote (no vuelve a salir)' },
+  { action: 'remove', label: 'Quitar', hint: 'La quita de esta lista' },
   { action: 'swap', label: 'Cambiar', hint: 'La cambia por otra parecida' },
   { action: 'moreLike', label: 'Más así', hint: 'Agrega canciones parecidas después de ella' },
+  { action: 'reject', label: 'Esta no', hint: 'Al bote: no vuelve a salir en ninguna lista' },
 ];
 
 /** The playlist as it would go to Spotify: per song quitar / cambiar / más así, redo it all, create or cancel. */
