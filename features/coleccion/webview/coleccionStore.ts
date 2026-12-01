@@ -1,7 +1,7 @@
 import type { ColeccionCoverProgress, ColeccionCoverState } from '../../../core/src/messages.js';
 import { emptyGame, isMachine, isoDay, normalizeGame } from '../core/game.js';
 import type { Game, Kind } from '../core/types.js';
-import { COLECCION_PANEL_TYPES } from './constants.js';
+import { COLECCION_PANEL_TYPES, COLECCION_VALUABLE_TYPE } from './constants.js';
 
 /** What coleccionStatus carries (core/asyncapi.yaml, block "Game collection"). */
 export interface ColeccionStatusView {
@@ -29,6 +29,7 @@ export type ColeccionView =
   | { kind: 'wanted'; id: string }
   | { kind: 'form'; mode: FormMode; draft: Game }
   | { kind: 'tonight' }
+  | { kind: 'valuable' }
   | { kind: 'covers' }
   /** A console or accessory: its sheet, and its form (new or edit). */
   | { kind: 'machine'; id: string }
@@ -109,6 +110,11 @@ export class ColeccionStore {
 
   open(): void {
     this.set({ open: true, view: { kind: 'shelves' } });
+  }
+
+  /** Opens the panel straight on «Tus juegos más valiosos» (the picture on the video game room's wall). */
+  openValuable(): void {
+    this.set({ open: true, view: { kind: 'valuable' } });
   }
 
   close(): void {
@@ -363,6 +369,10 @@ export class ColeccionStore {
 }
 
 export const coleccionStore = new ColeccionStore();
+
+/** The wall picture that opens the panel on the most valuable games. */
+export const isColeccionValuableFurniture = (type: string | undefined): boolean =>
+  (type ?? '').split(':')[0] === COLECCION_VALUABLE_TYPE;
 
 /** A piece that opens the collection panel. */
 export const isColeccionFurniture = (type: string | undefined): boolean =>

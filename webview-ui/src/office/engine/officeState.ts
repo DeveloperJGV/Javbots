@@ -8,7 +8,10 @@ import { applyAgendaFurniture } from '../../../../features/agenda/webview/agenda
 import { agendaStore, isAgendaFurniture } from '../../../../features/agenda/webview/agendaStore.js';
 import { BODEGA_EMPTY_TYPE, BODEGA_TYPE } from '../../../../features/bodega/webview/constants.js';
 import { baseType as bodegaBaseType } from '../../../../features/bodega/webview/storedItems.js';
-import { isColeccionFurniture } from '../../../../features/coleccion/webview/coleccionStore.js';
+import {
+  isColeccionFurniture,
+  isColeccionValuableFurniture,
+} from '../../../../features/coleccion/webview/coleccionStore.js';
 import { isComicsFurniture } from '../../../../features/comics/webview/comicsStore.js';
 import { isConcertTickets } from '../../../../features/conciertos/webview/concertsStore.js';
 import { connectionsStore } from '../../../../features/conexiones/webview/connectionsStore.js';
@@ -1536,6 +1539,13 @@ export class OfficeState {
   isColeccionAt(worldX: number, worldY: number): boolean {
     return this.furniture.some(
       (f) => isColeccionFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
+    );
+  }
+
+  /** Whether a world point lands on the wall picture of the most valuable games (features/coleccion). */
+  isColeccionValuableAt(worldX: number, worldY: number): boolean {
+    return this.furniture.some(
+      (f) => isColeccionValuableFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
   }
 

@@ -164,7 +164,10 @@ export interface Game {
    * until it is searched by hand, its title or console changes, or it gets a cover.
    */
   coverNone?: string;
-  /** How many equal ones (a console or accessory: four microphones are one item with count 4). 1 when not said. */
+  /**
+   * Old files only: four microphones as one entry with count 4. The phone app has none (one entry per piece) and the
+   * office no longer sets it; an entry that still has it keeps it until `splitCounts` separates it. 1 when not said.
+   */
   count?: number;
   /** Model as printed on its label (a controller's model number, "NES-001"…). */
   model?: string;

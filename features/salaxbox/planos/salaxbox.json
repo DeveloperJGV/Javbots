@@ -1254,6 +1254,12 @@
       "row": 1
     },
     {
+      "uid": "coleccion-medallas",
+      "type": "COLECCION_MEDALS_FRAME",
+      "col": 14,
+      "row": 0
+    },
+    {
       "uid": "salaxbox-mesa",
       "type": "COFFEE_TABLE",
       "col": 9,
@@ -1305,18 +1311,6 @@
       "uid": "salaxbox-tira-13",
       "type": "XBOX_LIGHT_STRIP",
       "col": 13,
-      "row": 1
-    },
-    {
-      "uid": "salaxbox-tira-14",
-      "type": "XBOX_LIGHT_STRIP",
-      "col": 14,
-      "row": 1
-    },
-    {
-      "uid": "salaxbox-tira-15",
-      "type": "XBOX_LIGHT_STRIP",
-      "col": 15,
       "row": 1
     }
   ],

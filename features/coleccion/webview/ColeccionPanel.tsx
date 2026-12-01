@@ -42,6 +42,7 @@ import { GameForm } from './GameForm.js';
 import { MachineForm, MachineSheet } from './Machines.js';
 import { type Offsets, ShelfRow } from './Shelves.js';
 import { Tonight } from './Tonight.js';
+import { Valuable } from './Valuable.js';
 import { WantedPoster } from './WantedPoster.js';
 
 const SERVER_SNAPSHOT = coleccionStore.get();
@@ -589,6 +590,19 @@ export function ColeccionOpen({
               <button
                 type="button"
                 className="col-btn"
+                aria-pressed={view.kind === 'valuable'}
+                title="Los juegos que más valen, con su medalla"
+                onClick={() =>
+                  coleccionStore.show(
+                    view.kind === 'valuable' ? { kind: 'shelves' } : { kind: 'valuable' },
+                  )
+                }
+              >
+                Más valiosos
+              </button>
+              <button
+                type="button"
+                className="col-btn"
                 aria-pressed={view.kind === 'covers'}
                 title="Buscar las portadas que faltan y la llave de IGDB"
                 onClick={() =>
@@ -709,6 +723,12 @@ export function ColeccionOpen({
           <>
             <div className="col-veil" onClick={() => coleccionStore.leaveMachineForm()} />
             <MachineForm draft={view.draft} state={state} onSave={saveMachine} />
+          </>
+        )}
+        {view.kind === 'valuable' && (
+          <>
+            <div className="col-veil" onClick={() => coleccionStore.show({ kind: 'shelves' })} />
+            <Valuable games={games} />
           </>
         )}
         {view.kind === 'tonight' && (

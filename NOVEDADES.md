@@ -15,6 +15,12 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   corona para consolas y accesorios especiales, limitados o escasos.
 - **La ficha enseña todo lo que guarda la app.** De dónde sale el valor (con enlace), por qué es raro y sus fuentes,
   el año en que salió, qué trae la copia y dónde se compró.
+- **Tus juegos más valiosos.** Un botón «Más valiosos» en la cabecera de la Colección abre el cajón: cuántas medallas
+  tienes de cada metal y tus diez piezas de más valor, cada una con su medalla; un clic en una fila abre su ficha.
+  También hay un cuadro en la pared de la Sala Xbox que abre ese mismo cajón.
+- **Cada pieza cuenta una vez.** La oficina ya no escribe «cuántos iguales»: el ×N cuenta entradas, como la app. Un
+  script que corres tú (con la oficina cerrada) separa las entradas viejas con `count` en piezas sueltas y copia la
+  portada a cada copia, con respaldo antes.
 - **Nada se pierde.** Al guardar desde la oficina, los campos de la app quedan como estaban, en el mismo orden.
 - **El librero y los cómics se mudan a Freelance.** En el piso Personal, el librero y el estante de cómics y manga
   pasan del cuarto Cerebro al de Freelance, el que parece oficina: juntos contra la pared de arriba, junto al

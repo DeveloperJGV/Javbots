@@ -60,6 +60,8 @@ const furniture = [
   // La Colección: dos repisas de plástico blanco contra la pared (las dos abren el panel)
   ['coleccion-estante', 'COLECCION_SHELF_360', 1, 1],
   ['coleccion-estante-2', 'COLECCION_SHELF_360', 3, 1],
+  // El cuadro de las medallas, a la derecha de la pantalla: abre «Tus juegos más valiosos» de la Colección
+  ['coleccion-medallas', 'COLECCION_MEDALS_FRAME', 14, 0],
   // Rincón de la tele: mesa de centro, sillón y puffs viendo a la pantalla
   ['salaxbox-mesa', 'COFFEE_TABLE', 9, 4],
   ['salaxbox-sillon', 'DIRECTORIO_SOFA', 8, 7],
@@ -71,7 +73,7 @@ const furniture = [
 ];
 const covered = new Set();
 for (let c = SCREEN.col; c < SCREEN.col + SCREEN.width; c++) covered.add(c);
-for (const c of [1, 2, 3, 4, 16, 17]) covered.add(c); // behind the shelves and the plant
+for (const c of [1, 2, 3, 4, 14, 15, 16, 17]) covered.add(c); // behind the shelves, the picture and the plant
 for (let c = 1; c <= COLS - 2; c++)
   if (!covered.has(c)) furniture.push([`salaxbox-tira-${c}`, 'XBOX_LIGHT_STRIP', c, 1]);
 

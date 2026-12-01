@@ -5,6 +5,7 @@
 #   XBOX_DEMO_STAND       stand de prueba tipo tienda (2x3, dos filas de fondo): tele, consola y control.
 #   COLECCION_SHELF_360   el estante de la Colección en plástico blanco con luz verde (2x2, fila de arriba fondo);
 #                         abre el mismo panel que COLECCION_SHELF (features/coleccion/webview/constants.ts).
+#   COLECCION_MEDALS_FRAME cuadro de pared (2x2) con las cuatro medallas; abre «Tus juegos más valiosos».
 # Sin logotipos ni arte oficial: formas genéricas, colores de la paleta B.
 # Escribe features/salaxbox/assets/furniture/<ID>/ (PNG + manifest.json) y vista_x6.png con todo junto.
 import json
@@ -232,6 +233,56 @@ def estante_blanco():
     return im
 
 
+# ---------- cuadro de las medallas (abre «Tus juegos más valiosos») ----------
+# Las mismas formas de 7x7 que la Colección (features/coleccion/webview/medalArt.ts) y los colores de la app.
+FORMAS_MEDALLA = {
+    'bronce': ['..###..', '.#oo##.', '#o####x', '#o####x', '#####xx', '.##xxx.', '..xxx..'],
+    'plata': ['rR...rR', '.rR.rR.', '..o#x..', '.o###x.', '.o###x.', '.###xx.', '..xxx..'],
+    'oro': ['...o...', '..o##..', 'oo####x', '.o###x.', '..###..', '.##.#x.', '.#...x.'],
+    'diamante': ['.......', '.oo##x.', 'o#o#x#x', '.o##xx.', '..#xx..', '...x...', '.......'],
+}
+METALES = {'bronce': '#CD7F32', 'plata': '#B8BCC8', 'oro': '#F2C230', 'diamante': '#7FDDF0'}
+
+
+def mezcla(a, b, t):
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return rgb('#%02x%02x%02x' % tuple(round(x + (y - x) * t) for x, y in zip(pa, pb)))
+
+
+def medalla(px, x0, y0, tier):
+    base = METALES[tier]
+    tonos = {'#': rgb(base), 'o': mezcla(base, '#ffffff', .55), 'x': mezcla(base, '#000000', .38),
+             'r': rgb('#746fff'), 'R': mezcla('#746fff', '#000000', .35)}
+    for j, fila in enumerate(FORMAS_MEDALLA[tier]):
+        for i, ch in enumerate(fila):
+            if ch in tonos:
+                px[x0 + i, y0 + j] = tonos[ch]
+
+
+def cuadro_medallas():
+    W, H = 32, 32
+    im = Image.new('RGBA', (W, H), T)
+    px = im.load()
+    rect(px, 2, 30, 28, 2, SOMBRA)
+    rect(px, 2, 3, 28, 27, MARCO)
+    contorno(px, 2, 3, 28, 27, PLATA_OSCURA)
+    rect(px, 3, 4, 26, 25, NOCHE)
+    rect(px, 3, 4, 26, 1, rgb('#ffffff', 60))
+    # tira de luz lima en el canto de abajo, como la de las repisas
+    rect(px, 4, 27, 24, 1, LIMA)
+    # la gema arriba, al centro, y moneda, medalla y estrella abajo (la gema en su nicho con halo)
+    rect(px, 11, 6, 10, 9, LIMA_HALO)
+    medalla(px, 12, 7, 'diamante')
+    for x0, tier in ((5, 'bronce'), (13, 'plata'), (21, 'oro')):
+        medalla(px, x0, 17, tier)
+    # una estrellita fija de destello junto a la gema
+    px[20, 8] = BLANCO
+    px[21, 7] = BLANCO
+    px[21, 9] = BLANCO
+    return im
+
+
 def escribir(carpeta, im, manifest):
     d = MUEBLES / carpeta
     d.mkdir(parents=True, exist_ok=True)
@@ -264,6 +315,8 @@ if __name__ == '__main__':
         ('XBOX_DEMO_STAND', 'Stand de prueba de consola', 'electronics', stand(), 2, 3, 2, False),
         ('COLECCION_SHELF_360', 'Colección de juegos (plástico blanco)', 'storage', estante_blanco(), 2, 2, 1,
          False),
+        ('COLECCION_MEDALS_FRAME', 'Cuadro de las medallas (Tus juegos más valiosos)', 'wall', cuadro_medallas(), 2, 2,
+         0, True),
     ]
     for id_, name, cat, im, fw, fh, bg, wall in piezas:
         escribir(id_, im, manifest(id_, name, cat, im, fw, fh, bg, wall))

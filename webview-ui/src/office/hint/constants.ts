@@ -14,6 +14,7 @@ export const HINT_LABELS = {
   ofertas: 'Ofertas',
   decks: 'Decks',
   coleccion: 'Colección de juegos',
+  coleccionValuable: 'Tus juegos más valiosos',
   libros: 'Librero',
   comics: 'Cómics y manga',
   bodega: 'Bodega',

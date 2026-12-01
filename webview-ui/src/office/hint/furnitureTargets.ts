@@ -101,6 +101,8 @@ export function furnitureTargetAt(
   if (os.isDecksAt(worldX, worldY)) return target(HINT_LABELS.decks, () => decksStore.open());
 
   // Game collection shelf (features/coleccion), next to the free-time TV.
+  if (os.isColeccionValuableAt(worldX, worldY))
+    return target(HINT_LABELS.coleccionValuable, () => coleccionStore.openValuable());
   if (os.isColeccionAt(worldX, worldY))
     return target(HINT_LABELS.coleccion, () => coleccionStore.open());
 
