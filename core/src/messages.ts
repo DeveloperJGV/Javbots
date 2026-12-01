@@ -574,6 +574,8 @@ export interface PlaylistStatus {
   editing?: PlaylistEditing;
   found?: PlaylistSong[];
   proposal?: PlaylistProposal;
+  chat?: PlaylistChat;
+  tastes?: PlaylistTaste[];
 }
 
 export type PlaylistBusy =
@@ -584,7 +586,8 @@ export type PlaylistBusy =
   | 'loading'
   | 'searching'
   | 'saving'
-  | 'improving';
+  | 'improving'
+  | 'thinking';
 
 export interface PlaylistSource {
   id: string;
@@ -656,6 +659,35 @@ export interface PlaylistProposal {
   totalMs: number;
   note?: string;
 }
+
+export interface PlaylistChat {
+  engine: PlaylistChatEngine;
+  model: string;
+  models: string[];
+  turns: PlaylistChatTurn[];
+  textMax: number;
+  fallback?: string;
+}
+
+export type PlaylistChatEngine = 'claude' | 'rules';
+
+export interface PlaylistChatTurn {
+  from: PlaylistChatFrom;
+  text: string;
+}
+
+export type PlaylistChatFrom = 'me' | 'claude' | 'office';
+
+export interface PlaylistTaste {
+  id: string;
+  kind: PlaylistTasteKind;
+  what: PlaylistTasteWhat;
+  text: string;
+}
+
+export type PlaylistTasteKind = 'more' | 'less';
+
+export type PlaylistTasteWhat = 'artist' | 'genre' | 'song' | 'other';
 
 export interface RuedaStatus {
   type: 'ruedaStatus';
@@ -1932,10 +1964,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1070;
+  action: AnonymousSchema_1080;
 }
 
-export type AnonymousSchema_1070 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1080 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -1954,6 +1986,7 @@ export interface PlaylistCommand {
   uris?: string[];
   mode?: PlaylistImproveMode;
   avoidRecent?: boolean;
+  model?: string;
 }
 
 export type PlaylistAction =
@@ -1979,7 +2012,15 @@ export type PlaylistAction =
   | 'applyImprove'
   | 'dropImprove'
   | 'checkLists'
-  | 'forget';
+  | 'forget'
+  | 'chat'
+  | 'stopChat'
+  | 'remove'
+  | 'swap'
+  | 'moreLike'
+  | 'redo'
+  | 'forgetTaste'
+  | 'setChatModel';
 
 export type PlaylistImproveMode = 'more' | 'bin' | 'reroll' | 'discover' | 'text';
 

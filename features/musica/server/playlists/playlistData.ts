@@ -5,6 +5,7 @@ import * as path from 'path';
 import type { PlaylistRecipe } from '../../../../core/src/messages.js';
 import {
   LOG_PREFIX,
+  PLAYLIST_CLAUDE_MODELS,
   PLAYLIST_FILE,
   PLAYLIST_RECENT_DAYS,
   PLAYLIST_RECIPES_MAX,
@@ -58,6 +59,8 @@ export interface PlaylistData {
   rejected: RejectedSong[];
   lists: CreatedList[];
   autoPlay: boolean;
+  /** The Claude model the conversation uses (one of PLAYLIST_CLAUDE_MODELS). */
+  claudeModel: string;
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -151,6 +154,9 @@ export function readPlaylistData(nowMs: number = Date.now()): PlaylistData {
         ? raw.lists.map(cleanList).filter((l): l is CreatedList => l !== null)
         : [],
       autoPlay: typeof raw.autoPlay === 'boolean' ? raw.autoPlay : true,
+      claudeModel: (PLAYLIST_CLAUDE_MODELS as readonly unknown[]).includes(raw.claudeModel)
+        ? (raw.claudeModel as string)
+        : PLAYLIST_CLAUDE_MODELS[0],
     },
     nowMs,
   );

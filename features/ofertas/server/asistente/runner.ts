@@ -73,7 +73,24 @@ export interface RunnerOptions {
   /** Arguments put before the CLI's own: lets tests run a Node script as the CLI (command = node). */
   argsPrefix?: string[];
   log?: (msg: string) => void;
+  /** What the run may use and spend. Default: ofertas' (the web tools, MAX_TURNS, MAX_BUDGET_USD). */
+  limits?: Partial<RunLimits>;
+  /** Prefix of the temporary working folder. Default: TMP_DIR_PREFIX. */
+  tmpPrefix?: string;
 }
+
+/** The tools a run gets and its caps. An empty tool list means no tools at all (`--tools ""`). */
+export interface RunLimits {
+  tools: readonly string[];
+  maxTurns: number;
+  maxBudgetUsd: number;
+}
+
+export const DEFAULT_LIMITS: RunLimits = {
+  tools: WEB_TOOLS,
+  maxTurns: MAX_TURNS,
+  maxBudgetUsd: MAX_BUDGET_USD,
+};
 
 /** What the settings show: is the CLI there, is it turned on, which model. */
 export interface RunnerInfo {
@@ -158,8 +175,12 @@ export function findCommand(
 // ── Command line ─────────────────────────────────────────────────────────────
 
 /** The CLI's arguments. Every flag is documented in the module's README with where it came from. */
-export function buildArgs(model: string, schema: object): string[] {
-  const tools = WEB_TOOLS.join(',');
+export function buildArgs(
+  model: string,
+  schema: object,
+  limits: RunLimits = DEFAULT_LIMITS,
+): string[] {
+  const tools = limits.tools.join(',');
   return [
     '-p',
     '--model',
@@ -170,8 +191,8 @@ export function buildArgs(model: string, schema: object): string[] {
     JSON.stringify(schema),
     '--tools',
     tools,
-    '--allowedTools',
-    tools,
+    // No tools: nothing to pre-approve.
+    ...(tools ? ['--allowedTools', tools] : []),
     '--disallowedTools',
     'mcp__*',
     '--permission-mode',
@@ -186,9 +207,9 @@ export function buildArgs(model: string, schema: object): string[] {
     '--settings',
     JSON.stringify({ disableAllHooks: true }),
     '--max-turns',
-    String(MAX_TURNS),
+    String(limits.maxTurns),
     '--max-budget-usd',
-    String(MAX_BUDGET_USD),
+    String(limits.maxBudgetUsd),
   ];
 }
 
@@ -354,6 +375,8 @@ export function createRunner(opts: RunnerOptions = {}): Runner {
   const platform = opts.platform ?? process.platform;
   const baseEnv = (): NodeJS.ProcessEnv => opts.env ?? process.env;
   const log = opts.log ?? ((m: string) => console.log(`${ASISTENTE_LOG_PREFIX} ${m}`));
+  const limits: RunLimits = { ...DEFAULT_LIMITS, ...opts.limits };
+  const tmpPrefix = opts.tmpPrefix ?? TMP_DIR_PREFIX;
   let current: { stop: (why: 'cancelled' | 'timeout') => void } | undefined;
 
   const resolveCommand = (cfg: AsistenteConfig) =>
@@ -459,7 +482,7 @@ export function createRunner(opts: RunnerOptions = {}): Runner {
 
     let cwd: string;
     try {
-      cwd = fs.mkdtempSync(path.join(os.tmpdir(), TMP_DIR_PREFIX));
+      cwd = fs.mkdtempSync(path.join(os.tmpdir(), tmpPrefix));
     } catch (e) {
       current = undefined;
       return { ok: false, reason: 'failed', detail: short(String(e)) };
@@ -506,7 +529,7 @@ export function createRunner(opts: RunnerOptions = {}): Runner {
       try {
         child = spawnCli(
           file,
-          [...(opts.argsPrefix ?? []), ...buildArgs(cfg.model, job.schema)],
+          [...(opts.argsPrefix ?? []), ...buildArgs(cfg.model, job.schema, limits)],
           cwd,
           env,
           platform,
