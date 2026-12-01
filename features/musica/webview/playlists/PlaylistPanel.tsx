@@ -7,7 +7,7 @@ import { musicStore } from '../musicStore.js';
 import { PLAYLIST_BUSY_TEXT, PLAYLIST_TABS } from './constants.js';
 import { KeepOrDelete, linkClass } from './PlaylistBits.js';
 import { PlaylistBuilder, type PlaylistSend } from './PlaylistBuilder.js';
-import { PlaylistDescribe } from './PlaylistDescribe.js';
+import { PlaylistChat } from './PlaylistChat.js';
 import { PlaylistPreview } from './PlaylistPreview.js';
 import { PlaylistBin, PlaylistShelf } from './PlaylistShelf.js';
 import { playlistStore } from './playlistStore.js';
@@ -20,7 +20,8 @@ function yesterday(): string {
 
 /**
  * "Playlist del día" (features/musica): opens from the record press, its neon sign or the reject bin. The owner
- * picks with buttons, the server builds the list by rules, creates it in Spotify and the owner keeps or deletes it.
+ * talks with the list (Claude, or the rules when Claude Code isn't there) or picks with buttons, the server builds
+ * it, creates it in Spotify and the owner keeps or deletes it.
  */
 export function PlaylistPanel({ transport }: { transport: MessageTransport }) {
   const { status, open, tab } = useSyncExternalStore(playlistStore.subscribe, playlistStore.get);
@@ -87,7 +88,7 @@ export function PlaylistPanel({ transport }: { transport: MessageTransport }) {
         )}
         {status.error && <p className="text-status-error">{status.error}</p>}
         {status.note && <p className="text-text-muted">{status.note}</p>}
-        {status.busy && (
+        {status.busy && status.busy !== 'thinking' && (
           <p className="text-accent-bright" role="status">
             {PLAYLIST_BUSY_TEXT[status.busy] ?? 'Un momento…'}
           </p>
@@ -126,20 +127,22 @@ export function PlaylistPanel({ transport }: { transport: MessageTransport }) {
               ))}
             </span>
 
-            {tab === 'armar' &&
-              (status.preview ? (
-                <PlaylistPreview
-                  preview={status.preview}
-                  autoPlay={status.autoPlay}
-                  busy={busy}
-                  send={send}
-                />
-              ) : (
-                <>
-                  <PlaylistDescribe busy={busy} send={send} />
+            {tab === 'armar' && (
+              <>
+                <PlaylistChat status={status} send={send} />
+                {status.preview ? (
+                  <PlaylistPreview
+                    preview={status.preview}
+                    autoPlay={status.autoPlay}
+                    busy={busy}
+                    talked={(status.chat?.turns.length ?? 0) > 0}
+                    send={send}
+                  />
+                ) : (
                   <PlaylistBuilder status={status} busy={busy} send={send} />
-                </>
-              ))}
+                )}
+              </>
+            )}
             {tab === 'repisa' && <PlaylistShelf status={status} busy={busy} send={send} />}
             {tab === 'bote' && <PlaylistBin rejected={status.rejected} busy={busy} send={send} />}
           </>

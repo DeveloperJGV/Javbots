@@ -3,7 +3,8 @@
  *
  *   npx tsx features/musica/test/dobles/servidor.ts [--port N] [--scopes viejo] [--publicas]
  *
- * `--publicas` lets other people's lists be read (the real API answers 403 since 2026).
+ * `--publicas` lets other people's lists be read (the real API answers 403 since 2026). `--catalogo <file>` writes
+ * its songs for the fake Claude of the playlist conversation (claudeFalso.mjs, FALSO_CATALOGO).
  *
  * API under /v1, token under /api/token, same port; point the office at it with
  *   JAVBOTS_SPOTIFY_API_URL=http://127.0.0.1:N/v1  JAVBOTS_SPOTIFY_ACCOUNTS_URL=http://127.0.0.1:N
@@ -13,6 +14,7 @@
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { writeFakeCatalog } from './catalogo.js';
 import { createFakeSpotify, type FakeSpotify } from './fakeSpotify.js';
 
 export function startFakeSpotifyServer(fake: FakeSpotify, port = 0): Promise<http.Server> {
@@ -69,6 +71,8 @@ function arg(name: string): string | undefined {
 if (process.argv[1] && /servidor\.ts$/.test(process.argv[1])) {
   const scopes = arg('--scopes') === 'viejo' ? 'old' : 'full';
   const fake = createFakeSpotify({ scopes, publicReadable: process.argv.includes('--publicas') });
+  const catalog = arg('--catalogo');
+  if (catalog) writeFakeCatalog(fake, catalog);
   void startFakeSpotifyServer(fake, Number(arg('--port') ?? 0)).then((server) => {
     console.log(`fake-spotify listening ${(server.address() as AddressInfo).port}`);
   });

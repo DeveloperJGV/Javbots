@@ -8,7 +8,7 @@ const cache = new WeakMap<SpriteData, SpriteData>();
 
 /** Whether the press is pressing: while the server builds or creates a list. */
 export const pressWorking = (status: PlaylistStatus | undefined): boolean =>
-  status?.busy === 'preview' || status?.busy === 'creating';
+  status?.busy === 'preview' || status?.busy === 'creating' || status?.busy === 'thinking';
 
 /** The press with its round window lit (only the painted pixels of the window change). */
 export function pressLitSprite(base: SpriteData): SpriteData {

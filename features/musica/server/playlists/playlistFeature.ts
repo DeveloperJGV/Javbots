@@ -62,7 +62,7 @@ import {
   songQuery,
   type WantedSong,
 } from './claudeChat.js';
-import { fold, parseDescription, requestTitle, snapMinutes } from './describe.js';
+import { type Description, fold, parseDescription, requestTitle, snapMinutes } from './describe.js';
 import { describeOrigin, gatherDescribed, type Material } from './describeSearch.js';
 import {
   buildPlaylist,
@@ -110,8 +110,8 @@ export interface PlaylistsOptions {
   rng?: () => number;
   /** The Spotify calls (tests may pass their own); default: over `spotify.request`. */
   api?: SpotifyPlaylists;
-  /** The local Claude Code CLI (tests pass one over a fake CLI); default: claudeChat's. */
-  claude?: Runner;
+  /** Makes the local Claude Code CLI runner for the chosen model (tests use a fake CLI); default: claudeChat's. */
+  claude?: (model: () => string) => Runner;
 }
 
 /** The preview the owner is looking at, with the material it came from (rerolls reuse it). */
@@ -230,7 +230,10 @@ export function createPlaylists(opts: PlaylistsOptions) {
   let running: Promise<void> = Promise.resolve();
   let chat: Chat | undefined;
   let tastes: StoredTaste[] = readTastes();
-  const claude: Runner = opts.claude ?? createPlaylistClaude({ model: () => data.claudeModel });
+  const chosenModel = () => data.claudeModel;
+  const claude: Runner = opts.claude
+    ? opts.claude(chosenModel)
+    : createPlaylistClaude({ model: chosenModel });
   /** The CLI was missing or had no subscription: the rules answer until then. */
   let claudeDownUntil = -Infinity;
   let probe: { at: number; ok: boolean } | undefined;
@@ -551,8 +554,12 @@ export function createPlaylists(opts: PlaylistsOptions) {
   }
 
   /** "Dime qué quieres": a preview from a typed description. Nothing found → a note and no preview. */
-  async function makeDescribed(request: StoredRequest): Promise<void> {
+  async function makeDescribed(
+    request: StoredRequest,
+    adjust?: (d: Description) => void,
+  ): Promise<void> {
     const d = parseDescription(request.text ?? '');
+    adjust?.(d);
     const avoided = avoidedGenres(tastes);
     d.genres = d.genres.filter((g) => !avoided.includes(fold(g)));
     const material = await gatherDescribed(searchContext(), d);
@@ -1181,20 +1188,44 @@ export function createPlaylists(opts: PlaylistsOptions) {
     }
   }
 
-  /** One turn with the rules: everything said so far is one description, built again from scratch. */
+  /**
+   * One turn with the rules, built again from scratch: the first message is the search; what came after only adds
+   * what the rules understand (genres, decades, "nada de…", "para descubrir", a length, "media hora más"). Its other
+   * words are not searched: "quítale lo lento" would only narrow the search to nothing.
+   */
   async function rulesTurn(c: Chat): Promise<void> {
     const said = c.turns.filter((t) => t.from === 'me').map((t) => t.text);
-    const all = said.join(' ');
-    const text = oneLine(
-      all.length > PLAYLIST_REQUEST_MAX && said.length > 1
-        ? `${said[0]} ${said[said.length - 1]}`
-        : all,
-      PLAYLIST_REQUEST_MAX,
+    const text = oneLine(said[0] ?? '', PLAYLIST_REQUEST_MAX);
+    const later = said.slice(1).map((t) => ({ t, d: parseDescription(t) }));
+    const first = parseDescription(text);
+    if (first.minutes) c.minutes = first.minutes;
+    for (const { t, d } of later) {
+      if (!d.minutes) continue;
+      c.minutes = /(?:hora|horas|min|mins|minutos)\s+m[aá]s\b/i.test(t)
+        ? snapMinutes(c.minutes + d.minutes)
+        : d.minutes;
+    }
+    const avoid = [...first.avoid, ...later.flatMap((x) => x.d.avoid)];
+    saveTastes(avoid.map((g) => ({ kind: 'less' as const, what: 'genre' as const, text: g })));
+    await makeDescribed(
+      { text, minutes: snapMinutes(c.minutes), avoidRecent: c.avoidRecent },
+      (d) => {
+        for (const { d: f } of later) {
+          if (f.years.length) d.years = f.years;
+          for (const g of f.genres) if (!d.genres.includes(g)) d.genres.push(g);
+          if (f.discover) {
+            d.discover = true;
+            d.onlyMine = false;
+          }
+          if (f.onlyMine) {
+            d.onlyMine = true;
+            d.discover = false;
+          }
+        }
+        d.avoid = [...new Set([...d.avoid, ...avoid])];
+        d.genres = d.genres.filter((g) => !d.avoid.includes(g));
+      },
     );
-    const d = parseDescription(text);
-    saveTastes(d.avoid.map((g) => ({ kind: 'less' as const, what: 'genre' as const, text: g })));
-    if (d.minutes) c.minutes = d.minutes;
-    await makeDescribed({ text, minutes: snapMinutes(c.minutes), avoidRecent: c.avoidRecent });
     if (preview) {
       const p = preview;
       const from = p.origin ? `: ${p.origin.charAt(0).toLowerCase()}${p.origin.slice(1)}` : '';

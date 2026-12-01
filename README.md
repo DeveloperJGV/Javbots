@@ -25,14 +25,12 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 ## Novedades
 
+- **1 de diciembre de 2026**: a la **Playlist del día** ahora se le **platica**: le escribes lo que quieres (largo, si
+  quieres), te contesta y la ajustas mensaje a mensaje. Contesta **Claude** si tienes Claude Code con tu suscripción
+  (si no, las reglas). Cada canción trae **Quitar**, **Cambiar** y **Más así**, hay **Rehacer todo**, y la oficina se
+  acuerda de tus gustos. Mientras piensa, gira un vinilo en pixel.
 - **24 de noviembre de 2026**: el **librero** y el estante de **cómics** ya tienen su lugar en el piso Personal (cuarto
   Cerebro), y el cuarto de Freelance quedó más ordenado.
-- **23 de noviembre de 2026**: un **librero** para tus libros, hermano de la colección de juegos: repisas por género
-  (o autor, editorial, saga), cada libro de lomo y abierto con su ficha; con el ISBN, Open Library llena los datos y
-  pone la portada. También «se busca», un buscador y **«¿Qué leo ahora?»**. Un estante de **cómics y manga** por
-  series y tomos, con los que faltan como huecos en la repisa. Y la **Rueda de volumen** (un programa aparte para
-  Windows que hace que la rueda del ratón siga a tu música de Spotify, aunque suene en otro aparato) se ve y se
-  maneja desde la oficina, con un amplificador en pixel art cuya perilla gira con el volumen.
 
 Todo lo nuevo, por fecha, en [NOVEDADES.md](NOVEDADES.md).
 

@@ -3,6 +3,7 @@ import type {
   PlaylistDay,
   PlaylistRecipe,
   PlaylistSource,
+  PlaylistTaste,
 } from '../../../../core/src/messages.js';
 import { PLAYLIST_DECADES, PLAYLIST_MINUTES } from './constants.js';
 
@@ -179,3 +180,21 @@ export function toggleDecade(recipe: PlaylistRecipe, decade: number): PlaylistRe
       : [...recipe.decades, decade].sort((a, b) => a - b),
   };
 }
+
+const TASTE_WHAT: Readonly<Record<PlaylistTaste['what'], string>> = {
+  artist: 'artista',
+  genre: 'género',
+  song: 'como',
+  other: '',
+};
+
+/** A remembered taste in words: "Soda Stereo (artista)", "reggaeton (género)", "como «Canción — Artista»". */
+export function tasteLabel(t: PlaylistTaste): string {
+  if (t.what === 'song') return `como «${t.text}»`;
+  const what = TASTE_WHAT[t.what];
+  return what ? `${t.text} (${what})` : t.text;
+}
+
+/** "sonnet" → "Sonnet". */
+export const modelLabel = (model: string): string =>
+  model ? model.charAt(0).toUpperCase() + model.slice(1) : model;

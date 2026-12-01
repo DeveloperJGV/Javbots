@@ -3,6 +3,21 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 1 de diciembre de 2026
+
+- **Platícale a la playlist.** En la Playlist del día ahora le escribes a la lista y te contesta: «rock en español
+  para manejar de noche, que vaya subiendo, nada de baladas», y luego «quítale lo lento y que dure media hora más».
+  Los mensajes pueden ser largos (hasta 2000 caracteres) y la plática se queda mientras armas esa lista.
+- **Con Claude, si lo tienes.** Si en la computadora está Claude Code con tu suscripción, contesta Claude (Sonnet, o
+  Haiku si lo eliges): arma la lista con canciones reales y la oficina las busca en Spotify. Corre sin herramientas,
+  en una carpeta vacía y sin guardar nada. Sin Claude Code contestan las reglas de siempre, ahora con 500 caracteres,
+  y el panel avisa cuando las usó.
+- **Canción por canción.** Cada canción trae **Quitar** (al bote), **Cambiar** (otra parecida en su lugar) y **Más
+  así** (unas parecidas justo después). **Rehacer todo** arma otra lista con lo que ya platicaron.
+- **Se acuerda de tus gustos.** «Nada de reggaetón», «me encanta Caifanes» o «más como esta» se guardan y entran a
+  cada lista nueva; en el panel los ves y borras cada uno.
+- **Mientras piensa** gira un vinilo en pixel con sus notitas, la prensa de la sala parpadea y puedes detenerlo.
+
 ## 24 de noviembre de 2026
 
 - **El librero y el estante de cómics ya tienen lugar.** En el piso Personal, en el cuarto Cerebro: el librero junto a

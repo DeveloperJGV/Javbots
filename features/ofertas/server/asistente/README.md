@@ -82,6 +82,10 @@ await asistente.investigarPrecio('Producto', { precioActual: 1899, tienda: 'Tien
 await asistente.buscarSimilares('Producto', { presupuesto: 2500 }, signal);
 ```
 
+El runner (`runner.ts`) también lo usa la plática de playlists (`features/musica`): `createRunner` acepta `limits`
+(herramientas, turnos y gasto por consulta; de fábrica los de Ofertas) y `tmpPrefix`. Con `tools: []` corre sin
+ninguna herramienta (`--tools ""`, sin `--allowedTools`).
+
 Nunca lanza errores. Regresa `{ ok: true, data, meta: { ms, model, costUsd?, turns? } }` o
 `{ ok: false, reason, detail? }` con `reason`:
 
