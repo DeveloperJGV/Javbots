@@ -1,0 +1,13 @@
+{
+  "id": "XBOX_WALL_SCREEN",
+  "name": "Pantalla de la sala de videojuegos",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "type": "asset",
+  "width": 96,
+  "height": 32,
+  "footprintW": 6,
+  "footprintH": 2
+}

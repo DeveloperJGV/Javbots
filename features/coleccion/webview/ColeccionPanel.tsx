@@ -14,6 +14,7 @@ import { isoDay } from '../core/game.js';
 import { PLATFORMS } from '../core/platforms.js';
 import {
   buildShelves,
+  machineStops,
   moveFocus,
   type Shelf,
   shelfItems,
@@ -493,6 +494,13 @@ export function ColeccionOpen({
 
   const caseGame = view.kind === 'case' ? games.find((g) => g.id === view.id) : undefined;
   const machine = view.kind === 'machine' ? games.find((g) => g.id === view.id) : undefined;
+  // The group of repeated accessories it stands in on its shelf: its sheet shows every piece
+  const machineShelf = machine && shelves.find((s) => s.platform === (machine.platform || 'otra'));
+  const machineGroup = machineShelf
+    ? machineStops(machineShelf).find(
+        (stop) => stop.kind === 'group' && stop.members.some((m) => m.id === machine?.id),
+      )
+    : undefined;
   const wantedGame = view.kind === 'wanted' ? games.find((g) => g.id === view.id) : undefined;
   const siblings = caseGame
     ? shelfItems(shelves.find((s) => s.platform === (caseGame.platform || 'otra')) ?? shelves[0])
@@ -689,7 +697,12 @@ export function ColeccionOpen({
         {machine && (
           <>
             <div className="col-veil" onClick={() => coleccionStore.show({ kind: 'shelves' })} />
-            <MachineSheet key={machine.id} game={machine} onDelete={remove} />
+            <MachineSheet
+              key={machine.id}
+              game={machine}
+              onDelete={remove}
+              group={machineGroup?.kind === 'group' ? machineGroup : undefined}
+            />
           </>
         )}
         {view.kind === 'machineForm' && (

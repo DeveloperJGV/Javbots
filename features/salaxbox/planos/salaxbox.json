@@ -1,0 +1,1751 @@
+{
+  "version": 1,
+  "cols": 19,
+  "rows": 11,
+  "tiles": [
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255
+  ],
+  "tileColors": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 95,
+      "s": 55,
+      "b": -79,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -87,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 140,
+      "s": 25,
+      "b": -91,
+      "c": 0
+    },
+    {
+      "h": 135,
+      "s": 30,
+      "b": -90,
+      "c": -60
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "furniture": [
+    {
+      "uid": "salaxbox-pantalla",
+      "type": "XBOX_WALL_SCREEN",
+      "col": 7,
+      "row": 0
+    },
+    {
+      "uid": "coleccion-estante",
+      "type": "COLECCION_SHELF_360",
+      "col": 1,
+      "row": 1
+    },
+    {
+      "uid": "coleccion-estante-2",
+      "type": "COLECCION_SHELF_360",
+      "col": 3,
+      "row": 1
+    },
+    {
+      "uid": "salaxbox-mesa",
+      "type": "COFFEE_TABLE",
+      "col": 9,
+      "row": 4
+    },
+    {
+      "uid": "salaxbox-sillon",
+      "type": "DIRECTORIO_SOFA",
+      "col": 8,
+      "row": 7
+    },
+    {
+      "uid": "salaxbox-puff-1",
+      "type": "BEANBAG",
+      "col": 6,
+      "row": 6
+    },
+    {
+      "uid": "salaxbox-puff-2",
+      "type": "BEANBAG",
+      "col": 12,
+      "row": 6
+    },
+    {
+      "uid": "salaxbox-planta",
+      "type": "LARGE_PLANT",
+      "col": 16,
+      "row": 1
+    },
+    {
+      "uid": "salaxbox-stand",
+      "type": "XBOX_DEMO_STAND",
+      "col": 15,
+      "row": 6
+    },
+    {
+      "uid": "salaxbox-tira-5",
+      "type": "XBOX_LIGHT_STRIP",
+      "col": 5,
+      "row": 1
+    },
+    {
+      "uid": "salaxbox-tira-6",
+      "type": "XBOX_LIGHT_STRIP",
+      "col": 6,
+      "row": 1
+    },
+    {
+      "uid": "salaxbox-tira-13",
+      "type": "XBOX_LIGHT_STRIP",
+      "col": 13,
+      "row": 1
+    },
+    {
+      "uid": "salaxbox-tira-14",
+      "type": "XBOX_LIGHT_STRIP",
+      "col": 14,
+      "row": 1
+    },
+    {
+      "uid": "salaxbox-tira-15",
+      "type": "XBOX_LIGHT_STRIP",
+      "col": 15,
+      "row": 1
+    }
+  ],
+  "areas": [
+    {
+      "label": "Sala Xbox",
+      "color": "#8BE53A"
+    }
+  ],
+  "areaTiles": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    "Sala Xbox",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "carpetTiles": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ]
+}

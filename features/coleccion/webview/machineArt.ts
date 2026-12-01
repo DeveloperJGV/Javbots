@@ -1,3 +1,4 @@
+import { familyOfTitle, pieceWords } from '../core/pieceGroups.js';
 import { fold } from '../core/shelves.js';
 import type { Game } from '../core/types.js';
 import { MACHINE_SCALE } from './constants.js';
@@ -12,7 +13,11 @@ export const MACHINE_ARTS = [
   'consola-8bits',
   'consola-16bits',
   'consola',
+  'xbox-one',
   'control',
+  'control-arctic',
+  'kinect-one',
+  'kinect-360',
   'pistola',
   'tapete',
   'bazuca',
@@ -46,6 +51,8 @@ export type ColorKey =
   | 'n' // wood
   | 'N' // dark wood
   | 'c' // chrome
+  | 'a' // arctic light blue
+  | 'A' // arctic blue
   | 'f'; // flash (bright yellow-white)
 
 export interface Sprite {
@@ -71,15 +78,30 @@ const WORDS: readonly [RegExp, MachineArt][] = [
   [/\b(control|controles|mando|gamepad|controller|joystick)\b/, 'control'],
 ];
 
-/** How a console or accessory is drawn: consoles by their era, accessories by what their name says. */
+/** Platforms whose Kinect is the wide bar without a motor (Xbox One, and the Series that takes it). */
+const KINECT_ONE_PLATFORMS = new Set(['xone', 'xsx']);
+
+/**
+ * How a console or accessory is drawn: consoles by their era (the first Xbox One its own), accessories by what their
+ * name says. A Kinect wins over a «control» in the same name (the grouping order, core/pieceGroups.ts); its drawing
+ * goes by platform. A control called «Arctic Camo» gets its camouflage.
+ */
 export function machineArtOf(g: Pick<Game, 'kind' | 'title' | 'platform'>): MachineArt {
+  if (g.kind === 'consola' && g.platform === 'xone') return 'xbox-one';
+  if (g.kind === 'accesorio' && familyOfTitle(g.title)?.id === 'kinect')
+    return KINECT_ONE_PLATFORMS.has(g.platform) ? 'kinect-one' : 'kinect-360';
   if (g.kind === 'consola') {
     if (EIGHT_BIT.has(g.platform)) return 'consola-8bits';
     if (SIXTEEN_BIT.has(g.platform)) return 'consola-16bits';
     return 'consola';
   }
   const name = fold(g.title);
-  for (const [re, art] of WORDS) if (re.test(name)) return art;
+  for (const [re, art] of WORDS) {
+    if (!re.test(name)) continue;
+    if (art !== 'control') return art;
+    const words = pieceWords(g.title);
+    return words.includes('arctic') && words.includes('camo') ? 'control-arctic' : 'control';
+  }
   return 'otro';
 }
 
@@ -176,6 +198,70 @@ function draw(art: MachineArt, frame: number, body?: ColorKey): Grid {
       g.rect(23, 6, 2, 2, on ? 'e' : 'E');
       g.rect(1, 11, 28, 1, 'd');
       return g.outline();
+    }
+    case 'xbox-one': {
+      // The first Xbox One seen from the front and a little above: a long black box, glossy on the left with its
+      // shine, matte with vent slats on the right; on the front, the disc slot and the white power light
+      const g = new Grid(34, 14);
+      g.rect(1, 2, 32, 10, 'x');
+      g.rect(1, 2, 19, 1, 'd');
+      for (let i = 0; i < 4; i++) g.rect(4 + i * 3, 6 - i, 2, 1, 'd');
+      for (let x = 21; x < 33; x += 2) g.rect(x, 2, 1, 6, 'k');
+      g.rect(1, 8, 32, 1, 'k'); // the seam between the top and the front
+      g.rect(4, 10, 16, 1, 'k'); // disc slot
+      g.rect(28, 10, 2, 1, on ? 'f' : 'w'); // power light (no logo)
+      g.rect(1, 11, 32, 1, 'd');
+      return g.outline();
+    }
+    case 'kinect-one': {
+      // The Xbox One Kinect: a wide flat bar, all dark glass in front, on a short foot
+      const g = new Grid(28, 12);
+      g.rect(2, 1, 24, 1, 'd');
+      g.rect(1, 2, 26, 6, 'x');
+      g.rect(2, 3, 24, 4, 'k'); // the glass
+      g.rect(6, 4, 2, 2, 'R'); // IR emitter
+      g.rect(12, 4, 3, 2, 'B'); // camera, with its shine
+      g.px(12, 4, 'b');
+      g.rect(19, 4, 2, 2, 'B'); // depth sensor
+      g.px(19, 4, 'b');
+      g.px(24, 4, on ? 'f' : 'w');
+      g.rect(12, 8, 4, 1, 'd'); // the foot
+      g.rect(10, 9, 8, 1, 'd');
+      return g.outline();
+    }
+    case 'kinect-360': {
+      // The Xbox 360 Kinect: a thinner rounded bar with three lenses, on its neck and the round motorized base
+      // (hovered, the motor tilts it up a pixel)
+      const g = new Grid(26, 15);
+      const t = on && frame % 2 ? 1 : 2; // the bar's top row
+      g.rect(2, t, 22, 4, 'x');
+      g.rect(1, t + 1, 24, 2, 'x');
+      g.rect(3, t, 20, 1, 'd');
+      g.rect(6, t + 1, 2, 2, 'R'); // IR projector, camera, depth camera
+      g.rect(12, t + 1, 2, 2, 'B');
+      g.px(12, t + 1, 'b');
+      g.rect(18, t + 1, 2, 2, 'B');
+      g.px(18, t + 1, 'b');
+      g.px(15, t + 1, on ? 'e' : 'E');
+      g.rect(12, t + 4, 2, 9 - t - 4, 'd'); // neck
+      g.rect(8, 9, 10, 4, 'x'); // base
+      g.rect(7, 10, 12, 2, 'x');
+      g.rect(8, 9, 10, 1, 'd');
+      return g.outline();
+    }
+    case 'control-arctic': {
+      // The same control in Arctic Camo: light blue, white and blue patches of camouflage
+      const g = draw('control', frame, 'a');
+      g.cells.forEach((c, i) => {
+        if (c !== 'a') return;
+        const x = i % g.w;
+        const y = Math.floor(i / g.w);
+        const bx = Math.floor((x + (Math.floor(y / 2) % 2)) / 3);
+        const by = Math.floor(y / 2);
+        const h = (Math.imul((bx * 73856093) ^ (by * 19349663), 2654435761) >>> 0) % 7;
+        g.cells[i] = h < 3 ? 'a' : h < 5 ? 'w' : 'A';
+      });
+      return g;
     }
     case 'control': {
       const g = new Grid(26, 15);
@@ -381,7 +467,11 @@ export const MACHINE_FRAMES: Record<MachineArt, number> = {
   'consola-8bits': 2,
   'consola-16bits': 2,
   consola: 2,
+  'xbox-one': 2,
   control: 4,
+  'control-arctic': 4,
+  'kinect-one': 2,
+  'kinect-360': 2,
   pistola: 1,
   tapete: 12,
   bazuca: 1,

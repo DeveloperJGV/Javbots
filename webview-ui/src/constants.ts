@@ -750,6 +750,12 @@ export const GROW_LIGHT_INTENSITY = 0.6;
 export const HACKER_LIGHT_COLOR = '#ff4fd8';
 export const HACKER_LIGHT_RADIUS_PX = 40;
 export const HACKER_LIGHT_INTENSITY = 0.7;
+// Video game room ("Medianoche 360"): the lime light of the wall screen, the demo stand and the strip
+export const XBOX_LIGHT_COLOR = '#8be53a';
+export const XBOX_LIGHT_RADIUS_PX = 44;
+export const XBOX_LIGHT_INTENSITY = 0.65;
+export const XBOX_STRIP_LIGHT_RADIUS_PX = 14;
+export const XBOX_STRIP_LIGHT_INTENSITY = 0.35;
 export const STRING_LIGHT_RADIUS_PX = 44;
 export const STRING_LIGHT_INTENSITY = 0.8;
 export const MATRIX_LIGHT_COLOR = '#4dff6a';

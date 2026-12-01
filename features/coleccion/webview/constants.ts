@@ -2,7 +2,12 @@ import type { CSSProperties } from 'react';
 
 /** The piece that opens the collection panel (features/coleccion/assets/furniture/COLECCION_SHELF). */
 export const COLECCION_SHELF_TYPE = 'COLECCION_SHELF';
-export const COLECCION_PANEL_TYPES: readonly string[] = [COLECCION_SHELF_TYPE];
+/** The same shelf in white plastic, in the video game room of the Personal floor (features/salaxbox). */
+export const COLECCION_SHELF_360_TYPE = 'COLECCION_SHELF_360';
+export const COLECCION_PANEL_TYPES: readonly string[] = [
+  COLECCION_SHELF_TYPE,
+  COLECCION_SHELF_360_TYPE,
+];
 
 /** Opening the page with this hash opens the panel (a link, or a check script, without the furniture). */
 export const COLECCION_OPEN_HASH = '#coleccion';
@@ -179,6 +184,8 @@ export const MACHINE_COLORS: Record<string, string> = {
   n: '#9a5a2c',
   N: '#5e3416',
   c: '#c9ced6',
+  a: '#bcdcee',
+  A: '#7fb6d8',
   f: '#fff7b0',
 };
 /** Art pixels to screen pixels for a machine on its shelf, and in its sheet. */
@@ -968,6 +975,14 @@ textarea.col-input { resize: none; height: 70px; line-height: 1.2; font-size: 18
 }
 .col-mach-sheet { width: min(820px, calc(100% - 32px)); }
 .col-mach-sheet h3 { border-bottom: 3px solid var(--cc); padding-bottom: 6px; }
+.col-mach-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-bottom: 12px; }
+.col-mach-group .hd { align-self: center; font-size: 18px; color: #f2d58a; margin-right: 4px; }
+.col-mach-mini { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; max-width: 140px;
+  background: var(--color-btn-bg); border: 2px solid var(--color-border); box-shadow: 2px 2px 0px var(--ink); padding: 6px; color: var(--color-text);
+  font-size: 15px; line-height: 1.1; cursor: pointer; }
+.col-mach-mini:hover { border-color: var(--color-accent-bright); }
+.col-mach-mini.on { border-color: var(--cc); background: color-mix(in srgb, var(--cc) 18%, var(--color-btn-bg)); }
+.col-mach-mini span { text-align: center; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .col-mach-sheet .cols { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
 .col-mach-sheet .pic { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 340px; }
 .col-mach-sheet .stage { position: relative; padding: 50px 16px 16px; background: var(--wood-back, #2a1a10);

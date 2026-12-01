@@ -200,6 +200,10 @@ export function createCollectionStore(opts: CollectionStoreOptions): CollectionS
     else delete game.coverArt;
     if (previous?.game.coverNone && sameGame) game.coverNone = previous.game.coverNone;
     else delete game.coverNone;
+    // What the piece is: a page that doesn't send the field never turns a console or accessory into a game (an
+    // explicit «juego» or '' does)
+    if (!Object.prototype.hasOwnProperty.call(input, 'kind') && previous?.game.kind)
+      game.kind = previous.game.kind;
     if (!previous) {
       // A free id; a bounded number of tries, so a broken random source fails instead of hanging
       let id = '';

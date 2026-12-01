@@ -1,0 +1,13 @@
+{
+  "id": "XBOX_DEMO_STAND",
+  "name": "Stand de prueba de consola",
+  "category": "electronics",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 2,
+  "type": "asset",
+  "width": 32,
+  "height": 48,
+  "footprintW": 2,
+  "footprintH": 3
+}

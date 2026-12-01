@@ -216,6 +216,7 @@ describe('coleccionStore', () => {
   it('knows its furniture', () => {
     expect(isColeccionFurniture(COLECCION_SHELF_TYPE)).toBe(true);
     expect(isColeccionFurniture(`${COLECCION_SHELF_TYPE}:1`)).toBe(true);
+    expect(isColeccionFurniture('COLECCION_SHELF_360')).toBe(true);
     expect(isColeccionFurniture('DECKS_SHELF')).toBe(false);
     expect(isColeccionFurniture(undefined)).toBe(false);
   });

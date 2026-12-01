@@ -18,6 +18,19 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   Entran a cada lista nueva; en el panel los ves y borras cada uno. «Nada de reggaetón» a secas vale solo para esa
   lista.
 - **Mientras piensa** gira un vinilo en pixel con sus notitas, la prensa de la sala parpadea y puedes detenerlo.
+- **Sala Xbox en el piso Personal.** Un cuarto nuevo de videojuegos a la derecha de Freelance, con el look
+  «Medianoche 360»: noche verde, una pantalla grande en la pared con pestañas lima, naranja y azul y una tarjeta de
+  jugador, una tira de luz verde en la base de la pared y el suelo que recibe la luz de la pantalla. De noche, la
+  pantalla, el stand y la tira alumbran en lima.
+- **Stand de prueba de consola.** Como en las tiendas: una tele en su poste, la consola en un mueble de exhibición
+  blanco con su franja de luz y el control amarrado.
+- **La Colección se mudó.** Sus repisas, ahora de plástico blanco con luz verde, viven en la Sala Xbox (son dos y
+  las dos abren la Colección). En la Planta baja, donde estaba el estante, quedó una planta grande junto a la tele.
+- **Lo repetido se agrupa.** Si una consola tiene varios accesorios de la misma familia (controles, Kinect,
+  guitarras…), la repisa enseña el más reciente con un «×N»; al abrirlo salen todos, cada uno con su dibujo y su
+  ficha. Los conteos siguen contando cada pieza.
+- **Dibujos nuevos:** la Xbox One de primera generación, el Kinect de Xbox One, el Kinect de Xbox 360 y el control
+  Arctic Camo.
 
 ## 28 de noviembre de 2026
 

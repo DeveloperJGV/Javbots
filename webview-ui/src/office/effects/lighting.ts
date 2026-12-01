@@ -69,6 +69,11 @@ import {
   WORK_LIGHT_COLOR,
   WORK_LIGHT_INTENSITY,
   WORK_LIGHT_RADIUS_PX,
+  XBOX_LIGHT_COLOR,
+  XBOX_LIGHT_INTENSITY,
+  XBOX_LIGHT_RADIUS_PX,
+  XBOX_STRIP_LIGHT_INTENSITY,
+  XBOX_STRIP_LIGHT_RADIUS_PX,
 } from '../../constants.js';
 import { packGlow } from '../../packs/registry.js';
 import { getPetLightColor } from '../sprites/petSpriteData.js';
@@ -154,6 +159,16 @@ const STRING: Omit<Glow, 'y'> = {
   radius: STRING_LIGHT_RADIUS_PX,
   intensity: STRING_LIGHT_INTENSITY,
 };
+const XBOX: Omit<Glow, 'y'> = {
+  color: hexToRgb(XBOX_LIGHT_COLOR),
+  radius: XBOX_LIGHT_RADIUS_PX,
+  intensity: XBOX_LIGHT_INTENSITY,
+};
+const XBOX_STRIP: Omit<Glow, 'y'> = {
+  ...XBOX,
+  radius: XBOX_STRIP_LIGHT_RADIUS_PX,
+  intensity: XBOX_STRIP_LIGHT_INTENSITY,
+};
 const at = (spec: Omit<Glow, 'y'>, y: number): Glow => ({ ...spec, y });
 const ROOM_GLOWS: Record<string, Glow> = {
   // Agenda, "mando cálido"
@@ -191,6 +206,10 @@ const ROOM_GLOWS: Record<string, Glow> = {
   POMODORO_FOCUS_LAMP_ON: at(WARM, 6),
   POMODORO_BREAK_SIGN: at(GREEN_SCREEN, 8),
   ROCKBAND_PRACTICE_AMP: at(HACKER, 8),
+  // Video game room, "Medianoche 360"
+  XBOX_WALL_SCREEN: at(XBOX, 16),
+  XBOX_DEMO_STAND: at(XBOX, 12),
+  XBOX_LIGHT_STRIP: at(XBOX_STRIP, 12),
   // Roof garden
   JARDIN_PERGOLA: at(STRING, 8),
   JARDIN_SOLAR_PERGOLA: at(STRING, 8),
