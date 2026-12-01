@@ -17,6 +17,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 - **Se acuerda de tus gustos** cuando los dices para siempre: «nunca me pongas reggaetón», «me encanta Caifanes».
   Entran a cada lista nueva; en el panel los ves y borras cada uno. «Nada de reggaetón» a secas vale solo para esa
   lista.
+- **Conoce tu música.** La plática ya ve tu Spotify: lo que más escuchas, tus listas y tus canciones. «Rock como el
+  que me gusta» o «esas covers» ya quieren decir lo tuyo, no rock de todo un poco, y nada de pop infantil si no lo
+  pides. Si pides «de lo mío», escoge de tus propias canciones; si nombras algo como «anime», primero mira tu lista de
+  anime.
 - **Mientras piensa** gira un vinilo en pixel con sus notitas, la prensa de la sala parpadea y puedes detenerlo.
 - **Sala Xbox en el piso Personal.** Un cuarto nuevo de videojuegos a la derecha de Freelance, con el look
   «Medianoche 360»: noche verde, una pantalla grande en la pared con pestañas lima, naranja y azul y una tarjeta de

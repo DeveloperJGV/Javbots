@@ -25,7 +25,7 @@ import type { PoolSong } from '../../server/playlists/generator.js';
 import { addTastes, readTastes } from '../../server/playlists/tastes.js';
 import type { SpicetifyRunner } from '../../server/spicetify.js';
 import { writeFakeCatalog } from '../dobles/catalogo.js';
-import { createFakeSpotify } from '../dobles/fakeSpotify.js';
+import { createFakeSpotify, FAKE_OWNER_ID } from '../dobles/fakeSpotify.js';
 
 const TEMPLATE = path.join(__dirname, '..', '..', 'spicetify', 'javbots-musica.js');
 const FAKE_CLAUDE = path.resolve(__dirname, '../dobles/claudeFalso.mjs');
@@ -481,5 +481,82 @@ describe('playlist conversation: without Claude Code', () => {
 
     await send({ action: 'redo' });
     expect(last().preview!.songs.length).toBeGreaterThan(0);
+  });
+});
+
+describe('playlist conversation: his music from Spotify in the prompt', () => {
+  const profileOf = (stdin: string) => {
+    const at = stdin.indexOf('Su música en Spotify:');
+    return at < 0 ? '' : stdin.slice(at, stdin.indexOf('>>>', at));
+  };
+
+  it('gives Claude his top artists, his lists and his songs, and reads Spotify once for several turns', async () => {
+    const { fake, send, calls } = setup();
+    await send({ action: 'chat', text: 'rock como el que me gusta', minutes: 60 });
+    const p = profileOf(calls()[0].stdin);
+    expect(p).toContain('Artistas que más escucha:');
+    expect(p).toContain('- últimas semanas: ');
+    expect(p).toContain('Canciones que más escucha:');
+    expect(p).toContain('Mis me gusta · Rock (');
+    expect(p).toContain('Artistas con más canciones suyas');
+    // "rock" finds the songs of his rock list first.
+    expect(p).toMatch(
+      /Canciones suyas que vienen al caso \(\d+ en total[\s\S]*\[[^\]]*Mis me gusta · Rock/,
+    );
+    expect(calls()[0].stdin).toContain('COMO EL QUE ÉL ESCUCHA');
+    const reads = fake.callsTo(/^\/me\/top\/artists$/).length;
+    await send({ action: 'chat', text: '¿por qué esa primero?' });
+    expect(fake.callsTo(/^\/me\/top\/artists$/).length).toBe(reads);
+    expect(profileOf(calls()[1].stdin)).not.toBe('');
+  });
+
+  it('filters the sample by the words of the request (a list called Anime)', async () => {
+    const { fake, send, calls } = setup();
+    const ids = fake.tracks.slice(-6).map((t) => t.id);
+    fake.playlists.push({
+      id: 'listaanime',
+      name: 'Mis me gusta · Anime',
+      ownerId: FAKE_OWNER_ID,
+      trackIds: ids,
+    });
+    fake.library.add('listaanime');
+    await send({ action: 'chat', text: 'un poco de anime', minutes: 30 });
+    const p = profileOf(calls()[0].stdin);
+    expect(p).toContain('Mis me gusta · Anime (6)');
+    const lines = p.split('\n');
+    const at = lines.findIndex((l) =>
+      l.startsWith('Canciones suyas que vienen al caso (6 en total'),
+    );
+    expect(at).toBeGreaterThan(0);
+    for (const l of lines.slice(at + 1, at + 7)) expect(l).toMatch(/\[.*Mis me gusta · Anime.*\]$/);
+  });
+
+  it('takes the songs Claude picks from his own straight from them, with no search', async () => {
+    const { fake, send, last } = setup();
+    await send({ action: 'chat', text: 'pon de lo mío', minutes: 30 });
+    const st = last();
+    expect(st.chat!.engine).toBe('claude');
+    expect(st.preview!.songs.length).toBeGreaterThan(5);
+    expect(fake.callsTo(/^\/search$/)).toHaveLength(0);
+  });
+
+  it('still knows his music when his liked songs are empty (it lives in his lists)', async () => {
+    const { fake, send, calls } = setup();
+    fake.liked.length = 0;
+    await send({ action: 'chat', text: 'rock', minutes: 30 });
+    const p = profileOf(calls()[0].stdin);
+    expect(p).toMatch(/Artistas con más canciones suyas \(me gusta y sus listas, \d+ canciones/);
+    expect(p).toContain('Mis me gusta · 80s (');
+  });
+
+  it('goes on without it when Spotify fails reading it', async () => {
+    const { fake, send, calls, last } = setup();
+    await send({ action: 'open' });
+    fake.fault({ match: /^\/me\/top\/artists$/, status: 500, times: 20 });
+    await send({ action: 'chat', text: 'rock para manejar', minutes: 30 });
+    expect(calls()[0].stdin).not.toContain('Su música en Spotify');
+    expect(calls()[0].stdin).toContain('Nada de pop infantil');
+    expect(last().chat!.engine).toBe('claude');
+    expect(last().preview!.songs.length).toBeGreaterThan(3);
   });
 });

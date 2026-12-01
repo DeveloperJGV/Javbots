@@ -36,6 +36,11 @@ import {
   PLAYLIST_MINUTES,
   PLAYLIST_MORE_LIKE,
   PLAYLIST_POOL_TTL_MS,
+  PLAYLIST_PROFILE_KEYWORD_TURNS,
+  PLAYLIST_PROFILE_LISTS_MAX,
+  PLAYLIST_PROFILE_REFILL_ARTISTS,
+  PLAYLIST_PROFILE_RETRY_MS,
+  PLAYLIST_PROFILE_TTL_MS,
   PLAYLIST_RECENT_DAYS,
   PLAYLIST_RECIPES_MAX,
   PLAYLIST_REJECTED_MAX,
@@ -84,6 +89,7 @@ import {
   type ScoredSong,
   shuffle,
 } from './generator.js';
+import { keywordsOf, type MusicProfile, ownSongs, profileText } from './musicProfile.js';
 import {
   type CreatedList,
   type PlaylistData,
@@ -249,6 +255,8 @@ export function createPlaylists(opts: PlaylistsOptions) {
   let chatAbort: AbortController | undefined;
   /** Songs Claude named, already looked up in Spotify (null = not there). */
   const resolved = new Map<string, PoolSong | null>();
+  /** His music for the conversation prompt (undefined data = the last read failed), and his songs flat. */
+  let profile: { at: number; data?: MusicProfile; own: PoolSong[] } | undefined;
 
   const connected = () => spotify?.connected() ?? false;
 
@@ -1011,7 +1019,8 @@ export function createPlaylists(opts: PlaylistsOptions) {
         const i = next++;
         const want = wants[i];
         const key = `${fold(want.title)}|${fold(want.artist)}`;
-        const known = matchSong(onScreen, want);
+        // On screen, or one of his own songs (the exact version he keeps, and no search).
+        const known = matchSong(onScreen, want) ?? matchSong(profile?.own ?? [], want);
         if (known) {
           out[i] = known;
           continue;
@@ -1057,8 +1066,67 @@ export function createPlaylists(opts: PlaylistsOptions) {
     return out;
   }
 
+  /**
+   * His music for the prompt, read again after PLAYLIST_PROFILE_TTL_MS. It shares the recipes' caches (top, liked,
+   * each list), and asks Spotify one call at a time. Any failure only leaves the conversation without it for a while.
+   */
+  async function loadProfile(): Promise<MusicProfile | undefined> {
+    if (!api || !connected()) return undefined;
+    if (profile) {
+      const ttl = profile.data ? PLAYLIST_PROFILE_TTL_MS : PLAYLIST_PROFILE_RETRY_MS;
+      if (now() - profile.at < ttl) return profile.data;
+    }
+    const a = api;
+    try {
+      const topSongs = await cached('top', PLAYLIST_POOL_TTL_MS, () => a.topTracks());
+      let liked: PoolSong[] = [];
+      try {
+        liked = await cached('liked', PLAYLIST_POOL_TTL_MS, () => a.likedSongs());
+      } catch (err) {
+        // Liked songs may be empty or unreadable; his lists still say what he likes.
+        console.warn(`${LOG_PREFIX} Playlist: me gusta sin leer (${(err as Error).message})`);
+      }
+      const names = async (range: 'short_term' | 'long_term') =>
+        (await a.topArtists(range)).map((x) => x.name);
+      const src = await loadSources();
+      const topArtists = {
+        short_term: await names('short_term'),
+        medium_term: src.artists.map((x) => x.name),
+        long_term: await names('long_term'),
+      };
+      const lists: MusicProfile['lists'] = [];
+      for (const l of src.playlists.slice(0, PLAYLIST_PROFILE_LISTS_MAX))
+        lists.push({
+          name: l.name,
+          songs: await cached(`list:${l.id}`, PLAYLIST_POOL_TTL_MS, () => a.playlistSongs(l.id)),
+        });
+      const data: MusicProfile = { topArtists, topSongs, liked, lists };
+      profile = { at: now(), data, own: ownSongs(data).map((o) => o.song) };
+      return data;
+    } catch (err) {
+      console.warn(
+        `${LOG_PREFIX} Playlist: sin tu música en la plática (${(err as Error).message})`,
+      );
+      profile = { at: now(), own: profile?.own ?? [] };
+      return undefined;
+    }
+  }
+
   function promptContext(c: Chat): PromptContext {
+    const p = profile?.data;
+    const said = c.turns
+      .filter((t) => t.from === 'me')
+      .slice(-PLAYLIST_PROFILE_KEYWORD_TURNS)
+      .map((t) => t.text);
     return {
+      ...(p
+        ? {
+            profile: profileText(p, keywordsOf(said)).text,
+            profileArtists: [
+              ...new Set([...p.topArtists.medium_term, ...p.topArtists.long_term]),
+            ].slice(0, PLAYLIST_PROFILE_REFILL_ARTISTS),
+          }
+        : {}),
       turns: c.turns,
       minutes: c.minutes,
       tastes: tastes.map(toPageTaste),
@@ -1173,6 +1241,9 @@ export function createPlaylists(opts: PlaylistsOptions) {
     const ctrl = new AbortController();
     chatAbort = ctrl;
     try {
+      await loadProfile();
+      if (ctrl.signal.aborted)
+        return { ok: false, reason: failureText('cancelled'), cancelled: true };
       const r = await claude.run(
         { prompt: buildChatPrompt(promptContext(c)), schema: CHAT_SCHEMA, parse: parseChatAnswer },
         ctrl.signal,

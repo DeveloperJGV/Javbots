@@ -152,6 +152,23 @@ function main(prompt) {
     });
   }
 
+  // ── "de lo mío": his own songs, as the prompt lists them under "Su música en Spotify" ──
+  if (/de lo m[ií]o|lo que me gusta/i.test(last)) {
+    const lines = block(prompt, 'Su música en Spotify');
+    const from = lines.findIndex((l) => /^(Canciones suyas|Otras canciones suyas)/.test(l));
+    const mine = (from < 0 ? [] : lines.slice(from))
+      .filter((l) => l.startsWith('- ') && l.includes(' — '))
+      .map((l) => songOf(l.slice(2).replace(/\s*\[[^\]]*\]$/, '')))
+      .filter(Boolean)
+      .filter((s) => !bin.has(key(s)));
+    return out({
+      mensaje: `Te armé ${Math.min(want, mine.length)} de las tuyas.`,
+      titulo: 'De lo mío',
+      cambiaLista: true,
+      canciones: mine.slice(0, want),
+    });
+  }
+
   // ── A new list (or a redo): an artist or genre named in what was said, otherwise a mix ──
   const said = fold(talk.filter((l) => l.startsWith('Persona: ')).join(' '));
   const byArtist = usable.filter((s) => said.includes(fold(s.artista)));

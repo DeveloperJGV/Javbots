@@ -107,6 +107,15 @@ orden?"). La plática se queda mientras armas esa lista: se borra al crearla o a
   confiable: se valida y se recorta. La oficina busca cada canción en Spotify (con tope de búsquedas), tira las que no
   existen o están en el bote, las de los días recientes (si lo pediste) y las de artistas que no quieres, y la ajusta a
   la duración. Si queda corta, le pide a Claude reemplazos **una** vez más. En la plática sale cuántas no estaban.
+- **Tu música en el prompt:** antes de hablar con Claude, la oficina arma un resumen de tu Spotify: artistas que más
+  escuchas (últimas semanas, últimos meses, de siempre), canciones que más escuchas, tus listas (solo las tuyas) con
+  cuántas canciones traen, los artistas con más canciones tuyas (me gusta + tus listas) y una muestra de 80 canciones
+  tuyas. Las palabras de tus últimos mensajes ("anime", "covers", "rock", "80s") filtran esa muestra por el nombre de
+  la lista, el título, el álbum y el artista; Spotify ya no da géneros, así que el nombre de tus listas es la mejor
+  pista. Sin otra indicación, "rock" es rock como el que tú escuchas, y nada de pop infantil o de TV si no lo pides. Si
+  pides "de lo mío" o "como lo que me gusta", Claude escoge sobre todo de esa muestra; esas canciones se toman tal cual
+  de tus listas (la versión que guardas, sin buscar). El resumen se lee una vez cada 30 min (comparte caché con las
+  recetas) y agrega unos 5 000 tokens a cada mensaje. Si Spotify falla al leerlo, la plática sigue sin él.
 - **Si Claude falla** (sin sesión, tardó, respondió algo raro), ese mensaje lo contestan las reglas y el panel lo avisa
   ("Se usaron las reglas: …"). Si el CLI no está o no tiene suscripción, la oficina deja de intentarlo 10 min.
 - **Con reglas:** el primer mensaje es la búsqueda (lo de abajo); los siguientes solo suman lo que las reglas
