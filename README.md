@@ -25,6 +25,10 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 ## Novedades
 
+- **2 de diciembre de 2026**: llega el **Frasco de citas**, un cuarto acogedor abajo de la Sala Xbox: un frasco de
+  papelitos que se llena con las ideas de salidas y brilla cuando toca cita, un corcho de recuerdos con polaroids y un
+  calendario digital de cuenta atrás. Su panel guarda ideas, citas (con estrellas), fechas importantes y avisos, y saca
+  un **papelito** al azar. Una cita aprobada va al calendario compartido solo después de ver el texto y decir que sí.
 - **1 de diciembre de 2026**: a la **Playlist del día** ahora se le **platica**: le escribes lo que quieres (largo, si
   quieres), te contesta y la ajustas mensaje a mensaje. Contesta **Claude** si tienes Claude Code con tu suscripción
   (si no, las reglas), y ya **conoce tu música**: lo que más escuchas y tus listas. Cada canción trae **Quitar**, **Cambiar**, **Más así** y **Esta no**, hay **Rehacer todo**, y la oficina se
@@ -33,10 +37,6 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
   stand de prueba de consola). La **Colección** se mudó ahí en repisas de plástico blanco, y los accesorios repetidos
   se ven juntos con un «×N». Los juegos llevan su **medalla de valor** (bronce, plata, oro o diamante, como en la app
   del celular) y su **marca de rareza**, y la ficha enseña de dónde sale cada dato. Un botón **Más valiosos** (y un cuadro en la pared de la Sala Xbox) abre tus diez piezas de más valor con el conteo por metal, y cada pieza cuenta una vez, como en la app. El **librero** y los **cómics** se mudaron al cuarto del Directorio, bajo el tablero. Y la **azotea** se aligeró y ganó un rincón para ver el cielo: tinaco, guirnaldas de foquitos, sillas plegables y, de noche, estrellas, luna y de vez en cuando una estrella fugaz.
-- **28 de noviembre de 2026**: la **Colección de juegos** guarda también **consolas y accesorios** (pistola de luz,
-  tapete, bazuca, guitarras, batería, teclado, micrófonos, controles), dibujados en pixel art al inicio de la repisa
-  de su consola y con vida bajo el cursor: el pato que cae frente a la pistola, la batería que toca. Con cuántos
-  tienes, si funcionan y su modelo.
 
 Todo lo nuevo, por fecha, en [NOVEDADES.md](NOVEDADES.md).
 

@@ -4,6 +4,9 @@ export const HINT_LABELS = {
   directorio: 'Directorio',
   freelance: 'Freelance: buscar trabajo',
   pomodoro: 'Pomodoro',
+  frasco: 'Frasco de citas',
+  frascoCorcho: 'Corcho de recuerdos',
+  frascoCuenta: 'Cuenta para la próxima cita',
   jardinToday: 'Jardín: lo de hoy',
   jardinSupplies: 'Jardín: inventario',
   /** Followed by the plant's name. */

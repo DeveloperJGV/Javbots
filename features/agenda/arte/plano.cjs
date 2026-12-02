@@ -65,9 +65,6 @@ const furniture = [
   ['agenda-cafetera', 'MANDO_COFFEE', 16, 2],
   ['agenda-planta-1', 'MANDO_PALM', 1, 8],
   ['agenda-planta-2', 'MANDO_BONSAI', 16, 8],
-  // Ideas de salida (decoración por ahora; la función viene después): tablero de polaroids y frasco de citas
-  ['agenda-salidas-tablero', 'AGENDA_SALIDAS_BOARD', 1, 0],
-  ['agenda-salidas-frasco', 'AGENDA_SALIDAS_JAR_FULL', 15, 6],
 ].map(([uid, type, col, row]) => ({ uid, type, col, row }));
 
 const layout = {

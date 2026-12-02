@@ -1,0 +1,13 @@
+{
+  "id": "FRASCO_JAR_BRILLA",
+  "name": "Frasco de citas (brilla)",
+  "category": "decor",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": true,
+  "backgroundTiles": 1,
+  "type": "asset",
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 1
+}

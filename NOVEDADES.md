@@ -3,6 +3,18 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 2 de diciembre de 2026
+
+- **Frasco de citas.** Un cuarto nuevo en el piso Personal, abajo de la Sala Xbox: una sala acogedora con sofá para
+  dos, lámpara cálida, tapete vino y una mesita con vela. En el centro, un **frasco de papelitos** que se ve lleno, a la
+  mitad o vacío según las ideas que tiene, y que brilla suave cuando toca cita. En la pared, un **corcho de recuerdos**
+  con polaroids de las citas hechas y un **calendario digital** de cuenta atrás (días para la próxima cita y para la
+  próxima fecha importante). Con un clic se abre su panel: ideas (editar, archivar, decidir las dudosas y **Sacar
+  papelito** al azar), citas de propuesta a calificada con estrellas, fechas importantes, el corcho con fotos y los
+  avisos del día. Una cita aprobada se puede poner en el calendario compartido, siempre enseñando antes el texto exacto
+  y solo con un «sí». Los datos se quedan en la compu.
+- **La agenda** soltó su frasco y su tablero de polaroids de adorno: ahora viven, con función, en el cuarto nuevo.
+
 ## 1 de diciembre de 2026
 
 - **La azotea, con ambiente de «Humo y Estrellas».** El jardín de la azotea se aligeró (sin barandal y con menos

@@ -1411,18 +1411,6 @@
       "type": "MANDO_BONSAI",
       "col": 16,
       "row": 8
-    },
-    {
-      "uid": "agenda-salidas-tablero",
-      "type": "AGENDA_SALIDAS_BOARD",
-      "col": 1,
-      "row": 0
-    },
-    {
-      "uid": "agenda-salidas-frasco",
-      "type": "AGENDA_SALIDAS_JAR_FULL",
-      "col": 15,
-      "row": 6
     }
   ],
   "areas": [

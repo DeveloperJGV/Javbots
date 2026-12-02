@@ -144,6 +144,8 @@ components:
         - $ref: '#/components/schemas/JardinStatus'
         # Pomodoro on the roof (feature: features/pomodoro)
         - $ref: '#/components/schemas/PomodoroStatus'
+        # Date jar (feature: features/frasco)
+        - $ref: '#/components/schemas/FrascoStatus'
         # Personality screen of the freelance room (feature: features/perfil)
         - $ref: '#/components/schemas/PerfilStatus'
         # Agent searches with criteria (features/busquedas; rooms: features/directorio, features/freelance)
@@ -238,6 +240,19 @@ components:
         - $ref: '#/components/schemas/PausePomodoro'
         - $ref: '#/components/schemas/ResumePomodoro'
         - $ref: '#/components/schemas/StopPomodoro'
+        # Date jar (feature: features/frasco)
+        - $ref: '#/components/schemas/RefreshFrasco'
+        - $ref: '#/components/schemas/SaveFrascoIdea'
+        - $ref: '#/components/schemas/DrawFrascoPapelito'
+        - $ref: '#/components/schemas/SaveFrascoCita'
+        - $ref: '#/components/schemas/PreviewFrascoSalida'
+        - $ref: '#/components/schemas/CreateFrascoSalida'
+        - $ref: '#/components/schemas/SaveFrascoFecha'
+        - $ref: '#/components/schemas/DeleteFrascoFecha'
+        - $ref: '#/components/schemas/SaveFrascoRecuerdo'
+        - $ref: '#/components/schemas/DeleteFrascoRecuerdo'
+        - $ref: '#/components/schemas/SeenFrascoAviso'
+        - $ref: '#/components/schemas/SaveFrascoAjustes'
         # Agent searches with criteria (features/busquedas; rooms: features/directorio, features/freelance)
         - $ref: '#/components/schemas/CreateSearchRequest'
         - $ref: '#/components/schemas/LaunchSearchAgent'
@@ -2542,6 +2557,465 @@ components:
       properties:
         type:
           const: stopPomodoro
+
+    # ── Date jar (feature: features/frasco) ───────────────────────
+    # Personal data, kept only in ~/.pixel-agents/frasco.json (format in features/frasco/README.md). Every message is
+    # for privileged connections only. Keys are Spanish, as in the file.
+
+    FrascoStatus:
+      description: >-
+        The date jar: ideas, dates (citas), important days, the cork board's memories and the owner's notices, plus
+        what the room draws (how full the jar is, whether it glows, the countdowns). Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, data, hoy, frasco, brilla, google]
+      properties:
+        type:
+          const: frascoStatus
+        data:
+          $ref: '#/components/schemas/FrascoData'
+        hoy:
+          type: string
+          description: Today in the notices' time zone (YYYY-MM-DD).
+        frasco:
+          type: string
+          description: How full the jar looks (by the current ideas that are dates).
+          enum: [lleno, medio, vacio]
+        brilla:
+          type: boolean
+          description: It's time for a date (an unseen date notice, or no upcoming date when one is due).
+        proximaCita:
+          $ref: '#/components/schemas/FrascoCuenta'
+        proximaFecha:
+          $ref: '#/components/schemas/FrascoCuenta'
+        papelito:
+          type: string
+          description: Id of the idea drawn by the last drawFrascoPapelito (sent once, to the client that asked).
+        salidaPreview:
+          $ref: '#/components/schemas/FrascoSalidaPreview'
+        google:
+          $ref: '#/components/schemas/FrascoGoogle'
+        error:
+          type: string
+          description: What went wrong with the last request, in plain words.
+
+    FrascoCuenta:
+      description: A countdown for the room's digital calendar.
+      type: object
+      additionalProperties: false
+      required: [titulo, fecha, dias]
+      properties:
+        titulo:
+          type: string
+        fecha:
+          type: string
+          description: YYYY-MM-DD.
+        dias:
+          type: integer
+          description: Days from today (0 = today).
+
+    FrascoSalidaPreview:
+      description: >-
+        The event a date would create in the shared calendar, shown to the owner before anything is written. Only
+        createFrascoSalida with exactly this text creates it.
+      type: object
+      additionalProperties: false
+      required: [citaId, calendario, texto, fecha]
+      properties:
+        citaId:
+          type: string
+        calendario:
+          type: string
+        texto:
+          type: string
+          description: The event title, starting with the date prefix (e.g. "Salida" and a colon).
+        fecha:
+          type: string
+        hora:
+          type: string
+
+    FrascoGoogle:
+      type: object
+      additionalProperties: false
+      required: [conectado]
+      properties:
+        conectado:
+          type: boolean
+          description: The office's Google session can read and write Calendar.
+        problema:
+          type: string
+          description: Why calendars can't be used right now (missing calendar, no permission…).
+
+    FrascoData:
+      type: object
+      additionalProperties: false
+      required: [ajustes, ideas, citas, fechas, recuerdos, avisos, pasadas]
+      properties:
+        ajustes:
+          $ref: '#/components/schemas/FrascoAjustes'
+        ideas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrascoIdea'
+        citas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrascoCita'
+        fechas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrascoFecha'
+        recuerdos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrascoRecuerdo'
+        avisos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrascoAviso'
+        pasadas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrascoPasada'
+
+    FrascoAjustes:
+      type: object
+      additionalProperties: false
+      required:
+        - calendarioCitas
+        - calendariosFechas
+        - prefijoCita
+        - horaAvisos
+        - zonaHoraria
+        - diasEntreCitas
+        - diaCita
+        - diasAntesFecha
+      properties:
+        contacto:
+          type: [string, 'null']
+        calendarioCitas:
+          type: string
+        calendariosFechas:
+          type: array
+          items:
+            type: string
+        prefijoCita:
+          type: string
+        horaAvisos:
+          type: string
+        zonaHoraria:
+          type: string
+        diasEntreCitas:
+          type: integer
+        diaCita:
+          type: integer
+          minimum: 0
+          maximum: 6
+        diasAntesFecha:
+          type: array
+          items:
+            type: integer
+
+    FrascoIdea:
+      type: object
+      additionalProperties: false
+      required: [id, titulo, origen, llego, esCita, estado]
+      properties:
+        id:
+          type: string
+        link:
+          type: [string, 'null']
+        titulo:
+          type: string
+        autor:
+          type: [string, 'null']
+        origen:
+          type: string
+          enum: [pasada, compartido, manual]
+        llego:
+          type: string
+        esCita:
+          type: string
+          enum: [si, 'no', revisar]
+        lugar:
+          type: [string, 'null']
+        tipo:
+          type: [string, 'null']
+        precio:
+          type: [string, 'null']
+          description: $, $$, $$$, gratis or null.
+        porQue:
+          type: [string, 'null']
+        estado:
+          type: string
+          enum: [vigente, archivada, usada]
+        nota:
+          type: [string, 'null']
+        actualizado:
+          type: string
+
+    FrascoCita:
+      type: object
+      additionalProperties: false
+      required: [id, titulo, estado, pasos]
+      properties:
+        id:
+          type: string
+        ideaId:
+          type: [string, 'null']
+        titulo:
+          type: string
+        estado:
+          type: string
+          enum: [propuesta, aprobada, hecha, calificada, cancelada]
+        fecha:
+          type: [string, 'null']
+        hora:
+          type: [string, 'null']
+        lugar:
+          type: [string, 'null']
+        eventoId:
+          type: [string, 'null']
+        estrellas:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 5
+        nota:
+          type: [string, 'null']
+        foto:
+          type: [string, 'null']
+        pasos:
+          $ref: '#/components/schemas/FrascoPasos'
+        actualizado:
+          type: string
+
+    FrascoPasos:
+      description: When the date reached each state (ISO).
+      type: object
+      additionalProperties: false
+      properties:
+        propuesta:
+          type: string
+        aprobada:
+          type: string
+        hecha:
+          type: string
+        calificada:
+          type: string
+        cancelada:
+          type: string
+
+    FrascoFecha:
+      type: object
+      additionalProperties: false
+      required: [id, que, fecha, repite, confirmada, origen]
+      properties:
+        id:
+          type: string
+        que:
+          type: string
+        fecha:
+          type: string
+        repite:
+          type: string
+          enum: [anual, mensual, 'no']
+        confirmada:
+          type: boolean
+        origen:
+          type: string
+          enum: [calendario, manual]
+        eventoId:
+          type: [string, 'null']
+        nota:
+          type: [string, 'null']
+        actualizado:
+          type: string
+
+    FrascoRecuerdo:
+      type: object
+      additionalProperties: false
+      required: [id, fecha, pie]
+      properties:
+        id:
+          type: string
+        citaId:
+          type: [string, 'null']
+        fecha:
+          type: string
+        pie:
+          type: string
+        foto:
+          type: [string, 'null']
+          description: File name under ~/.pixel-agents/frasco/fotos/ (served at /api/frasco/fotos/<name>?token=…).
+        actualizado:
+          type: string
+
+    FrascoAviso:
+      type: object
+      additionalProperties: false
+      required: [id, tipo, cuando, texto]
+      properties:
+        id:
+          type: string
+        tipo:
+          type: string
+          enum: [cita, detallito, fecha, resumen]
+        cuando:
+          type: string
+        texto:
+          type: string
+        ideaId:
+          type: [string, 'null']
+        fechaId:
+          type: [string, 'null']
+        visto:
+          type: [string, 'null']
+
+    FrascoPasada:
+      type: object
+      additionalProperties: false
+      required: [cuando, resultado, nuevas]
+      properties:
+        cuando:
+          type: string
+        resultado:
+          type: string
+          enum: [ok, no-corrio]
+        nuevas:
+          type: integer
+        motivo:
+          type: [string, 'null']
+
+    RefreshFrasco:
+      description: Re-read the file and the calendars now. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshFrasco
+
+    SaveFrascoIdea:
+      description: Add or edit an idea (same id = edit). Archiving is saving it with estado archivada.
+      type: object
+      additionalProperties: false
+      required: [type, idea]
+      properties:
+        type:
+          const: saveFrascoIdea
+        idea:
+          $ref: '#/components/schemas/FrascoIdea'
+
+    DrawFrascoPapelito:
+      description: Draw one current date idea at random; the answer comes back as frascoStatus.papelito.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: drawFrascoPapelito
+        sinId:
+          type: string
+          description: An idea not to draw again (the one just drawn, for "otro").
+
+    SaveFrascoCita:
+      description: Add or edit a date (same id = edit), including moving it along its states.
+      type: object
+      additionalProperties: false
+      required: [type, cita]
+      properties:
+        type:
+          const: saveFrascoCita
+        cita:
+          $ref: '#/components/schemas/FrascoCita'
+
+    PreviewFrascoSalida:
+      description: Ask for the shared-calendar event an approved date would create; nothing is written.
+      type: object
+      additionalProperties: false
+      required: [type, citaId]
+      properties:
+        type:
+          const: previewFrascoSalida
+        citaId:
+          type: string
+
+    CreateFrascoSalida:
+      description: >-
+        The owner said yes to the preview: create the event in the shared calendar. Refused unless texto matches the
+        last preview for that date exactly.
+      type: object
+      additionalProperties: false
+      required: [type, citaId, texto]
+      properties:
+        type:
+          const: createFrascoSalida
+        citaId:
+          type: string
+        texto:
+          type: string
+
+    SaveFrascoFecha:
+      description: Add or edit an important day (confirming one is saving it with confirmada true).
+      type: object
+      additionalProperties: false
+      required: [type, fecha]
+      properties:
+        type:
+          const: saveFrascoFecha
+        fecha:
+          $ref: '#/components/schemas/FrascoFecha'
+
+    DeleteFrascoFecha:
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: deleteFrascoFecha
+        id:
+          type: string
+
+    SaveFrascoRecuerdo:
+      description: Add or edit a polaroid of the cork board (the photo is uploaded first, by POST /api/frasco/fotos).
+      type: object
+      additionalProperties: false
+      required: [type, recuerdo]
+      properties:
+        type:
+          const: saveFrascoRecuerdo
+        recuerdo:
+          $ref: '#/components/schemas/FrascoRecuerdo'
+
+    DeleteFrascoRecuerdo:
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: deleteFrascoRecuerdo
+        id:
+          type: string
+
+    SeenFrascoAviso:
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: seenFrascoAviso
+        id:
+          type: string
+
+    SaveFrascoAjustes:
+      type: object
+      additionalProperties: false
+      required: [type, ajustes]
+      properties:
+        type:
+          const: saveFrascoAjustes
+        ajustes:
+          $ref: '#/components/schemas/FrascoAjustes'
 
     # ── Agent searches with criteria (feature: features/busquedas) ─
     # A room (features/directorio today) keeps requests; a Claude Code agent

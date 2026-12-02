@@ -132,7 +132,8 @@ const GLOW_SPECS: Record<string, { y: number; color: Rgb; radius: number; intens
 };
 /** The Personal floor and the roof garden: their lamps, screens, neons, grow lights and string lights, so the rooms
  *  are not dark at night. `y` is where the light comes from, in sprite px from the top. */
-type Glow = { y: number; color: Rgb; radius: number; intensity: number };
+/** `x` (sprite px from the left) only for a light that isn't centered on its piece. */
+type Glow = { y: number; x?: number; color: Rgb; radius: number; intensity: number };
 const SCREEN: Omit<Glow, 'y'> = {
   color: hexToRgb(ROOM_SCREEN_LIGHT_COLOR),
   radius: ROOM_SCREEN_LIGHT_RADIUS_PX,
@@ -205,6 +206,10 @@ const ROOM_GLOWS: Record<string, Glow> = {
   IDEAS_BULB_ON: at(WARM, 8),
   POMODORO_FOCUS_LAMP_ON: at(WARM, 6),
   POMODORO_BREAK_SIGN: at(GREEN_SCREEN, 8),
+  // Date jar room (features/frasco): the floor lamp's warm light and the candle on the coffee table
+  // Lamp shade center; the candle's flame (x=24, y=6 in FRASCO_MESITA)
+  FRASCO_LAMPARA: at(WARM, 8),
+  FRASCO_MESITA: { ...at(STRING, 6), x: 24 },
   ROCKBAND_PRACTICE_AMP: at(HACKER, 8),
   // Video game room, "Medianoche 360"
   XBOX_WALL_SCREEN: at(XBOX, 16),
@@ -441,7 +446,7 @@ export function collectLights(
     const glow = GLOW_SPECS[type] ?? ROOM_GLOWS[type] ?? packGlowRgb(type);
     if (glow) {
       lights.push({
-        x: f.x + w / 2,
+        x: f.x + ('x' in glow && typeof glow.x === 'number' ? glow.x : w / 2),
         y: f.y + glow.y,
         radius: glow.radius,
         intensity: glow.intensity,

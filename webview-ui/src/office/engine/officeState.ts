@@ -21,6 +21,8 @@ import {
 } from '../../../../features/conexiones/webview/rackFurniture.js';
 import { isDecksFurniture } from '../../../../features/decks/webview/decksStore.js';
 import { isDirectorioFurniture } from '../../../../features/directorio/webview/directorioStore.js';
+import { applyFrascoFurniture } from '../../../../features/frasco/webview/frascoFurniture.js';
+import { frascoStore, isFrascoFurniture } from '../../../../features/frasco/webview/frascoStore.js';
 import { applyFreelanceFurniture } from '../../../../features/freelance/webview/freelanceFurniture.js';
 import {
   freelanceStore,
@@ -1319,9 +1321,15 @@ export class OfficeState {
       pomodoroStore.get().status,
       this.furnitureAnimTimer,
     );
+    // Optional feature: the date jar room (features/frasco): how full the jar is, polaroids, countdown
+    const withFrasco = applyFrascoFurniture(
+      withPomodoro,
+      frascoStore.get().status,
+      this.furnitureAnimTimer,
+    );
     // Optional feature: the personality screen of the freelance room (features/perfil): code, trait bars, cursor
     const withPerfil = applyPerfilFurniture(
-      withPomodoro,
+      withFrasco,
       perfilStore.get().profile,
       this.furnitureAnimTimer,
     );
@@ -1519,6 +1527,19 @@ export class OfficeState {
     return this.furniture.some(
       (f) => isPomodoroFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
+  }
+
+  /** The date jar room's piece (jar, cork board or countdown) under a world point, or null (features/frasco). */
+  frascoFurnitureAt(worldX: number, worldY: number): string | null {
+    const hit = this.furniture.find(
+      (f) => isFrascoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
+    );
+    return hit?.type ?? null;
+  }
+
+  /** Whether a world point lands on the date jar, its cork board or its countdown (features/frasco). */
+  isFrascoAt(worldX: number, worldY: number): boolean {
+    return this.frascoFurnitureAt(worldX, worldY) !== null;
   }
 
   /** Whether a world point lands on the deals kiosk (features/ofertas). */

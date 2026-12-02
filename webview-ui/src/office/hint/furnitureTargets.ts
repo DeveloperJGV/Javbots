@@ -8,6 +8,8 @@ import { concertsStore } from '../../../../features/conciertos/webview/concertsS
 import { connectionsStore } from '../../../../features/conexiones/webview/connectionsStore.js';
 import { decksStore } from '../../../../features/decks/webview/decksStore.js';
 import { directorioStore } from '../../../../features/directorio/webview/directorioStore.js';
+import { FRASCO_CORCHO, FRASCO_CUENTA } from '../../../../features/frasco/webview/constants.js';
+import { frascoStore } from '../../../../features/frasco/webview/frascoStore.js';
 import { freelanceStore } from '../../../../features/freelance/webview/freelanceStore.js';
 import { githubStore } from '../../../../features/github/webview/githubStore.js';
 import { JARDIN_PANEL_SECTION } from '../../../../features/jardin/webview/constants.js';
@@ -94,6 +96,10 @@ export function furnitureTargetAt(
   if (os.isPomodoroAt(worldX, worldY))
     return target(HINT_LABELS.pomodoro, () => pomodoroStore.open());
 
+  // Date jar room (features/frasco): the jar opens the ideas, the cork board the memories, the countdown the dates.
+  const frasco = os.frascoFurnitureAt(worldX, worldY);
+  if (frasco !== null) return target(frascoHint(frasco), () => frascoStore.openFor(frasco));
+
   // Deals kiosk (features/ofertas): search, watch and alerts.
   if (os.isOfertasAt(worldX, worldY)) return target(HINT_LABELS.ofertas, () => ofertasStore.open());
 
@@ -168,4 +174,12 @@ function jardinHint(type: string): string {
   const id = plantOfFurniture(type, status);
   const name = status?.plants.find((p) => p.id === id)?.name;
   return name ? `${HINT_LABELS.jardinPlantPrefix}${name}` : HINT_LABELS.jardinToday;
+}
+
+/** The date jar room's sign: what the piece opens. */
+function frascoHint(type: string): string {
+  const base = type.split(':')[0];
+  if (base === FRASCO_CORCHO) return HINT_LABELS.frascoCorcho;
+  if (base === FRASCO_CUENTA) return HINT_LABELS.frascoCuenta;
+  return HINT_LABELS.frasco;
 }

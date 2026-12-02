@@ -1,0 +1,13 @@
+{
+  "id": "FRASCO_MESITA",
+  "name": "Mesita de centro",
+  "category": "desks",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "type": "asset",
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2
+}
