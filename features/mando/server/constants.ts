@@ -4,6 +4,8 @@
 export const MANDO_FLOOR_ID = 'mando';
 export const MANDO_FLOOR_LEVEL = 2;
 export const MANDO_FLOOR_LABEL = 'HQ';
+/** Its elevator button says what the floor is, not its level. */
+export const MANDO_FLOOR_BUTTON = 'HQ';
 /** Its starting layout, in features/mando/planos/ (copied to dist/mando/planos/ by esbuild.js). */
 export const MANDO_FLOOR_LAYOUT_FILE = 'piso.json';
 
@@ -21,6 +23,20 @@ export const LOG_PREFIX = '[Mando]';
 /** The Google Tasks list of the HQ (FORMATO-MANDO v1 §1): exactly this name. */
 export const MANDO_LIST_NAME = 'Mando';
 export const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
+export const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
+/** Pages of 250 events read at most from one calendar. */
+export const MANDO_MAX_EVENT_PAGES = 5;
+
+/** "What's coming": days shown (today included) when mando.json doesn't say (ajustes.diasQueViene), and the range. */
+export const MANDO_UPCOMING_DAYS = 14;
+export const MANDO_UPCOMING_DAYS_MIN = 1;
+export const MANDO_UPCOMING_DAYS_MAX = 60;
+/** Calendars and lists are read again this often (and when its tab opens). */
+export const MANDO_UPCOMING_MS = 10 * 60_000;
+/** Most rows sent to the page. */
+export const MANDO_UPCOMING_MAX = 200;
+/** The date jar's file, next to mando.json (features/frasco); only its notices' times are read. */
+export const FRASCO_FILE = 'frasco.json';
 /** Pages of 100 read at most from one listing. */
 export const MANDO_MAX_PAGES = 20;
 
@@ -31,6 +47,8 @@ export const MANDO_FIRST_SYNC_MS = 5_000;
 /** Done tasks the panel still shows (folded): checked within these days, at most this many. */
 export const MANDO_DONE_DAYS = 7;
 export const MANDO_DONE_MAX = 30;
+/** A repeating task checked elsewhere gets its next round when the office reads it, if checked within these days. */
+export const MANDO_NEXT_ROUND_DAYS = 30;
 /** Longest title and notes accepted from the panel. */
 export const MANDO_TITLE_MAX = 200;
 export const MANDO_NOTES_MAX = 4000;

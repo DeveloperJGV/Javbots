@@ -6,18 +6,22 @@ import type { MandoStatus } from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { GoogleSession } from '../../google/server/googleFeature.js';
 import {
+  FRASCO_FILE,
   LOG_PREFIX,
   MANDO_DATA_FILE,
   MANDO_DEFAULT_GUIDE_NAME,
   MANDO_FIRST_SYNC_MS,
+  MANDO_FLOOR_BUTTON,
   MANDO_FLOOR_ID,
   MANDO_FLOOR_LABEL,
   MANDO_FLOOR_LEVEL,
   MANDO_GUIDE_NAME_MAX,
   MANDO_SIMULATED_ENV,
   MANDO_SYNC_MS,
+  MANDO_UPCOMING_MS,
 } from './constants.js';
 import { createMandoLista } from './mandoLista.js';
+import { createMandoQueViene } from './queViene.js';
 import type { MandoFuente } from './tasksCliente.js';
 import { fuenteGoogle } from './tasksGoogle.js';
 import { createMandoTasksSimulado } from './tasksSimulado.js';
@@ -25,6 +29,7 @@ import { createMandoTasksSimulado } from './tasksSimulado.js';
 /** The messages of the HQ list (core/asyncapi.yaml). */
 const MESSAGES = [
   'refreshMando',
+  'refreshMandoQueViene',
   'crearMandoTarea',
   'editarMandoTarea',
   'palomearMandoTarea',
@@ -36,6 +41,8 @@ export interface MandoFeatureOptions {
   floorLayout?: () => Record<string, unknown> | null;
   /** ~/.pixel-agents/mando.json (tests point it at a temp folder). */
   dataFile?: string;
+  /** ~/.pixel-agents/frasco.json (only its notices' times are read); next to dataFile by default. */
+  frascoFile?: string;
   /** The office's Google session (features/google): the real list. */
   google?: GoogleSession;
   /** Where the list comes from, over `google` and `simulado` (tests). */
@@ -68,7 +75,7 @@ export function elegirFuente(opts: MandoFeatureOptions): MandoFuente | null {
   if (sim) {
     const cliente = createMandoTasksSimulado(sim === '1' ? {} : { archivo: path.resolve(sim) });
     console.log(`${LOG_PREFIX} Lista con Google Tasks simulado (${MANDO_SIMULATED_ENV}).`);
-    return { cliente, simulado: true, estado: () => 'ok' };
+    return { cliente, lectura: cliente.lectura, simulado: true, estado: () => 'ok' };
   }
   return opts.google ? fuenteGoogle(opts.google) : null;
 }
@@ -82,6 +89,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
  */
 export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeature & {
   lista: ReturnType<typeof createMandoLista>;
+  queViene: ReturnType<typeof createMandoQueViene>;
 } {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
   const fuente = elegirFuente(opts);
@@ -91,6 +99,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     type: 'mandoStatus',
     guia: readGuideName(dataFile),
     lista: lista.estado(),
+    queViene: queViene.estado(),
   });
   const send = (c: FeatureClient) => c.send(status() as unknown as Record<string, unknown>);
   const broadcast = () => {
@@ -104,26 +113,45 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     random: opts.random,
     onCambio: broadcast,
   });
+  const queViene = createMandoQueViene({
+    fuente,
+    archivo: dataFile,
+    frasco: opts.frascoFile ?? path.join(path.dirname(dataFile), FRASCO_FILE),
+    mando: () => lista.tareas(),
+    now: opts.now,
+    onCambio: broadcast,
+  });
 
   let timer: ReturnType<typeof setInterval> | undefined;
+  let timerQueViene: ReturnType<typeof setInterval> | undefined;
   let first: ReturnType<typeof setTimeout> | undefined;
-  const offFuente = fuente?.onChange?.(() => void lista.sincronizar());
+  const offFuente = fuente?.onChange?.(() => {
+    void lista.sincronizar();
+    void queViene.leer();
+  });
   if (opts.timers !== false) {
-    first = setTimeout(() => void lista.sincronizar(), MANDO_FIRST_SYNC_MS);
+    first = setTimeout(() => {
+      void lista.sincronizar();
+      void queViene.leer();
+    }, MANDO_FIRST_SYNC_MS);
     first.unref?.();
     timer = setInterval(() => void lista.sincronizar(), MANDO_SYNC_MS);
     timer.unref?.();
+    timerQueViene = setInterval(() => void queViene.leer(), MANDO_UPCOMING_MS);
+    timerQueViene.unref?.();
   }
 
   return {
     name: 'mando',
     lista,
+    queViene,
 
     floors() {
       return [
         {
           id: MANDO_FLOOR_ID,
           level: MANDO_FLOOR_LEVEL,
+          button: MANDO_FLOOR_BUTTON,
           label: MANDO_FLOOR_LABEL,
           defaultLayout: opts.floorLayout?.() ?? null,
         },
@@ -151,6 +179,11 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
         case 'refreshMando':
           void lista.sincronizar();
           break;
+        case 'refreshMandoQueViene':
+          // The HQ list's dated tasks are part of it: both are read
+          void lista.sincronizar();
+          void queViene.leer();
+          break;
         case 'crearMandoTarea':
           void lista.crear(tarea);
           break;
@@ -170,6 +203,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
 
     dispose() {
       if (timer) clearInterval(timer);
+      if (timerQueViene) clearInterval(timerQueViene);
       if (first) clearTimeout(first);
       offFuente?.();
     },

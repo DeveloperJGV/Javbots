@@ -250,6 +250,96 @@ describe('la lista «Mando» contra Google simulado', () => {
     expect(pendientes(app).map((x) => x.taskId)).toEqual([vuelta2[0].id]);
   });
 
+  it('palomeada desde la app de Google: al sincronizar, la oficina crea la siguiente vuelta una sola vez', async () => {
+    const { sim, lista } = montar();
+    await lista.crear({ titulo: 'Regar', notas: 'las de afuera', due: '2026-12-01', r: 's1' });
+    const t1 = tareasDe(sim)[0];
+    reloj += 60_000;
+    sim.cambioAjeno(listaMando(sim).id, t1.id, { status: 'completed' });
+    await lista.sincronizar();
+    const todas = tareasDe(sim);
+    expect(todas).toHaveLength(2);
+    expect(marcaDe(todas[1].notes)).toEqual({ ...marcaDe(t1.notes)!, n: 2 });
+    expect(todas[1]).toMatchObject({ title: 'Regar', due: '2026-12-08', status: 'needsAction' });
+    expect(leerNotas(todas[1].notes).texto).toBe('las de afuera');
+    expect(pendientes(lista).map((t) => [t.n, t.due])).toEqual([[2, '2026-12-08']]);
+    // Leer otra vez no crea otra
+    await lista.sincronizar();
+    expect(tareasDe(sim)).toHaveLength(2);
+  });
+
+  it('vuelta siguiente al sincronizar: no se recrea si la borraron a mano, ni para tareas sin repetición o viejas', async () => {
+    const { sim, lista } = montar();
+    await lista.crear({ titulo: 'Regar', notas: '', due: HOY, r: 'd3' });
+    await lista.crear({ titulo: 'Una vez', notas: '', due: HOY });
+    const [rep, unica] = tareasDe(sim);
+    reloj += 60_000;
+    sim.cambioAjeno(listaMando(sim).id, rep.id, { status: 'completed' });
+    sim.cambioAjeno(listaMando(sim).id, unica.id, { status: 'completed' });
+    await lista.sincronizar();
+    expect(tareasDe(sim)).toHaveLength(3);
+    // La vuelta 2 se borra en Google: la oficina ya vio ese palomeo y no la vuelve a hacer
+    const v2 = tareasDe(sim).find((t) => marcaDe(t.notes)?.n === 2)!;
+    await sim.borrar(listaMando(sim).id, v2.id);
+    await lista.sincronizar();
+    await lista.sincronizar();
+    expect(tareasDe(sim)).toHaveLength(2);
+    // Tampoco otra oficina que arranca con la misma caché
+    const otra = createMandoLista({ fuente: fuenteDe(sim), archivo, now, random });
+    await otra.sincronizar();
+    expect(tareasDe(sim)).toHaveLength(2);
+    // Una palomeada hace más de 30 días no se toca (otra caché, vacía)
+    const sim2 = createMandoTasksSimulado({ now });
+    const l2 = createMandoLista({
+      fuente: fuenteDe(sim2),
+      archivo: path.join(dir, 'b.json'),
+      now,
+      random,
+    });
+    await l2.crear({ titulo: 'Vieja', notas: '', due: '2026-10-01', r: 'd1' });
+    sim2.cambioAjeno(listaMando(sim2).id, tareasDe(sim2)[0].id, { status: 'completed' });
+    reloj += 31 * 86_400_000;
+    const l3 = createMandoLista({
+      fuente: fuenteDe(sim2),
+      archivo: path.join(dir, 'c.json'),
+      now,
+      random,
+    });
+    await l3.sincronizar();
+    expect(tareasDe(sim2)).toHaveLength(1);
+  });
+
+  it('vuelta siguiente al sincronizar: si ya existe id#(n+1) o una vuelta mayor, no crea; dos lados a la vez quedan en una', async () => {
+    const sim = createMandoTasksSimulado({ now });
+    const oficina = montar({ sim }).lista;
+    await oficina.crear({ titulo: 'Basura', notas: '', due: HOY, r: 'd1' });
+    const t1 = tareasDe(sim)[0];
+    // La app ya hizo la vuelta 2 al palomear
+    const app = createMandoLista({
+      fuente: fuenteDe(sim),
+      archivo: path.join(dir, 'app.json'),
+      now,
+      random,
+    });
+    await app.sincronizar();
+    const ta = pendientes(app)[0];
+    await app.palomear(ta.taskId, ta.updated, true);
+    await oficina.sincronizar();
+    expect(tareasDe(sim)).toHaveLength(2);
+    // Una vuelta vieja palomeada otra vez (la 1, con la 2 viva) no crea nada
+    sim.cambioAjeno(listaMando(sim).id, t1.id, { status: 'needsAction' });
+    sim.cambioAjeno(listaMando(sim).id, t1.id, { status: 'completed' });
+    await oficina.sincronizar();
+    expect(tareasDe(sim)).toHaveLength(2);
+    // La 2 se palomea en el teléfono y las dos oficinas leen a la vez: la limpieza deja una sola vuelta 3
+    const v2 = tareasDe(sim).find((t) => marcaDe(t.notes)?.n === 2)!;
+    reloj += 60_000;
+    sim.cambioAjeno(listaMando(sim).id, v2.id, { status: 'completed' });
+    await Promise.all([oficina.sincronizar(), app.sincronizar()]);
+    await oficina.sincronizar();
+    expect(tareasDe(sim).filter((t) => marcaDe(t.notes)?.n === 3)).toHaveLength(1);
+  });
+
   it('limpieza: dos tareas con la misma marca, se borra la de taskId mayor', async () => {
     const { sim, lista } = montar();
     await lista.sincronizar();

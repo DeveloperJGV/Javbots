@@ -2,7 +2,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import type { TareaGoogle } from '../core/tareas.js';
-import type { CambiosTarea, MandoTasksClient, NuevaTarea } from './tasksCliente.js';
+import type {
+  CambiosTarea,
+  MandoLecturaCliente,
+  MandoTasksClient,
+  NuevaTarea,
+} from './tasksCliente.js';
 
 export interface ListaSimulada {
   id: string;
@@ -10,16 +15,26 @@ export interface ListaSimulada {
   tareas: TareaGoogle[];
 }
 
+/** A simulated calendar: its events in Google's shape (start/end, summary, extendedProperties…). */
+export interface CalendarioSimulado {
+  id: string;
+  summary: string;
+  eventos: Record<string, unknown>[];
+}
+
 /** The simulated account: its lists and the counter of the ids it hands out. */
 export interface CuentaSimulada {
   listas: ListaSimulada[];
+  /** Calendars, read only ("what's coming"). */
+  calendarios?: CalendarioSimulado[];
   siguiente: number;
   /** Last `updated` handed out (each write gets a later one, even within the same millisecond). */
   ultimo?: string;
 }
 
 /** The calls of the simulated client, so a test can step in before one (e.g. the app writing at that moment). */
-export type OperacionSimulada = 'listas' | 'listar' | 'leer' | 'crear' | 'actualizar' | 'borrar';
+export type OperacionSimulada =
+  'listas' | 'listar' | 'leer' | 'crear' | 'actualizar' | 'borrar' | 'calendarios' | 'eventos';
 
 export interface SimuladoOptions {
   /** A JSON file that holds the account (read before each call, written after each change); none = memory. */
@@ -145,8 +160,51 @@ export function createMandoTasksSimulado(opts: SimuladoOptions = {}) {
     },
   };
 
+  /** When an event starts and ends, as milliseconds (whole days from local midnight). */
+  const rango = (e: Record<string, unknown>): [number, number] => {
+    const t = (v: unknown): number => {
+      const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+      if (typeof o.dateTime === 'string') return Date.parse(o.dateTime);
+      if (typeof o.date === 'string') {
+        const [y, m, d] = o.date.split('-').map(Number);
+        return new Date(y, m - 1, d).getTime();
+      }
+      return NaN;
+    };
+    const a = t(e.start);
+    const b = t(e.end);
+    return [a, Number.isNaN(b) ? a : b];
+  };
+
+  const lectura: MandoLecturaCliente = {
+    async calendarios() {
+      await paso('calendarios');
+      return (cuenta.calendarios ?? []).map((c) => ({ id: c.id, nombre: c.summary }));
+    },
+    async eventos(calendarId, desde, hasta) {
+      await paso('eventos');
+      const c = (cuenta.calendarios ?? []).find((x) => x.id === calendarId);
+      if (!c) throw Object.assign(new Error('calendario no encontrado'), { status: 404 });
+      return copia(
+        c.eventos.filter((e) => {
+          const [a, b] = rango(e);
+          return a < hasta.getTime() && Math.max(a, b) >= desde.getTime();
+        }),
+      );
+    },
+    async listas() {
+      await paso('listas');
+      return cuenta.listas.map((l) => ({ id: l.id, nombre: l.title }));
+    },
+    async pendientes(listId) {
+      await paso('listar');
+      return copia(lista(listId).tareas.filter((t) => t.status !== 'completed'));
+    },
+  };
+
   return {
     ...cliente,
+    lectura,
     /** A copy of the whole account. */
     cuenta: (): CuentaSimulada => {
       cargar();

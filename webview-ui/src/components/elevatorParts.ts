@@ -31,9 +31,15 @@ export function displayArrow(level: number): DisplayArrow {
   return null;
 }
 
-/** "1 · Personal": the button and the floor's name, as the plate and the tooltips say it. */
+/**
+ * "1 · Personal": the button and the floor's name, as the plate and the tooltips say it. A floor whose button already
+ * is its name ("HQ") says it once.
+ */
 export function floorCaption(floor: { level: number; button?: string; label: string }): string {
-  return `${floorButton(floor)} · ${floor.label}`;
+  const button = floorButton(floor);
+  return button.toLowerCase() === floor.label.trim().toLowerCase()
+    ? floor.label
+    : `${button} · ${floor.label}`;
 }
 
 /**
@@ -77,6 +83,9 @@ const LED_GLYPHS: Record<string, readonly string[]> = {
   S: ['.###.', '#...#', '#....', '.###.', '....#', '#...#', '.###.'],
   // The roof's button ("R", core/src/offices.ts ROOF_BUTTON)
   R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  // Feature floors that name their own button ("HQ", features/mando)
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
 };
 export const LED_GLYPH_W = 5;
 export const LED_GLYPH_H = 7;

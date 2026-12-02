@@ -5,6 +5,13 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **El elevador dice «HQ».** El botón del piso HQ ya no dice «2»: dice «HQ», igual que el letrero de arriba y la
+  ayuda («Ir a HQ»). Un piso puede declarar el texto de su botón.
+- **Tareas repetidas palomeadas en el teléfono.** Si una tarea de la Lista que se repite se palomea desde la app de
+  Google Tasks, la oficina crea su siguiente vuelta al leer la lista, sin duplicados.
+- **«Qué viene» en el HQ.** La pestaña junta, solo para leer, lo de los próximos días: calendarios y listas que se
+  nombran en los ajustes, las tareas con fecha de la Lista y los avisos del Frasco (estos solo como «Hay algo»). El
+  tablero de la pared muestra hoy y los cuatro días siguientes con una pastilla de color por cosa.
 - **El quiosco de Ofertas se mudó al Directorio.** Ahora está en la pared de atrás, junto al mostrador del buscador; se
   abre igual, con un clic.
 - **Piso HQ.** Un piso nuevo arriba del Personal, con un guía holográfico en un tubo de energía al centro. Alrededor,

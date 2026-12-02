@@ -33,12 +33,35 @@ export interface MandoTasksClient {
   borrar(listId: string, taskId: string): Promise<void>;
 }
 
+/** A calendar or a Tasks list by its name. */
+export interface Nombrado {
+  id: string;
+  nombre: string;
+}
+
+/**
+ * What "what's coming" reads (FORMATO-MANDO §6), never writes: other Tasks lists and calendars. The real one is on
+ * the office's Google session (lecturaGoogle.ts); the simulated one reads the simulated account.
+ */
+export interface MandoLecturaCliente {
+  /** Every calendar the account sees. */
+  calendarios(): Promise<Nombrado[]>;
+  /** The events of a calendar that touch [desde, hasta), in Google's shape (core/queViene.ts reads them). */
+  eventos(calendarId: string, desde: Date, hasta: Date): Promise<unknown[]>;
+  /** Every Tasks list. */
+  listas(): Promise<Nombrado[]>;
+  /** The pending tasks of a list. */
+  pendientes(listId: string): Promise<TareaGoogle[]>;
+}
+
 /** The list (or the session) can't be reached; `estado` tells the panel what to say. */
 export type EstadoFuente = 'ok' | 'sinLlaves' | 'sinSesion' | 'sinPermiso';
 
 /** Where the list comes from: the client, and whether it can be used now. */
 export interface MandoFuente {
   readonly cliente: MandoTasksClient;
+  /** Other lists and calendars, for "what's coming"; none = it shows only the HQ list and the date jar. */
+  readonly lectura?: MandoLecturaCliente;
   /** Simulated (never touches a Google account). */
   readonly simulado: boolean;
   estado(): EstadoFuente;

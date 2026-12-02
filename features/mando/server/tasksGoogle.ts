@@ -4,6 +4,7 @@ import { GoogleApiError } from '../../google/server/googleAccount.js';
 import type { GoogleSession } from '../../google/server/googleFeature.js';
 import type { TareaGoogle } from '../core/tareas.js';
 import { MANDO_MAX_PAGES, TASKS_API } from './constants.js';
+import { createMandoLecturaGoogle } from './lecturaGoogle.js';
 import type { CambiosTarea, MandoFuente, MandoTasksClient } from './tasksCliente.js';
 
 type Raw = Record<string, unknown>;
@@ -137,6 +138,7 @@ export function createMandoTasksGoogle(api: GoogleApi): MandoTasksClient {
 export function fuenteGoogle(google: GoogleSession): MandoFuente {
   return {
     cliente: createMandoTasksGoogle((url, init) => google.api(url, init)),
+    lectura: createMandoLecturaGoogle((url, init) => google.api(url, init)),
     simulado: false,
     estado() {
       if (!google.configured) return 'sinLlaves';

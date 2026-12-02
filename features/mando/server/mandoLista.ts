@@ -32,6 +32,7 @@ import {
   MANDO_DONE_DAYS,
   MANDO_DONE_MAX,
   MANDO_LIST_NAME,
+  MANDO_NEXT_ROUND_DAYS,
   MANDO_NOTES_MAX,
   MANDO_TITLE_MAX,
 } from './constants.js';
@@ -124,6 +125,12 @@ export function createMandoLista(opts: MandoListaOptions) {
   let aviso: string | undefined;
   let sincronizada: string | undefined;
   let queue: Promise<unknown> = Promise.resolve();
+  /** `id#n` → the `updated` this office last saw (from the cache, kept in memory too when it can't be written). */
+  const vistas = new Map<string, string>(
+    Object.entries(archivo.tareas ?? {}).flatMap(([k, v]) =>
+      typeof v?.updated === 'string' ? [[k, v.updated] as [string, string]] : [],
+    ),
+  );
 
   const iso = () => new Date(now()).toISOString();
   const hoy = () => hoyDe(now());
@@ -228,6 +235,8 @@ export function createMandoLista(opts: MandoListaOptions) {
       const sobran = new Set(duplicadosABorrar(leidas));
       for (const taskId of sobran) await cliente().borrar(listId as string, taskId);
       tareas = leidas.filter((t) => !sobran.has(t.taskId));
+      tareas = [...tareas, ...(await vueltasFaltantes(tareas))];
+      for (const t of tareas) if (t.marca) vistas.set(claveDe(t.marca), t.updated);
       estado = 'ok';
       detalle = undefined;
       sincronizada = iso();
@@ -311,6 +320,45 @@ export function createMandoLista(opts: MandoListaOptions) {
       notes: escribirNotas(t.texto, sig),
       due: siguienteDia(t.due, m.r, hoy()),
     });
+  }
+
+  /**
+   * Repeating tasks checked somewhere else (the Google Tasks app, a phone) whose next round nobody made: the office
+   * makes it when it reads the list. Only a check that is news here (this office hasn't seen that version of the
+   * task), of a recent one, on the highest round of its series, and only if the list still has no `id#(n+1)` when
+   * read again right before (FORMATO-MANDO §5). A next round deleted by hand is not made again: the office has
+   * already seen that check. Returns the tasks it made.
+   */
+  async function vueltasFaltantes(leidas: TareaMando[]): Promise<TareaMando[]> {
+    const limite = now() - MANDO_NEXT_ROUND_DAYS * DAY_MS;
+    const mayor = new Map<string, number>();
+    for (const t of leidas)
+      if (t.marca) mayor.set(t.marca.id, Math.max(mayor.get(t.marca.id) ?? 0, t.marca.n));
+    const candidatas = leidas.filter(
+      (t) =>
+        t.hecha &&
+        t.marca?.r &&
+        !t.ajena &&
+        mayor.get(t.marca.id) === t.marca.n &&
+        vistas.get(claveDe(t.marca)) !== t.updated &&
+        Date.parse(t.completada ?? t.updated) >= limite,
+    );
+    if (candidatas.length === 0) return [];
+    const ahora = await leerLista();
+    const hechas: TareaMando[] = [];
+    for (const t of candidatas) {
+      const m = t.marca as MandoMarca;
+      const sig: MandoMarca = { ...m, n: m.n + 1 };
+      if (ahora.some((x) => x.marca?.id === sig.id && x.marca.n === sig.n)) continue;
+      const nueva = await cliente().crear(listId as string, {
+        title: t.titulo,
+        notes: escribirNotas(t.texto, sig),
+        due: siguienteDia(t.due, m.r as string, hoy()),
+      });
+      hechas.push(leerTarea(nueva));
+      console.log(`${LOG_PREFIX} Hice la vuelta ${sig.n} de una tarea palomeada en otro lado.`);
+    }
+    return hechas;
   }
 
   /** Runs a change of the owner's, then reads the list again. Not reachable: nothing happens. */

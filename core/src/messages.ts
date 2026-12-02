@@ -133,6 +133,7 @@ export type ClientMessage =
   | ResumePomodoro
   | StopPomodoro
   | RefreshMando
+  | RefreshMandoQueViene
   | CrearMandoTarea
   | EditarMandoTarea
   | PalomearMandoTarea
@@ -1260,6 +1261,7 @@ export interface MandoStatus {
   type: 'mandoStatus';
   guia: string;
   lista?: MandoLista;
+  queViene?: MandoQueViene;
 }
 
 export interface MandoLista {
@@ -1289,6 +1291,36 @@ export interface MandoTarea {
   completada?: string;
   updated: string;
   ajena?: boolean;
+}
+
+export interface MandoQueViene {
+  estado: MandoListaEstado;
+  simulado: boolean;
+  hoy: string;
+  dias: number;
+  origenes: MandoOrigen[];
+  renglones: MandoRenglon[];
+  sinAjustes?: boolean;
+  leida?: string;
+  detalle?: string;
+}
+
+export interface MandoOrigen {
+  tipo: MandoOrigenTipo;
+  nombre: string;
+  falta?: boolean;
+}
+
+export type MandoOrigenTipo = 'calendario' | 'lista' | 'mando' | 'frasco';
+
+export interface MandoRenglon {
+  clave: string;
+  dia: string;
+  hora?: string;
+  horaFin?: string;
+  titulo: string;
+  origen: number;
+  discreto?: boolean;
 }
 
 export interface SearchRoomStatus {
@@ -2188,10 +2220,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1204;
+  action: AnonymousSchema_1221;
 }
 
-export type AnonymousSchema_1204 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1221 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2392,6 +2424,10 @@ export interface StopPomodoro {
 
 export interface RefreshMando {
   type: 'refreshMando';
+}
+
+export interface RefreshMandoQueViene {
+  type: 'refreshMandoQueViene';
 }
 
 export interface CrearMandoTarea {
