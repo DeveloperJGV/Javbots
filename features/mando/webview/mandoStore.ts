@@ -1,4 +1,9 @@
-import type { MandoLista, MandoQueViene, MandoStatus } from '../../../core/src/messages.js';
+import type {
+  MandoLista,
+  MandoProyectos,
+  MandoQueViene,
+  MandoStatus,
+} from '../../../core/src/messages.js';
 import {
   MANDO_DEFAULT_GUIDE_NAME,
   MANDO_GUIDE,
@@ -18,6 +23,8 @@ export interface MandoState {
   lista?: MandoLista;
   /** What's coming in the next days, once the server has said. */
   queViene?: MandoQueViene;
+  /** Projects' pending items and pending notes, once the server has read them. */
+  proyectos?: MandoProyectos;
   /** A change was sent and its answer hasn't come yet. */
   enviando: boolean;
 }
@@ -49,6 +56,7 @@ class MandoStore {
       guia: status.guia || MANDO_DEFAULT_GUIDE_NAME,
       ...(status.lista ? { lista: status.lista } : {}),
       ...(status.queViene ? { queViene: status.queViene } : {}),
+      ...(status.proyectos ? { proyectos: status.proyectos } : {}),
       enviando: false,
     });
   }

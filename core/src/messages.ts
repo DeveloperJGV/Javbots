@@ -138,6 +138,8 @@ export type ClientMessage =
   | EditarMandoTarea
   | PalomearMandoTarea
   | BorrarMandoTarea
+  | RefreshMandoProyectos
+  | SubirMandoPendiente
   | RefreshFrasco
   | SaveFrascoIdea
   | DrawFrascoPapelito
@@ -1262,6 +1264,7 @@ export interface MandoStatus {
   guia: string;
   lista?: MandoLista;
   queViene?: MandoQueViene;
+  proyectos?: MandoProyectos;
 }
 
 export interface MandoLista {
@@ -1321,6 +1324,51 @@ export interface MandoRenglon {
   titulo: string;
   origen: number;
   discreto?: boolean;
+}
+
+export interface MandoProyectos {
+  estado: MandoProyectosEstado;
+  sinAjustes: boolean;
+  raices: MandoRaiz[];
+  proyectos: MandoProyecto[];
+  notas: MandoNota[];
+  notasRuta?: string;
+  notasFalta?: boolean;
+  notasRecortadas?: boolean;
+  leida?: string;
+  aviso?: string;
+}
+
+export type MandoProyectosEstado = 'cargando' | 'ok';
+
+export interface MandoRaiz {
+  ruta: string;
+  falta?: boolean;
+  recortada?: boolean;
+}
+
+export interface MandoProyecto {
+  clave: string;
+  carpeta: string;
+  plan: string;
+  modificado: string;
+  total: number;
+  pendientes: MandoPendiente[];
+  recortado?: boolean;
+}
+
+export interface MandoPendiente {
+  clave: string;
+  texto: string;
+  subido?: boolean;
+}
+
+export interface MandoNota {
+  clave: string;
+  nombre: string;
+  descripcion?: string;
+  modificado: string;
+  subido?: boolean;
 }
 
 export interface SearchRoomStatus {
@@ -2220,10 +2268,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1221;
+  action: AnonymousSchema_1248;
 }
 
-export type AnonymousSchema_1221 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1248 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2461,6 +2509,15 @@ export interface BorrarMandoTarea {
   type: 'borrarMandoTarea';
   taskId: string;
   updated: string;
+}
+
+export interface RefreshMandoProyectos {
+  type: 'refreshMandoProyectos';
+}
+
+export interface SubirMandoPendiente {
+  type: 'subirMandoPendiente';
+  clave: string;
 }
 
 export interface RefreshFrasco {

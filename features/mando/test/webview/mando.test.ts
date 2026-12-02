@@ -88,10 +88,10 @@ describe('mando (page)', () => {
   });
 
   it('the panel shows the four tabs and the open one says what it will hold', () => {
-    mandoStore.open('proyectos');
+    mandoStore.open('taller');
     const html = renderToStaticMarkup(createElement(MandoPanel));
     for (const t of MANDO_TABS) expect(html).toContain(`>${t.label}<`);
-    expect(html).toContain(MANDO_TABS.find((t) => t.id === 'proyectos')!.soon);
+    expect(html).toContain(MANDO_TABS.find((t) => t.id === 'taller')!.soon);
     expect(html).toContain(MANDO_DEFAULT_GUIDE_NAME);
   });
 

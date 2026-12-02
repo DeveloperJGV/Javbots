@@ -115,7 +115,15 @@ export function entradaDe(b: Borrador): { entrada?: MandoTareaEntrada; error?: s
 /** The origin of a task that didn't start on the list (a project, the workshop, a note), as a short tag. */
 export function etiquetaOrigen(origen: string | undefined): string | undefined {
   if (!origen || origen === 'suelta') return undefined;
-  const [tipo, cual] = origen.split(':');
+  const [tipo] = origen.split(':');
   const nombre = { taller: 'Taller', proyecto: 'Proyecto', cerebro: 'Nota' }[tipo];
-  return nombre ? `${nombre}: ${cual ?? ''}` : undefined;
+  if (!nombre) return undefined;
+  // Names with spaces travel as %XX in the mark (features/mando/core/proyectos.ts codificarNombre)
+  let legible = origen.slice(tipo.length + 1);
+  try {
+    legible = decodeURIComponent(legible);
+  } catch {
+    // Not encoded: as it is
+  }
+  return `${nombre}: ${legible}`;
 }

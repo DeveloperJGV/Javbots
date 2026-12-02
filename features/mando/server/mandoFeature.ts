@@ -5,6 +5,7 @@ import * as path from 'path';
 import type { MandoStatus } from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { GoogleSession } from '../../google/server/googleFeature.js';
+import { mismoTitulo } from '../core/proyectos.js';
 import {
   FRASCO_FILE,
   LOG_PREFIX,
@@ -21,6 +22,7 @@ import {
   MANDO_UPCOMING_MS,
 } from './constants.js';
 import { createMandoLista } from './mandoLista.js';
+import { createMandoProyectos } from './proyectos.js';
 import { createMandoQueViene } from './queViene.js';
 import type { MandoFuente } from './tasksCliente.js';
 import { fuenteGoogle } from './tasksGoogle.js';
@@ -34,6 +36,8 @@ const MESSAGES = [
   'editarMandoTarea',
   'palomearMandoTarea',
   'borrarMandoTarea',
+  'refreshMandoProyectos',
+  'subirMandoPendiente',
 ] as const;
 
 export interface MandoFeatureOptions {
@@ -90,6 +94,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeature & {
   lista: ReturnType<typeof createMandoLista>;
   queViene: ReturnType<typeof createMandoQueViene>;
+  proyectos: ReturnType<typeof createMandoProyectos>;
 } {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
   const fuente = elegirFuente(opts);
@@ -100,6 +105,9 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     guia: readGuideName(dataFile),
     lista: lista.estado(),
     queViene: queViene.estado(),
+    proyectos: proyectos.estado((origen, titulo) =>
+      lista.tareas().some((t) => t.marca?.o === origen && mismoTitulo(t.titulo, titulo)),
+    ),
   });
   const send = (c: FeatureClient) => c.send(status() as unknown as Record<string, unknown>);
   const broadcast = () => {
@@ -121,6 +129,29 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     now: opts.now,
     onCambio: broadcast,
   });
+  // Read from disk only when asked (its tab opens, or "Actualizar"): nothing watches the disk
+  const proyectos = createMandoProyectos({ archivo: dataFile, now: opts.now, onCambio: broadcast });
+
+  /** Uploads a project's item or a pending note to the list, and says what happened on the projects tab. */
+  async function subir(clave: string): Promise<void> {
+    const s = proyectos.subida(clave);
+    if (!s) {
+      proyectos.avisar(
+        'Ese pendiente cambió desde la última lectura: actualiza y vuelve a intentarlo.',
+      );
+      return;
+    }
+    const r = await lista.subir(s);
+    proyectos.avisar(
+      r === 'creada'
+        ? `Subí «${s.titulo}» a la Lista.`
+        : r === 'yaEstaba'
+          ? `«${s.titulo}» ya estaba en la Lista.`
+          : r === 'sinLista'
+            ? 'La Lista no está disponible ahora: revisa la conexión con Google en la pestaña Lista.'
+            : (lista.estado().aviso ?? 'No pude subirlo a la Lista.'),
+    );
+  }
 
   let timer: ReturnType<typeof setInterval> | undefined;
   let timerQueViene: ReturnType<typeof setInterval> | undefined;
@@ -133,6 +164,8 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     first = setTimeout(() => {
       void lista.sincronizar();
       void queViene.leer();
+      // Once at start, so the plan table shows something; then only when asked
+      void proyectos.leer();
     }, MANDO_FIRST_SYNC_MS);
     first.unref?.();
     timer = setInterval(() => void lista.sincronizar(), MANDO_SYNC_MS);
@@ -145,6 +178,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     name: 'mando',
     lista,
     queViene,
+    proyectos,
 
     floors() {
       return [
@@ -193,6 +227,15 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
         case 'palomearMandoTarea':
           if (str(msg.taskId))
             void lista.palomear(str(msg.taskId), str(msg.updated), msg.hecha === true);
+          break;
+        case 'refreshMandoProyectos':
+          proyectos.avisar(undefined);
+          void proyectos.leer();
+          // Whether an item is already in the list depends on the list too
+          void lista.sincronizar();
+          break;
+        case 'subirMandoPendiente':
+          if (str(msg.clave)) void subir(str(msg.clave));
           break;
         case 'borrarMandoTarea':
           if (str(msg.taskId)) void lista.borrar(str(msg.taskId), str(msg.updated));

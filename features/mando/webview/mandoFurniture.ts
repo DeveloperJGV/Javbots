@@ -1,4 +1,4 @@
-import type { MandoQueViene } from '../../../core/src/messages.js';
+import type { MandoProyectos, MandoQueViene } from '../../../core/src/messages.js';
 import type { FurnitureInstance, SpriteData } from '../../../webview-ui/src/office/types.js';
 import {
   BOARD_AREA_H,
@@ -13,7 +13,13 @@ import {
   BOARD_PILLS,
   BOARD_SCREEN,
   BOARD_TODAY_LINE,
+  MANDO_PLAN_TABLE,
   MANDO_UPCOMING_BOARD,
+  PLAN_GRID,
+  PLAN_PIN,
+  PLAN_PIN_HEAD,
+  PLAN_PIN_SPOTS,
+  PLAN_SAMPLE_PIN,
 } from './constants.js';
 import { columnasTablero } from './queVieneTexto.js';
 
@@ -52,15 +58,46 @@ export function tableroSprite(sprite: SpriteData, qv: MandoQueViene): SpriteData
   return out;
 }
 
-/** The HQ floor follows "what's coming": its wall board shows the next days. Without it, as drawn. */
+const tableCache = new WeakMap<SpriteData, { pins: number; sprite: SpriteData }>();
+
+/** How many projects have pending items (each one is a pin on the plan table). */
+export const proyectosConPendientes = (p: MandoProyectos | undefined): number =>
+  p?.proyectos.filter((x) => x.total > 0).length ?? 0;
+
+/** The plan table: a pin on its blueprint per project with pending items (as many as fit); none, a bare one. */
+export function mesaSprite(sprite: SpriteData, pins: number): SpriteData {
+  const n = Math.max(0, Math.min(pins, PLAN_PIN_SPOTS.length));
+  const hit = tableCache.get(sprite);
+  if (hit?.pins === n) return hit.sprite;
+  const out = sprite.map((row) => row.slice());
+  const set = (x: number, y: number, color: string) => {
+    if (out[y]?.[x] !== undefined) out[y][x] = color;
+  };
+  set(PLAN_SAMPLE_PIN[0], PLAN_SAMPLE_PIN[1], PLAN_GRID);
+  for (const [x, y] of PLAN_PIN_SPOTS.slice(0, n)) {
+    set(x, y, PLAN_PIN);
+    set(x, y - 1, PLAN_PIN_HEAD);
+  }
+  tableCache.set(sprite, { pins: n, sprite: out });
+  return out;
+}
+
+/**
+ * The HQ floor follows its parts: the wall board shows the next days, the plan table a pin per project with pending
+ * items. A part that hasn't been read yet stays as drawn.
+ */
 export function applyMandoFurniture(
   instances: FurnitureInstance[],
   qv: MandoQueViene | undefined,
+  proyectos?: MandoProyectos,
 ): FurnitureInstance[] {
-  if (!qv) return instances;
+  if (!qv && !proyectos) return instances;
   return instances.map((f) => {
-    if (baseType(f.type) !== MANDO_UPCOMING_BOARD) return f;
-    const sprite = tableroSprite(f.sprite, qv);
+    const base = baseType(f.type);
+    let sprite = f.sprite;
+    if (qv && base === MANDO_UPCOMING_BOARD) sprite = tableroSprite(f.sprite, qv);
+    else if (proyectos?.estado === 'ok' && base === MANDO_PLAN_TABLE)
+      sprite = mesaSprite(f.sprite, proyectosConPendientes(proyectos));
     return sprite === f.sprite ? f : { ...f, sprite };
   });
 }
