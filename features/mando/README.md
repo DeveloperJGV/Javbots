@@ -12,7 +12,7 @@ el panel va a llenar por partes:
 | Taller    | cuarto de la derecha             | `MANDO_WORKBENCH` (banco de trabajo)                    |
 | Agenda    | cuarto de abajo, vacío por ahora | mide lo mismo que el cuarto de agenda del piso Personal |
 
-La pestaña **Lista** ya funciona (ver abajo); las demás solo dicen qué van a tener.
+Las pestañas **Lista** y **Qué viene** ya funcionan (ver abajo); las demás solo dicen qué van a tener.
 
 ## La Lista
 
@@ -36,6 +36,26 @@ un enlace para conectar. Para probar sin cuenta hay un **Google simulado**: arra
 `PIXEL_AGENTS_MANDO_SIMULADO=1` (en memoria) o `PIXEL_AGENTS_MANDO_SIMULADO=/ruta/cuenta.json` (en un archivo, que
 se puede editar para fingir cambios de afuera). Sin esa variable se usa siempre el Google real.
 
+## Qué viene
+
+Una sola línea de tiempo, **solo de lectura**, de los próximos días (hoy, mañana, esta semana, después). Junta:
+
+- los eventos de los calendarios y las tareas pendientes de las listas de Google que se nombran en
+  `ajustes.calendarios` y `ajustes.listas` (por nombre, sin distinguir mayúsculas);
+- las tareas con fecha de la Lista del HQ;
+- los avisos del Frasco que no se han visto.
+
+Cada renglón lleva su hora digital, de dónde viene (con su color, el mismo que en el tablero) y el título. El
+tablero de la pared muestra hoy y los cuatro días siguientes: una pastilla por cosa, del color de su origen.
+
+**El Frasco es discreto.** Un evento con la propiedad privada `javbotsFrasco` y cualquier aviso del Frasco se ven
+solo como «Hay algo» y cuándo. El servidor corta el título, las notas y el lugar antes de mandar nada a la página.
+Un aviso del Frasco no tiene hora de evento: se muestra el día y la hora en que llegó, o hoy si llegó antes.
+
+El HQ no crea, cambia ni avisa nada de otros lugares: lee con la misma sesión de Google de la oficina (o la fuente
+simulada) cada 10 minutos, al abrir la pestaña o con «Actualizar». Un nombre que no existe en Google se marca en el
+panel y lo demás se sigue mostrando.
+
 ## Archivos
 
 - `arte/armar.py`: dibuja los muebles del piso (paleta arriba del archivo) en `assets/furniture/`.
@@ -43,8 +63,9 @@ se puede editar para fingir cambios de afuera). Sin esa variable se usa siempre 
 - `arte/plano.cjs`: arma el plano del piso en `planos/piso.json`. `node features/mando/arte/plano.cjs`.
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente
-  real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`).
-- `webview/`: el panel, su store y qué abre cada pieza.
+  real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
+  lee en `queViene.ts` (con `lecturaGoogle.ts`, solo GET) y lo arma en `core/queViene.ts`.
+- `webview/`: el panel, su store, qué abre cada pieza y el tablero vivo (`mandoFurniture.ts`).
 
 ## Ajustes (`~/.pixel-agents/mando.json`)
 
@@ -54,6 +75,9 @@ Nunca va al repo. Los `ajustes` solo se leen; la caché de la lista se escribe a
 { "version": 1, "ajustes": { "guia": "Mando" } }
 ```
 
-| Llave          | Qué es                                                                              | De fábrica |
-| -------------- | ----------------------------------------------------------------------------------- | ---------- |
-| `ajustes.guia` | Nombre del guía: título del panel y letrero al pasar el mouse (máx. 40 caracteres). | `Mando`    |
+| Llave                  | Qué es                                                                              | De fábrica |
+| ---------------------- | ----------------------------------------------------------------------------------- | ---------- |
+| `ajustes.guia`         | Nombre del guía: título del panel y letrero al pasar el mouse (máx. 40 caracteres). | `Mando`    |
+| `ajustes.calendarios`  | Calendarios de Google que lee «Qué viene», por nombre.                              | ninguno    |
+| `ajustes.listas`       | Listas de Google Tasks que lee «Qué viene», por nombre (además de la del HQ).       | ninguna    |
+| `ajustes.diasQueViene` | Días que muestra «Qué viene», hoy incluido (1 a 60).                                | `14`       |

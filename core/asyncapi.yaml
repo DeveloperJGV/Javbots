@@ -244,6 +244,7 @@ components:
         - $ref: '#/components/schemas/StopPomodoro'
         # HQ floor's list (feature: features/mando)
         - $ref: '#/components/schemas/RefreshMando'
+        - $ref: '#/components/schemas/RefreshMandoQueViene'
         - $ref: '#/components/schemas/CrearMandoTarea'
         - $ref: '#/components/schemas/EditarMandoTarea'
         - $ref: '#/components/schemas/PalomearMandoTarea'
@@ -2447,6 +2448,8 @@ components:
           description: The name shown on the guide's panel and hover sign.
         lista:
           $ref: '#/components/schemas/MandoLista'
+        queViene:
+          $ref: '#/components/schemas/MandoQueViene'
 
     MandoLista:
       description: >-
@@ -2480,6 +2483,90 @@ components:
         archivo:
           type: string
           description: A problem with mando.json (broken, or newer than this office), said once.
+
+    MandoQueViene:
+      description: >-
+        What's coming in the next days, read only: events of the calendars and tasks of the lists named in
+        mando.json (ajustes), the dated tasks of the HQ list and the date jar's notices. Anything of the date jar is
+        cut on the server to "something" and when: no title, notes or place ever reaches the page.
+      type: object
+      additionalProperties: false
+      required: [estado, simulado, hoy, dias, origenes, renglones]
+      properties:
+        estado:
+          $ref: '#/components/schemas/MandoListaEstado'
+        simulado:
+          type: boolean
+        hoy:
+          type: string
+          description: The server's local day (YYYY-MM-DD).
+        dias:
+          type: integer
+          description: How many days ahead it shows (today included).
+        origenes:
+          type: array
+          description: Where rows come from; a row points to one by its index.
+          items:
+            $ref: '#/components/schemas/MandoOrigen'
+        renglones:
+          type: array
+          description: Sorted by day and hour (whole-day rows first in their day).
+          items:
+            $ref: '#/components/schemas/MandoRenglon'
+        sinAjustes:
+          type: boolean
+          description: mando.json names no calendar and no list (the panel says how to add them).
+        leida:
+          type: string
+          description: ISO time of the last read of the calendars and lists.
+        detalle:
+          type: string
+          description: What went wrong, when estado is error.
+
+    MandoOrigen:
+      description: A source of the HQ's "what's coming".
+      type: object
+      additionalProperties: false
+      required: [tipo, nombre]
+      properties:
+        tipo:
+          $ref: '#/components/schemas/MandoOrigenTipo'
+        nombre:
+          type: string
+        falta:
+          type: boolean
+          description: Named in mando.json but not found in Google (or it couldn't be read).
+
+    MandoOrigenTipo:
+      description: A calendar, a Tasks list, the HQ list itself, or the date jar (shown discreetly).
+      type: string
+      enum: [calendario, lista, mando, frasco]
+
+    MandoRenglon:
+      description: One row of the HQ's "what's coming".
+      type: object
+      additionalProperties: false
+      required: [clave, dia, titulo, origen]
+      properties:
+        clave:
+          type: string
+        dia:
+          type: string
+          description: YYYY-MM-DD, local.
+        hora:
+          type: string
+          description: HH:MM (24 h); none for whole-day rows.
+        horaFin:
+          type: string
+        titulo:
+          type: string
+          description: The title; "Hay algo" for anything of the date jar.
+        origen:
+          type: integer
+          description: Index in origenes.
+        discreto:
+          type: boolean
+          description: Something of the date jar, cut to when it is.
 
     MandoListaEstado:
       description: >-
@@ -3015,6 +3102,17 @@ components:
       properties:
         type:
           const: refreshMando
+
+    RefreshMandoQueViene:
+      description: >-
+        Read the calendars and lists of the HQ's "what's coming" again now (its tab opened). Privileged connections
+        only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshMandoQueViene
 
     CrearMandoTarea:
       description: Add a task to the HQ list.

@@ -60,3 +60,31 @@ export const MANDO_TAB_OF: Record<string, MandoTab> = {
 
 /** Text under the tabs while every part is still empty. */
 export const MANDO_SOON_TITLE = 'Próximamente';
+
+/** "What's coming": the color of each source (the HQ list, calendars and lists in turn, the date jar in grey). */
+export const ORIGEN_MANDO = '#3FD8F0';
+export const ORIGEN_FRASCO = '#8A96A8';
+export const ORIGEN_COLORES: readonly string[] = [
+  '#5CF2B0',
+  '#FF8A3D',
+  '#A98CFF',
+  '#F2D65C',
+  '#FF6FAE',
+  '#7FB2FF',
+];
+
+/** The wall board of "what's coming" (arte/armar.py tablero()): five day columns with a pill per thing. */
+export const BOARD_SCREEN = '#081822';
+export const BOARD_TODAY_LINE = '#2AA877';
+export const BOARD_DAYS = 5;
+export const BOARD_COL_X = 4;
+export const BOARD_COL_STEP = 8;
+export const BOARD_COL_W = 7;
+/** The rows of pills: top of the first, the step between them, how many fit, and their height. */
+export const BOARD_PILL_Y = 10;
+export const BOARD_PILL_STEP = 3;
+export const BOARD_PILLS = 5;
+export const BOARD_PILL_H = 2;
+/** The area wiped before drawing (under the day headers, above the board's foot). */
+export const BOARD_AREA_Y = 9;
+export const BOARD_AREA_H = 16;

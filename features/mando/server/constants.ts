@@ -23,6 +23,20 @@ export const LOG_PREFIX = '[Mando]';
 /** The Google Tasks list of the HQ (FORMATO-MANDO v1 §1): exactly this name. */
 export const MANDO_LIST_NAME = 'Mando';
 export const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
+export const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
+/** Pages of 250 events read at most from one calendar. */
+export const MANDO_MAX_EVENT_PAGES = 5;
+
+/** "What's coming": days shown (today included) when mando.json doesn't say (ajustes.diasQueViene), and the range. */
+export const MANDO_UPCOMING_DAYS = 14;
+export const MANDO_UPCOMING_DAYS_MIN = 1;
+export const MANDO_UPCOMING_DAYS_MAX = 60;
+/** Calendars and lists are read again this often (and when its tab opens). */
+export const MANDO_UPCOMING_MS = 10 * 60_000;
+/** Most rows sent to the page. */
+export const MANDO_UPCOMING_MAX = 200;
+/** The date jar's file, next to mando.json (features/frasco); only its notices' times are read. */
+export const FRASCO_FILE = 'frasco.json';
 /** Pages of 100 read at most from one listing. */
 export const MANDO_MAX_PAGES = 20;
 

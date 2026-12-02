@@ -38,7 +38,8 @@ import { githubStore } from '../../../../features/github/webview/githubStore.js'
 import { applyJardinFurniture } from '../../../../features/jardin/webview/jardinFurniture.js';
 import { isJardinFurniture, jardinStore } from '../../../../features/jardin/webview/jardinStore.js';
 import { isLibrosFurniture } from '../../../../features/libros/webview/librosStore.js';
-import { isMandoFurniture } from '../../../../features/mando/webview/mandoStore.js';
+import { applyMandoFurniture } from '../../../../features/mando/webview/mandoFurniture.js';
+import { isMandoFurniture, mandoStore } from '../../../../features/mando/webview/mandoStore.js';
 import {
   applyMusicFurniture,
   isMusicPlayer,
@@ -1354,8 +1355,10 @@ export class OfficeState {
       accesosStore.get().status,
       this.furnitureAnimTimer,
     );
+    // Optional feature: the HQ's wall board shows what's coming in the next days (features/mando)
+    const withMando = applyMandoFurniture(withAccesos, mandoStore.get().queViene);
     // Private packs (webview-ui/src/packs/registry.ts)
-    const withPacks = applyPackFurniture(withAccesos, {
+    const withPacks = applyPackFurniture(withMando, {
       timeSec: this.furnitureAnimTimer,
       officeState: this,
     });
