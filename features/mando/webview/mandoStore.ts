@@ -1,4 +1,4 @@
-import type { MandoStatus } from '../../../core/src/messages.js';
+import type { MandoLista, MandoStatus } from '../../../core/src/messages.js';
 import {
   MANDO_DEFAULT_GUIDE_NAME,
   MANDO_GUIDE,
@@ -14,11 +14,20 @@ export interface MandoState {
   guia: string;
   open: boolean;
   tab: MandoTab;
+  /** The list part, once the server has said how it is. */
+  lista?: MandoLista;
+  /** A change was sent and its answer hasn't come yet. */
+  enviando: boolean;
 }
 
 /** The HQ floor (features/mando), outside React: the panel reads it, the office asks it what a click opens. */
 class MandoStore {
-  private state: MandoState = { guia: MANDO_DEFAULT_GUIDE_NAME, open: false, tab: 'lista' };
+  private state: MandoState = {
+    guia: MANDO_DEFAULT_GUIDE_NAME,
+    open: false,
+    tab: 'lista',
+    enviando: false,
+  };
   private listeners = new Set<() => void>();
 
   get = (): MandoState => this.state;
@@ -34,7 +43,16 @@ class MandoStore {
   }
 
   setStatus(status: MandoStatus): void {
-    this.set({ guia: status.guia || MANDO_DEFAULT_GUIDE_NAME });
+    this.set({
+      guia: status.guia || MANDO_DEFAULT_GUIDE_NAME,
+      ...(status.lista ? { lista: status.lista } : {}),
+      enviando: false,
+    });
+  }
+
+  /** A change went to the server: the panel waits for the list again. */
+  sent(): void {
+    this.set({ enviando: true });
   }
 
   open(tab?: MandoTab): void {

@@ -3,21 +3,49 @@ import * as os from 'os';
 import * as path from 'path';
 
 import type { MandoStatus } from '../../../core/src/messages.js';
-import type { ServerFeature } from '../../../server/src/serverFeature.js';
+import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
+import type { GoogleSession } from '../../google/server/googleFeature.js';
 import {
+  LOG_PREFIX,
   MANDO_DATA_FILE,
   MANDO_DEFAULT_GUIDE_NAME,
+  MANDO_FIRST_SYNC_MS,
   MANDO_FLOOR_ID,
   MANDO_FLOOR_LABEL,
   MANDO_FLOOR_LEVEL,
   MANDO_GUIDE_NAME_MAX,
+  MANDO_SIMULATED_ENV,
+  MANDO_SYNC_MS,
 } from './constants.js';
+import { createMandoLista } from './mandoLista.js';
+import type { MandoFuente } from './tasksCliente.js';
+import { fuenteGoogle } from './tasksGoogle.js';
+import { createMandoTasksSimulado } from './tasksSimulado.js';
+
+/** The messages of the HQ list (core/asyncapi.yaml). */
+const MESSAGES = [
+  'refreshMando',
+  'crearMandoTarea',
+  'editarMandoTarea',
+  'palomearMandoTarea',
+  'borrarMandoTarea',
+] as const;
 
 export interface MandoFeatureOptions {
   /** The floor's starting layout (features/mando/planos/piso.json); none = an empty room. */
   floorLayout?: () => Record<string, unknown> | null;
   /** ~/.pixel-agents/mando.json (tests point it at a temp folder). */
   dataFile?: string;
+  /** The office's Google session (features/google): the real list. */
+  google?: GoogleSession;
+  /** Where the list comes from, over `google` and `simulado` (tests). */
+  fuente?: MandoFuente;
+  /** MANDO_SIMULATED_ENV's value: a file for a simulated Google Tasks, or "1" for one in memory. */
+  simulado?: string;
+  /** false: no reads on a timer (tests). */
+  timers?: boolean;
+  now?: () => number;
+  random?: () => number;
 }
 
 /** The guide's name from mando.json (ajustes.guia), or the default. Only reads: a missing or broken file is no error. */
@@ -33,16 +61,63 @@ export function readGuideName(dataFile: string): string {
   return MANDO_DEFAULT_GUIDE_NAME;
 }
 
+/** The list's source: the given one, a simulated Google Tasks when asked for, or the office's Google session. */
+export function elegirFuente(opts: MandoFeatureOptions): MandoFuente | null {
+  if (opts.fuente) return opts.fuente;
+  const sim = opts.simulado?.trim();
+  if (sim) {
+    const cliente = createMandoTasksSimulado(sim === '1' ? {} : { archivo: path.resolve(sim) });
+    console.log(`${LOG_PREFIX} Lista con Google Tasks simulado (${MANDO_SIMULATED_ENV}).`);
+    return { cliente, simulado: true, estado: () => 'ok' };
+  }
+  return opts.google ? fuenteGoogle(opts.google) : null;
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
 /**
- * The HQ floor (features/mando): a floor of its own with the guide in the middle and the rooms its parts will fill
- * (the list, what's coming, projects, the workshop and, later, the agenda). For now it declares the floor and tells
- * the page the guide's name, read again each time a page opens.
+ * The HQ floor (features/mando): a floor of its own with the guide in the middle and the rooms its parts fill. The
+ * list part keeps the Google Tasks list "Mando" (FORMATO-MANDO v1): read when the panel opens, after each change and
+ * every few minutes; the office never sends notices of its own.
  */
-export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeature {
+export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeature & {
+  lista: ReturnType<typeof createMandoLista>;
+} {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
+  const fuente = elegirFuente(opts);
+  const clients = new Set<FeatureClient>();
+
+  const status = (): MandoStatus => ({
+    type: 'mandoStatus',
+    guia: readGuideName(dataFile),
+    lista: lista.estado(),
+  });
+  const send = (c: FeatureClient) => c.send(status() as unknown as Record<string, unknown>);
+  const broadcast = () => {
+    for (const c of clients) send(c);
+  };
+
+  const lista = createMandoLista({
+    fuente,
+    archivo: dataFile,
+    now: opts.now,
+    random: opts.random,
+    onCambio: broadcast,
+  });
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let first: ReturnType<typeof setTimeout> | undefined;
+  const offFuente = fuente?.onChange?.(() => void lista.sincronizar());
+  if (opts.timers !== false) {
+    first = setTimeout(() => void lista.sincronizar(), MANDO_FIRST_SYNC_MS);
+    first.unref?.();
+    timer = setInterval(() => void lista.sincronizar(), MANDO_SYNC_MS);
+    timer.unref?.();
+  }
 
   return {
     name: 'mando',
+    lista,
 
     floors() {
       return [
@@ -55,12 +130,48 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
       ];
     },
 
+    connect(client) {
+      if (!client.privileged) return () => {};
+      clients.add(client);
+      return () => clients.delete(client);
+    },
+
     handleClientMessage(msg, client) {
-      if (msg.type === 'webviewReady' && client.privileged) {
-        const status: MandoStatus = { type: 'mandoStatus', guia: readGuideName(dataFile) };
-        client.send(status as unknown as Record<string, unknown>);
+      if (msg.type === 'webviewReady') {
+        if (client.privileged) send(client);
+        return false; // webviewReady is everyone's
       }
-      return false; // webviewReady is everyone's
+      if (!(MESSAGES as readonly string[]).includes(str(msg.type))) return false;
+      if (!client.privileged) {
+        console.warn(`${LOG_PREFIX} Ignorando ${str(msg.type)} de un cliente sin token.`);
+        return true;
+      }
+      const tarea = msg.tarea as Parameters<typeof lista.crear>[0];
+      switch (msg.type) {
+        case 'refreshMando':
+          void lista.sincronizar();
+          break;
+        case 'crearMandoTarea':
+          void lista.crear(tarea);
+          break;
+        case 'editarMandoTarea':
+          if (str(msg.taskId)) void lista.editar(str(msg.taskId), str(msg.updated), tarea);
+          break;
+        case 'palomearMandoTarea':
+          if (str(msg.taskId))
+            void lista.palomear(str(msg.taskId), str(msg.updated), msg.hecha === true);
+          break;
+        case 'borrarMandoTarea':
+          if (str(msg.taskId)) void lista.borrar(str(msg.taskId), str(msg.updated));
+          break;
+      }
+      return true;
+    },
+
+    dispose() {
+      if (timer) clearInterval(timer);
+      if (first) clearTimeout(first);
+      offFuente?.();
     },
   };
 }

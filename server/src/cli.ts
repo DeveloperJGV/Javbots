@@ -33,7 +33,10 @@ import { createHerdrFeature } from '../../features/herdr/server/herdrFeature.js'
 import { JARDIN_FLOOR_LAYOUT_FILE } from '../../features/jardin/server/constants.js';
 import { createJardinFeature } from '../../features/jardin/server/jardinFeature.js';
 import { createLibrosFeature } from '../../features/libros/server/librosFeature.js';
-import { MANDO_FLOOR_LAYOUT_FILE } from '../../features/mando/server/constants.js';
+import {
+  MANDO_FLOOR_LAYOUT_FILE,
+  MANDO_SIMULATED_ENV,
+} from '../../features/mando/server/constants.js';
 import { createMandoFeature } from '../../features/mando/server/mandoFeature.js';
 import { createMusicFeature } from '../../features/musica/server/musicFeature.js';
 import { createOfertasFeature } from '../../features/ofertas/server/ofertasFeature.js';
@@ -340,6 +343,9 @@ async function main(): Promise<void> {
       }),
       // Optional feature: the HQ floor, with the guide in the middle (features/mando).
       createMandoFeature({
+        google,
+        // Unset: the real Google session. A file path (or "1"): a simulated Google Tasks, never an account.
+        simulado: process.env[MANDO_SIMULATED_ENV],
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),
       }),

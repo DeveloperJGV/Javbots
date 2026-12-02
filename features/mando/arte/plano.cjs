@@ -30,9 +30,17 @@ const ROWS = 21;
 // la misma que usa el piso Personal: ahí no hay nada colgado en su pared)
 const SIDE_DOOR_ROWS = [6, 7];
 const DOWN_DOOR_COL = 19;
-const DOORMAT = { variant: 0, color: { h: 210, s: 20, b: -55, c: 0 }, accentColor: { h: 190, s: 70, b: 0, c: 0 } };
+const DOORMAT = {
+  variant: 0,
+  color: { h: 210, s: 20, b: -55, c: 0 },
+  accentColor: { h: 190, s: 70, b: 0, c: 0 },
+};
 // Tapete cian bajo el guía
-const RUG = { variant: 0, color: { h: 200, s: 55, b: -48, c: 0 }, accentColor: { h: 188, s: 85, b: 5, c: 0 } };
+const RUG = {
+  variant: 0,
+  color: { h: 200, s: 55, b: -48, c: 0 },
+  accentColor: { h: 188, s: 85, b: 5, c: 0 },
+};
 
 // Áreas (rótulos y colores): el texto que ve el usuario
 const AREAS = {
@@ -60,7 +68,14 @@ const set = (c0, c1, r0, r1, type, color, area = null) => {
 
 // Cada cuarto: piso y sus tres paredes (arriba, izquierda, derecha); las de lado se comparten
 for (const room of Object.values(ROOMS)) {
-  set(room.c0 + 1, room.c1 - 1, room.r0 + 2, room.r0 + ROOM_ROWS - 2, room.floor.type, room.floor.color);
+  set(
+    room.c0 + 1,
+    room.c1 - 1,
+    room.r0 + 2,
+    room.r0 + ROOM_ROWS - 2,
+    room.floor.type,
+    room.floor.color,
+  );
 }
 for (const room of Object.values(ROOMS)) {
   set(room.c0, room.c1, room.r0 + 1, room.r0 + 1, WALL, WALL_COLOR);
@@ -71,7 +86,8 @@ for (const room of Object.values(ROOMS)) {
 // Áreas: la sala en tres franjas (qué viene a la izquierda, el guía al centro, la lista a la derecha) y un cuarto
 // por área para lo demás
 const area = (c0, c1, r0, r1, name) => {
-  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) areaTiles[at(r, c)] = AREAS[name].label;
+  for (let r = r0; r <= r1; r++)
+    for (let c = c0; c <= c1; c++) areaTiles[at(r, c)] = AREAS[name].label;
 };
 area(10, 15, 2, 9, 'queViene');
 area(16, 20, 2, 9, 'mando');

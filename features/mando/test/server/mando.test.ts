@@ -91,8 +91,8 @@ describe('mando (server)', () => {
 
   it('tells a privileged page the guide name from mando.json, the default without it', () => {
     const dataFile = path.join(home, 'mando.json');
-    const feature = createMandoFeature({ dataFile });
-    const sent: unknown[] = [];
+    const feature = createMandoFeature({ dataFile, timers: false });
+    const sent: Array<Record<string, unknown>> = [];
     const client = { privileged: true, send: (m: Record<string, unknown>) => sent.push(m) };
     const ready = { type: 'webviewReady' } as Parameters<
       NonNullable<typeof feature.handleClientMessage>
@@ -107,10 +107,11 @@ describe('mando (server)', () => {
     fs.writeFileSync(dataFile, JSON.stringify({ version: 1, ajustes: { guia: '  Guía  ' } }));
     handle(client);
     handle({ ...client, privileged: false });
-    expect(sent).toEqual([
+    expect(sent.map(({ type, guia }) => ({ type, guia }))).toEqual([
       { type: 'mandoStatus', guia: MANDO_DEFAULT_GUIDE_NAME },
       { type: 'mandoStatus', guia: 'Guía' },
     ]);
+    feature.dispose!();
   });
 
   it('reads the guide name safely: broken files and empty names give the default', () => {

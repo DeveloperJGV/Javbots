@@ -132,6 +132,11 @@ export type ClientMessage =
   | PausePomodoro
   | ResumePomodoro
   | StopPomodoro
+  | RefreshMando
+  | CrearMandoTarea
+  | EditarMandoTarea
+  | PalomearMandoTarea
+  | BorrarMandoTarea
   | RefreshFrasco
   | SaveFrascoIdea
   | DrawFrascoPapelito
@@ -1254,6 +1259,36 @@ export interface PerfilTrait {
 export interface MandoStatus {
   type: 'mandoStatus';
   guia: string;
+  lista?: MandoLista;
+}
+
+export interface MandoLista {
+  estado: MandoListaEstado;
+  simulado: boolean;
+  hoy: string;
+  tareas: MandoTarea[];
+  sincronizada?: string;
+  detalle?: string;
+  aviso?: string;
+  archivo?: string;
+}
+
+export type MandoListaEstado =
+  'ok' | 'cargando' | 'sinLlaves' | 'sinSesion' | 'sinPermiso' | 'error';
+
+export interface MandoTarea {
+  taskId: string;
+  titulo: string;
+  notas: string;
+  due?: string;
+  h?: string;
+  r?: string;
+  n?: number;
+  origen?: string;
+  hecha: boolean;
+  completada?: string;
+  updated: string;
+  ajena?: boolean;
 }
 
 export interface SearchRoomStatus {
@@ -2153,10 +2188,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1185;
+  action: AnonymousSchema_1204;
 }
 
-export type AnonymousSchema_1185 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1204 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2353,6 +2388,43 @@ export interface ResumePomodoro {
 
 export interface StopPomodoro {
   type: 'stopPomodoro';
+}
+
+export interface RefreshMando {
+  type: 'refreshMando';
+}
+
+export interface CrearMandoTarea {
+  type: 'crearMandoTarea';
+  tarea: MandoTareaEntrada;
+}
+
+export interface MandoTareaEntrada {
+  titulo: string;
+  notas: string;
+  due?: string | null;
+  h?: string | null;
+  r?: string | null;
+}
+
+export interface EditarMandoTarea {
+  type: 'editarMandoTarea';
+  taskId: string;
+  updated: string;
+  tarea: MandoTareaEntrada;
+}
+
+export interface PalomearMandoTarea {
+  type: 'palomearMandoTarea';
+  taskId: string;
+  updated: string;
+  hecha: boolean;
+}
+
+export interface BorrarMandoTarea {
+  type: 'borrarMandoTarea';
+  taskId: string;
+  updated: string;
 }
 
 export interface RefreshFrasco {
