@@ -33,6 +33,8 @@ import { createHerdrFeature } from '../../features/herdr/server/herdrFeature.js'
 import { JARDIN_FLOOR_LAYOUT_FILE } from '../../features/jardin/server/constants.js';
 import { createJardinFeature } from '../../features/jardin/server/jardinFeature.js';
 import { createLibrosFeature } from '../../features/libros/server/librosFeature.js';
+import { MANDO_FLOOR_LAYOUT_FILE } from '../../features/mando/server/constants.js';
+import { createMandoFeature } from '../../features/mando/server/mandoFeature.js';
 import { createMusicFeature } from '../../features/musica/server/musicFeature.js';
 import { createOfertasFeature } from '../../features/ofertas/server/ofertasFeature.js';
 import { createPerfilFeature } from '../../features/perfil/server/perfilFeature.js';
@@ -335,6 +337,11 @@ async function main(): Promise<void> {
         google,
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'agenda', 'planos', AGENDA_FLOOR_LAYOUT_FILE)),
+      }),
+      // Optional feature: the HQ floor, with the guide in the middle (features/mando).
+      createMandoFeature({
+        floorLayout: () =>
+          readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),
       }),
       // Optional feature: a room of the personal floor where a Claude Code agent (opened in herdr) searches the web
       // with criteria and leaves its results for the panel (features/directorio, on features/busquedas).

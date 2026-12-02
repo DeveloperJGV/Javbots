@@ -209,6 +209,11 @@ const ROOM_GLOWS: Record<string, Glow> = {
   // Date jar room (features/frasco): the floor lamp's warm light and the candle on the coffee table
   // Lamp shade center; the candle's flame (x=24, y=6 in FRASCO_MESITA)
   FRASCO_LAMPARA: at(WARM, 8),
+  // HQ floor (features/mando): the guide's tube, the list's screen, the board and the workbench
+  MANDO_GUIDE: at(SCREEN, 24),
+  MANDO_LIST_PODIUM: at(SCREEN, 8),
+  MANDO_UPCOMING_BOARD: at(SCREEN, 16),
+  MANDO_WORKBENCH: at(SCREEN, 11),
   FRASCO_MESITA: { ...at(STRING, 6), x: 24 },
   ROCKBAND_PRACTICE_AMP: at(HACKER, 8),
   // Video game room, "Medianoche 360"

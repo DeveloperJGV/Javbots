@@ -1,0 +1,13 @@
+{
+  "id": "MANDO_UPCOMING_BOARD",
+  "name": "Tablero de qué viene",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "type": "asset",
+  "width": 48,
+  "height": 32,
+  "footprintW": 3,
+  "footprintH": 2
+}

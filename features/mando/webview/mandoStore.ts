@@ -1,0 +1,70 @@
+import type { MandoStatus } from '../../../core/src/messages.js';
+import {
+  MANDO_DEFAULT_GUIDE_NAME,
+  MANDO_GUIDE,
+  MANDO_TAB_OF,
+  MANDO_TABS,
+  type MandoTab,
+} from './constants.js';
+
+const baseType = (type: string | undefined): string => (type ?? '').split(':')[0];
+
+export interface MandoState {
+  /** The guide's name (the server's, or the default until it speaks). */
+  guia: string;
+  open: boolean;
+  tab: MandoTab;
+}
+
+/** The HQ floor (features/mando), outside React: the panel reads it, the office asks it what a click opens. */
+class MandoStore {
+  private state: MandoState = { guia: MANDO_DEFAULT_GUIDE_NAME, open: false, tab: 'lista' };
+  private listeners = new Set<() => void>();
+
+  get = (): MandoState => this.state;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  private set(next: Partial<MandoState>): void {
+    this.state = { ...this.state, ...next };
+    for (const l of this.listeners) l();
+  }
+
+  setStatus(status: MandoStatus): void {
+    this.set({ guia: status.guia || MANDO_DEFAULT_GUIDE_NAME });
+  }
+
+  open(tab?: MandoTab): void {
+    this.set({ open: true, tab: tab ?? this.state.tab });
+  }
+
+  /** Opens the panel for a clicked piece, on its part's tab. */
+  openFor(type: string | undefined): void {
+    this.open(MANDO_TAB_OF[baseType(type)]);
+  }
+
+  setTab(tab: MandoTab): void {
+    this.set({ tab });
+  }
+
+  close(): void {
+    this.set({ open: false });
+  }
+}
+
+export const mandoStore = new MandoStore();
+
+/** A piece that opens the panel: the guide or the main piece of a part of the floor. */
+export const isMandoFurniture = (type: string | undefined): boolean =>
+  baseType(type) in MANDO_TAB_OF;
+
+/** The hover sign of a piece: the guide says its name, the others what their part is. */
+export function mandoHint(type: string, guia: string): string {
+  const base = baseType(type);
+  if (base === MANDO_GUIDE) return guia;
+  const tab = MANDO_TAB_OF[base];
+  return MANDO_TABS.find((t) => t.id === tab)?.hint ?? guia;
+}

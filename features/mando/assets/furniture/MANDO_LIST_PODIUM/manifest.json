@@ -1,0 +1,13 @@
+{
+  "id": "MANDO_LIST_PODIUM",
+  "name": "Atril de la lista",
+  "category": "electronics",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 1,
+  "type": "asset",
+  "width": 16,
+  "height": 32,
+  "footprintW": 1,
+  "footprintH": 2
+}

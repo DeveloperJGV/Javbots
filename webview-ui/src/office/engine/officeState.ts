@@ -38,6 +38,7 @@ import { githubStore } from '../../../../features/github/webview/githubStore.js'
 import { applyJardinFurniture } from '../../../../features/jardin/webview/jardinFurniture.js';
 import { isJardinFurniture, jardinStore } from '../../../../features/jardin/webview/jardinStore.js';
 import { isLibrosFurniture } from '../../../../features/libros/webview/librosStore.js';
+import { isMandoFurniture } from '../../../../features/mando/webview/mandoStore.js';
 import {
   applyMusicFurniture,
   isMusicPlayer,
@@ -1533,6 +1534,14 @@ export class OfficeState {
   frascoFurnitureAt(worldX: number, worldY: number): string | null {
     const hit = this.furniture.find(
       (f) => isFrascoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
+    );
+    return hit?.type ?? null;
+  }
+
+  /** The HQ piece (the guide or a part's main piece) under a world point, or null (features/mando). */
+  mandoFurnitureAt(worldX: number, worldY: number): string | null {
+    const hit = this.furniture.find(
+      (f) => isMandoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
     return hit?.type ?? null;
   }
