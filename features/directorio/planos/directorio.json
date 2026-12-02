@@ -1405,6 +1405,18 @@
       "type": "BIN",
       "col": 11,
       "row": 4
+    },
+    {
+      "uid": "libros-estante",
+      "type": "LIBROS_SHELF",
+      "col": 2,
+      "row": 2
+    },
+    {
+      "uid": "comics-estante",
+      "type": "COMICS_SHELF",
+      "col": 4,
+      "row": 2
     }
   ],
   "areas": [
