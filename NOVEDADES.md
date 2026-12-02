@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **El Taller del HQ.** Una pestaña con el inventario de aparatos: busca por nombre, tipo, notas o ideas, filtra
+  por tipo y estado, y cada aparato tiene su página con foto o dibujo, notas e ideas. Una idea se convierte en tarea
+  de la Lista sin duplicarse, y el banco y el estante del cuarto muestran los aparatos; un clic abre el suyo.
 - **«Proyectos» en el HQ.** La pestaña lee, sin escribir nada, los pendientes de los planes de cada proyecto y las
   notas de pendientes de las carpetas que se nombran en los ajustes. Cada pendiente se puede subir a la Lista con un
   botón, sin duplicarlo. La mesa de planos pone un alfiler por cada proyecto con pendientes.

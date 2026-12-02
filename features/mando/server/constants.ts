@@ -1,3 +1,5 @@
+import * as path from 'path';
+
 /** The HQ floor (features/mando): where it sits in the building and what its files are called. */
 
 /** Its floor: above the Personal floor (1) and below the roof, which the registry always keeps on top. */
@@ -72,3 +74,23 @@ export const MANDO_PLAN_ITEMS_MAX = 200;
 /** Pending notes (pendiente-*.md) listed at most, and how much of each is read (its frontmatter is at the top). */
 export const MANDO_NOTES_FILES_MAX = 200;
 export const MANDO_NOTE_BYTES_MAX = 64 * 1024;
+
+/** The workshop (taller): the owner's devices, their ideas and photos, under ~/.pixel-agents/ (never in the repo). */
+export const TALLER_DATA_FILE = 'taller.json';
+/** Its photos: ~/.pixel-agents/taller/fotos/<device id>.<jpg|png|webp>. */
+export const TALLER_PHOTOS_DIR = path.join('taller', 'fotos');
+/** The newest taller.json this code understands; a newer one is only read, never written. */
+export const TALLER_DATA_VERSION = 1;
+export const TALLER_DEVICES_MAX = 500;
+export const TALLER_IDEAS_MAX = 50;
+export const TALLER_NAME_MAX = 120;
+export const TALLER_PLACE_MAX = 120;
+export const TALLER_NOTES_MAX = 4000;
+/** An idea becomes a task's title, so it fits one (MANDO_TITLE_MAX). */
+export const TALLER_IDEA_MAX = 200;
+/** Biggest photo accepted and served. */
+export const TALLER_PHOTO_BYTES_MAX = 5 * 1024 * 1024;
+/** Where a device's photo is served (office token required) and uploaded. */
+export const TALLER_PHOTO_ROUTE = '/api/mando/taller/foto/:id';
+/** A seed file to import when the office starts (same format; devices already there, by id, are skipped). */
+export const TALLER_SEED_ENV = 'PIXEL_AGENTS_TALLER_SEMILLA';

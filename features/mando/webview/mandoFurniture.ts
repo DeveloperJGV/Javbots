@@ -1,5 +1,6 @@
-import type { MandoProyectos, MandoQueViene } from '../../../core/src/messages.js';
+import type { MandoProyectos, MandoQueViene, MandoTaller } from '../../../core/src/messages.js';
 import type { FurnitureInstance, SpriteData } from '../../../webview-ui/src/office/types.js';
+import { repartirMuebles } from '../core/taller.js';
 import {
   BOARD_AREA_H,
   BOARD_AREA_Y,
@@ -14,14 +15,20 @@ import {
   BOARD_SCREEN,
   BOARD_TODAY_LINE,
   MANDO_PLAN_TABLE,
+  MANDO_SHELF,
   MANDO_UPCOMING_BOARD,
+  MANDO_WORKBENCH,
   PLAN_GRID,
   PLAN_PIN,
   PLAN_PIN_HEAD,
   PLAN_PIN_SPOTS,
   PLAN_SAMPLE_PIN,
+  TALLER_BENCH_SLOTS,
+  TALLER_SHELF_SLOTS,
 } from './constants.js';
 import { columnasTablero } from './queVieneTexto.js';
+import { iconoSprite } from './tallerArte.js';
+import { ICONO_LADO } from './tallerIconos.js';
 
 const baseType = (type: string | undefined) => (type ?? '').split(':')[0];
 
@@ -82,22 +89,91 @@ export function mesaSprite(sprite: SpriteData, pins: number): SpriteData {
   return out;
 }
 
+/** The workshop's devices on its bench and shelf, as many as fit (core/taller.ts, repartirMuebles). */
+export function muebleDelTaller(taller: MandoTaller): { banco: string[]; estante: string[] } {
+  return repartirMuebles(taller.aparatos, TALLER_BENCH_SLOTS.length, TALLER_SHELF_SLOTS.length);
+}
+
+const slotsDe = (base: string): readonly (readonly [number, number])[] | undefined =>
+  base === MANDO_WORKBENCH
+    ? TALLER_BENCH_SLOTS
+    : base === MANDO_SHELF
+      ? TALLER_SHELF_SLOTS
+      : undefined;
+
+const shelfCache = new WeakMap<SpriteData, { key: string; sprite: SpriteData }>();
+
+/** A bench or shelf with the drawings of the devices it holds (their kinds, in its slots' order). */
+export function tallerSprite(
+  sprite: SpriteData,
+  base: string,
+  tipos: readonly string[],
+): SpriteData {
+  const slots = slotsDe(base) ?? [];
+  const key = tipos.join(',');
+  const hit = shelfCache.get(sprite);
+  if (hit?.key === key) return hit.sprite;
+  const out = sprite.map((row) => row.slice());
+  tipos.slice(0, slots.length).forEach((tipo, i) => {
+    const [x0, y0] = slots[i];
+    iconoSprite(tipo).forEach((fila, y) =>
+      fila.forEach((color, x) => {
+        if (color && out[y0 + y]?.[x0 + x] !== undefined) out[y0 + y][x0 + x] = color;
+      }),
+    );
+  });
+  shelfCache.set(sprite, { key, sprite: out });
+  return out;
+}
+
+/**
+ * The device standing at a pixel of a bench or shelf (the piece's own pixels, from its top-left), or null: what a
+ * click in the room opens.
+ */
+export function aparatoEn(
+  type: string | undefined,
+  px: number,
+  py: number,
+  taller: MandoTaller | undefined,
+): string | null {
+  const base = baseType(type);
+  const slots = slotsDe(base);
+  if (!slots || !taller) return null;
+  const { banco, estante } = muebleDelTaller(taller);
+  const ids = base === MANDO_WORKBENCH ? banco : estante;
+  const i = slots.findIndex(
+    ([x, y]) => px >= x && px < x + ICONO_LADO && py >= y && py < y + ICONO_LADO,
+  );
+  return i >= 0 && i < ids.length ? ids[i] : null;
+}
+
 /**
  * The HQ floor follows its parts: the wall board shows the next days, the plan table a pin per project with pending
- * items. A part that hasn't been read yet stays as drawn.
+ * items, the workshop's bench and shelf its devices. A part that hasn't been read yet stays as drawn.
  */
 export function applyMandoFurniture(
   instances: FurnitureInstance[],
   qv: MandoQueViene | undefined,
   proyectos?: MandoProyectos,
+  taller?: MandoTaller,
 ): FurnitureInstance[] {
-  if (!qv && !proyectos) return instances;
+  if (!qv && !proyectos && !taller) return instances;
+  const puestos = taller ? muebleDelTaller(taller) : undefined;
+  const tipoDe = new Map(taller?.aparatos.map((a) => [a.id, a.tipo]) ?? []);
   return instances.map((f) => {
     const base = baseType(f.type);
     let sprite = f.sprite;
     if (qv && base === MANDO_UPCOMING_BOARD) sprite = tableroSprite(f.sprite, qv);
     else if (proyectos?.estado === 'ok' && base === MANDO_PLAN_TABLE)
       sprite = mesaSprite(f.sprite, proyectosConPendientes(proyectos));
+    else if (puestos && (base === MANDO_WORKBENCH || base === MANDO_SHELF)) {
+      const ids = base === MANDO_WORKBENCH ? puestos.banco : puestos.estante;
+      sprite = tallerSprite(
+        f.sprite,
+        base,
+        ids.map((id) => tipoDe.get(id) ?? 'otro'),
+      );
+    }
     return sprite === f.sprite ? f : { ...f, sprite };
   });
 }

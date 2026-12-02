@@ -6,7 +6,9 @@
 #   MANDO_LIST_PODIUM     atril con pantalla 16x32: renglones con casillas (la lista).
 #   MANDO_UPCOMING_BOARD  tablero de pared 48x32: cinco días con sus pendientes en fila (qué viene).
 #   MANDO_PLAN_TABLE      mesa de planos 32x32 (2x2): plano azul, regla y rollos (proyectos).
-#   MANDO_WORKBENCH       banco de trabajo 48x32 (3x2): tablero de herramientas, placa y cautín (taller).
+#   MANDO_WORKBENCH       banco de trabajo 48x32 (3x2): tablero de herramientas y la cubierta libre, donde la página
+#                         pone los aparatos por probar (taller).
+#   MANDO_SHELF           estante 32x32 (2x2): tres repisas vacías; la página pone ahí el resto de los aparatos.
 # Escribe features/mando/assets/furniture/<ID>/ (PNG + manifest.json) y, si se pide, una muestra x6 con todo junto.
 # Luz desde arriba a la izquierda; contorno oscuro y 2-3 tonos por material. Sin texto, sin manecillas.
 import json
@@ -279,20 +281,8 @@ def banco():
     # Rollo de cable
     for (x, y) in ((37, 4), (38, 3), (39, 3), (40, 4), (40, 5), (39, 6), (38, 6), (37, 5)):
         px[x, y] = COBRE
-    # Cubierta del banco
+    # Cubierta del banco: libre, ahí van los aparatos por probar (webview/constants.ts, TALLER_BENCH_SLOTS)
     caja(px, 0, 13, 48, 6, ACERO_CLARO, ACERO_LUZ, ACERO)
-    # Cosas encima: una placa, el cautín con su luz y una lupa
-    rect(px, 5, 11, 10, 3, PLACA)
-    for x in (6, 9, 12):
-        px[x, 12] = PLACA_LUZ
-    px[13, 11] = COBRE
-    caja(px, 30, 9, 8, 5, ACERO_OSC, None, CONTORNO)
-    px[32, 11] = MENTA
-    px[35, 11] = AVISO
-    vline(px, 39, 7, 13, CONTORNO)
-    px[40, 7] = COBRE
-    rect(px, 21, 10, 4, 4, CONTORNO)
-    rect(px, 22, 11, 2, 2, CIAN_LUZ)
     # Frente con cajones
     caja(px, 2, 19, 44, 10, ACERO, ACERO_CLARO, ACERO_OSC)
     for x0 in (4, 18, 32):
@@ -300,6 +290,25 @@ def banco():
         hline(px, x0 + 4, x0 + 7, 23, CONTORNO)
     rect(px, 2, 29, 2, 2, CONTORNO)
     rect(px, 44, 29, 2, 2, CONTORNO)
+    return im
+
+
+def estante():
+    im = Image.new('RGBA', (32, 32), T)
+    px = im.load()
+    sombra_piso(px, 16, 30, 15)
+    # Fondo y postes
+    rect(px, 2, 0, 28, 30, MARINO)
+    for y in range(2, 29, 3):
+        for x in range(4, 29, 4):
+            px[x, y] = ACERO_OSC
+    caja(px, 0, 0, 2, 31, ACERO, ACERO_CLARO, CONTORNO)
+    caja(px, 30, 0, 2, 31, ACERO, ACERO_CLARO, CONTORNO)
+    hline(px, 0, 31, 0, CONTORNO)
+    # Tres repisas; los aparatos se paran encima (webview/constants.ts, TALLER_SHELF_SLOTS)
+    for y in (9, 19, 29):
+        hline(px, 1, 30, y, ACERO_LUZ)
+        hline(px, 1, 30, y + 1, ACERO)
     return im
 
 
@@ -325,6 +334,7 @@ PIEZAS = [
     ('MANDO_UPCOMING_BOARD', 'Tablero de qué viene', tablero, 3, 2, 0, 'wall', True),
     ('MANDO_PLAN_TABLE', 'Mesa de planos', mesa_planos, 2, 2, 1, 'desks', False),
     ('MANDO_WORKBENCH', 'Banco de trabajo', banco, 3, 2, 1, 'desks', False),
+    ('MANDO_SHELF', 'Estante del taller', estante, 2, 2, 1, 'storage', False),
 ]
 
 
