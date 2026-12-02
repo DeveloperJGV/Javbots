@@ -15,3 +15,28 @@ export const MANDO_DATA_VERSION = 1;
 export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
 /** Longest guide name shown (a longer one is cut). */
 export const MANDO_GUIDE_NAME_MAX = 40;
+
+export const LOG_PREFIX = '[Mando]';
+
+/** The Google Tasks list of the HQ (FORMATO-MANDO v1 §1): exactly this name. */
+export const MANDO_LIST_NAME = 'Mando';
+export const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
+/** Pages of 100 read at most from one listing. */
+export const MANDO_MAX_PAGES = 20;
+
+/** The list is read again this often while the office runs (and when the panel opens, and after each change). */
+export const MANDO_SYNC_MS = 3 * 60_000;
+/** First read after the office starts (the Google session loads first). */
+export const MANDO_FIRST_SYNC_MS = 5_000;
+/** Done tasks the panel still shows (folded): checked within these days, at most this many. */
+export const MANDO_DONE_DAYS = 7;
+export const MANDO_DONE_MAX = 30;
+/** Longest title and notes accepted from the panel. */
+export const MANDO_TITLE_MAX = 200;
+export const MANDO_NOTES_MAX = 4000;
+
+/**
+ * Runs the list against a simulated Google Tasks (never a real account): the path of a JSON file that holds it, or
+ * "1" for one in memory. Unset (the default): the office's real Google session.
+ */
+export const MANDO_SIMULATED_ENV = 'PIXEL_AGENTS_MANDO_SIMULADO';

@@ -758,7 +758,7 @@ function App() {
         {/* Optional feature (features/frasco): the date jar, from the jar, the cork board or the countdown */}
         <FrascoPanel transport={transport} />
         {/* Optional feature (features/mando): the HQ panel, from the guide or a part's main piece */}
-        <MandoPanel />
+        <MandoPanel transport={transport} />
         {/* Optional feature (features/ofertas): the deals finder, from the kiosk (or the page's #ofertas hash) */}
         <OfertasPanel transport={transport} />
         {/* Optional feature (features/decks): the deck boxes, from the shelf (or the page's #decks hash) */}

@@ -242,6 +242,12 @@ components:
         - $ref: '#/components/schemas/PausePomodoro'
         - $ref: '#/components/schemas/ResumePomodoro'
         - $ref: '#/components/schemas/StopPomodoro'
+        # HQ floor's list (feature: features/mando)
+        - $ref: '#/components/schemas/RefreshMando'
+        - $ref: '#/components/schemas/CrearMandoTarea'
+        - $ref: '#/components/schemas/EditarMandoTarea'
+        - $ref: '#/components/schemas/PalomearMandoTarea'
+        - $ref: '#/components/schemas/BorrarMandoTarea'
         # Date jar (feature: features/frasco)
         - $ref: '#/components/schemas/RefreshFrasco'
         - $ref: '#/components/schemas/SaveFrascoIdea'
@@ -2439,6 +2445,105 @@ components:
         guia:
           type: string
           description: The name shown on the guide's panel and hover sign.
+        lista:
+          $ref: '#/components/schemas/MandoLista'
+
+    MandoLista:
+      description: >-
+        The HQ list (the Google Tasks list "Mando", FORMATO-MANDO v1): pending tasks and the ones done lately, and
+        whether the list can be reached.
+      type: object
+      additionalProperties: false
+      required: [estado, simulado, hoy, tareas]
+      properties:
+        estado:
+          $ref: '#/components/schemas/MandoListaEstado'
+        simulado:
+          type: boolean
+          description: The list is a simulated Google Tasks (never a real account).
+        hoy:
+          type: string
+          description: The server's local day (YYYY-MM-DD), to sort by.
+        tareas:
+          type: array
+          items:
+            $ref: '#/components/schemas/MandoTarea'
+        sincronizada:
+          type: string
+          description: ISO time of the last read of the list.
+        detalle:
+          type: string
+          description: What went wrong, when estado is error.
+        aviso:
+          type: string
+          description: A note about the last change (e.g. Google won a conflict).
+        archivo:
+          type: string
+          description: A problem with mando.json (broken, or newer than this office), said once.
+
+    MandoListaEstado:
+      description: >-
+        ok · cargando (first read pending) · sinLlaves (no Google keys) · sinSesion (Google not connected or
+        expired) · sinPermiso (no Tasks permission) · error (Google failed; see detalle).
+      type: string
+      enum: [ok, cargando, sinLlaves, sinSesion, sinPermiso, error]
+
+    MandoTarea:
+      description: One task of the HQ list.
+      type: object
+      additionalProperties: false
+      required: [taskId, titulo, notas, hecha, updated]
+      properties:
+        taskId:
+          type: string
+        titulo:
+          type: string
+        notas:
+          type: string
+          description: The owner's text, without the mark line.
+        due:
+          type: string
+          description: YYYY-MM-DD.
+        h:
+          type: string
+          description: Hour to show (HH:MM, 24 h).
+        r:
+          type: string
+          description: Repeat (d<N>, s<N>, m<N>, a1).
+        n:
+          type: integer
+          description: Round of the series.
+        origen:
+          type: string
+          description: suelta, taller:<x>, proyecto:<x> or cerebro:<x>.
+        hecha:
+          type: boolean
+        completada:
+          type: string
+          description: ISO time it was checked.
+        updated:
+          type: string
+          description: Google's last change (ISO); sent back with a change, to detect conflicts.
+        ajena:
+          type: boolean
+          description: Its mark is of another version; the office doesn't change its repeat or hour.
+
+    MandoTareaEntrada:
+      description: A task as the panel writes it.
+      type: object
+      additionalProperties: false
+      required: [titulo, notas]
+      properties:
+        titulo:
+          type: string
+        notas:
+          type: string
+        due:
+          type: [string, 'null']
+        h:
+          type: [string, 'null']
+        r:
+          type: [string, 'null']
 
     PerfilStatus:
       description: >-
@@ -2901,6 +3006,69 @@ components:
           type: integer
         motivo:
           type: [string, 'null']
+
+    RefreshMando:
+      description: Read the HQ list again now (the panel opened). Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshMando
+
+    CrearMandoTarea:
+      description: Add a task to the HQ list.
+      type: object
+      additionalProperties: false
+      required: [type, tarea]
+      properties:
+        type:
+          const: crearMandoTarea
+        tarea:
+          $ref: '#/components/schemas/MandoTareaEntrada'
+
+    EditarMandoTarea:
+      description: Change a task; updated is the one the panel showed (Google wins fields changed there since).
+      type: object
+      additionalProperties: false
+      required: [type, taskId, updated, tarea]
+      properties:
+        type:
+          const: editarMandoTarea
+        taskId:
+          type: string
+        updated:
+          type: string
+        tarea:
+          $ref: '#/components/schemas/MandoTareaEntrada'
+
+    PalomearMandoTarea:
+      description: Check or uncheck a task; checking a repeating one makes its next round.
+      type: object
+      additionalProperties: false
+      required: [type, taskId, updated, hecha]
+      properties:
+        type:
+          const: palomearMandoTarea
+        taskId:
+          type: string
+        updated:
+          type: string
+        hecha:
+          type: boolean
+
+    BorrarMandoTarea:
+      description: Delete a task (the panel confirms first); not when it changed in Google since the panel showed it.
+      type: object
+      additionalProperties: false
+      required: [type, taskId, updated]
+      properties:
+        type:
+          const: borrarMandoTarea
+        taskId:
+          type: string
+        updated:
+          type: string
 
     RefreshFrasco:
       description: Re-read the file and the calendars now. Privileged connections only.

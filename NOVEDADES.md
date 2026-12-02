@@ -9,6 +9,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   abre igual, con un clic.
 - **Piso HQ.** Un piso nuevo arriba del Personal, con un guía holográfico en un tubo de energía al centro. Alrededor,
   la Lista, Qué viene, Proyectos, el Taller y un cuarto para la Agenda; un clic en el guía abre el panel del HQ.
+- **Lista del HQ.** La pestaña Lista ya funciona sobre una lista de Google Tasks llamada «Mando»: pendientes por
+  vencidas, hoy, después y sin fecha, hechas plegadas, y crear, editar, palomear y borrar. Las tareas pueden llevar
+  hora y repetirse; al palomear una que se repite aparece su siguiente vuelta, sin duplicados aunque se palomee en dos
+  lados a la vez. Si algo cambió en Google, gana Google y el panel avisa.
 - **Frasco de citas.** Un cuarto nuevo en el piso Personal, abajo de la Sala Xbox: una sala acogedora con sofá para
   dos, lámpara cálida, tapete vino y una mesita con vela. En el centro, un **frasco de papelitos** que se ve lleno, a la
   mitad o vacío según las ideas que tiene, y que brilla suave cuando toca cita. En la pared, un **corcho de recuerdos**
