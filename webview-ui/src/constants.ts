@@ -470,6 +470,15 @@ export const TORCH_FLICKER_SWAPS: ReadonlyArray<readonly [string, string]> = [
 ];
 export const FIRE_FLICKER_PERIOD_SEC = 0.4;
 export const FIRE_FLICKER_FRACTION = 0.45;
+/** The candle on the date jar room's coffee table (features/frasco): its flame dims slowly now and then, never a fast
+ *  flicker. Only the colors the flame alone uses in FRASCO_MESITA: the tip (x=24, y=6) and its halo (y=7); the
+ *  flame's core gold is also the table's trim, so it stays. */
+export const FRASCO_VELA_SWAPS: ReadonlyArray<readonly [string, string]> = [
+  ['#FFF0B0', '#FFCF6B'],
+  ['#FFCF6B78', '#FFCF6B3C'],
+];
+export const FRASCO_VELA_PERIOD_SEC = 3.2;
+export const FRASCO_VELA_FRACTION = 0.4;
 
 // Day / night
 /** Lighting recompute cadence for the auto clock (the light set triggers its own recomputes). */

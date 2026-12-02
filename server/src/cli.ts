@@ -24,6 +24,7 @@ import {
   DIRECTORIO_SKILL_FILE,
 } from '../../features/directorio/server/constants.js';
 import { createDirectorioFeature } from '../../features/directorio/server/directorioFeature.js';
+import { createFrascoFeature } from '../../features/frasco/server/frascoFeature.js';
 import { FREELANCE_ROOM, FREELANCE_SKILL_FILE } from '../../features/freelance/server/constants.js';
 import { createFreelanceFeature } from '../../features/freelance/server/freelanceFeature.js';
 import { createGithubFeature } from '../../features/github/server/githubFeature.js';
@@ -361,6 +362,12 @@ async function main(): Promise<void> {
         officeToken: () => currentConfig?.token ?? null,
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'jardin', 'planos', JARDIN_FLOOR_LAYOUT_FILE)),
+      }),
+      // Optional feature: the date jar, its ideas, dates and important days, with notices at a set hour
+      // (features/frasco).
+      createFrascoFeature({
+        google,
+        officeToken: () => currentConfig?.token ?? null,
       }),
       // Optional feature: the pomodoro corner of the roof, timed by the server so it rings with the page closed
       // (features/pomodoro).

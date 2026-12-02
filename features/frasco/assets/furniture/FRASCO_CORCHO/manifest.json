@@ -1,0 +1,13 @@
+{
+  "id": "FRASCO_CORCHO",
+  "name": "Corcho de recuerdos",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "type": "asset",
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2
+}

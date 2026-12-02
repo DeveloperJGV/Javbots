@@ -1,0 +1,13 @@
+{
+  "id": "FRASCO_SOFA",
+  "name": "Sofá para dos",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 1,
+  "type": "asset",
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2
+}

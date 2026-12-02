@@ -17,6 +17,9 @@ import {
   FLUX_DIM_GLOW,
   FLUX_GLOW,
   FLUX_PULSE_PERIOD_SEC,
+  FRASCO_VELA_FRACTION,
+  FRASCO_VELA_PERIOD_SEC,
+  FRASCO_VELA_SWAPS,
   HOLO_BUST_BRIGHT,
   HOLO_BUST_BRIGHT_DIM,
   HOLO_BUST_FLICKER_FRACTION,
@@ -203,6 +206,13 @@ const AMBIENT_SPECS: Record<string, AmbientSpec> = {
     swaps: TORCH_FLICKER_SWAPS,
     periodSec: FIRE_FLICKER_PERIOD_SEC,
     swapFraction: FIRE_FLICKER_FRACTION,
+  },
+  // The date jar room's candle (features/frasco): the flame dims slowly, then comes back
+  FRASCO_MESITA: {
+    kind: 'pulse',
+    swaps: FRASCO_VELA_SWAPS,
+    periodSec: FRASCO_VELA_PERIOD_SEC,
+    swapFraction: FRASCO_VELA_FRACTION,
   },
   // Plain gold, with a short glint now and then
   RING_PEDESTAL: {

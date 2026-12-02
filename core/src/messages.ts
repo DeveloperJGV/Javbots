@@ -54,6 +54,7 @@ export type ServerMessage =
   | AgendaStatus
   | JardinStatus
   | PomodoroStatus
+  | FrascoStatus
   | PerfilStatus
   | SearchRoomStatus
   | FreelanceStatus
@@ -130,6 +131,18 @@ export type ClientMessage =
   | PausePomodoro
   | ResumePomodoro
   | StopPomodoro
+  | RefreshFrasco
+  | SaveFrascoIdea
+  | DrawFrascoPapelito
+  | SaveFrascoCita
+  | PreviewFrascoSalida
+  | CreateFrascoSalida
+  | SaveFrascoFecha
+  | DeleteFrascoFecha
+  | SaveFrascoRecuerdo
+  | DeleteFrascoRecuerdo
+  | SeenFrascoAviso
+  | SaveFrascoAjustes
   | CreateSearchRequest
   | LaunchSearchAgent
   | MarkSearchResult
@@ -1063,6 +1076,158 @@ export interface PomodoroStatus {
 
 export type PomodoroPhase = 'idle' | 'focus' | 'short' | 'long';
 
+export interface FrascoStatus {
+  type: 'frascoStatus';
+  data: FrascoData;
+  hoy: string;
+  frasco: AnonymousSchema_644;
+  brilla: boolean;
+  proximaCita?: FrascoCuenta;
+  proximaFecha?: FrascoCuenta;
+  papelito?: string;
+  salidaPreview?: FrascoSalidaPreview;
+  google: FrascoGoogle;
+  error?: string;
+}
+
+export interface FrascoData {
+  ajustes: FrascoAjustes;
+  ideas: FrascoIdea[];
+  citas: FrascoCita[];
+  fechas: FrascoFecha[];
+  recuerdos: FrascoRecuerdo[];
+  avisos: FrascoAviso[];
+  pasadas: FrascoPasada[];
+}
+
+export interface FrascoAjustes {
+  contacto?: string | null;
+  calendarioCitas: string;
+  calendariosFechas: string[];
+  prefijoCita: string;
+  horaAvisos: string;
+  zonaHoraria: string;
+  diasEntreCitas: number;
+  diaCita: number;
+  diasAntesFecha: number[];
+}
+
+export interface FrascoIdea {
+  id: string;
+  link?: string | null;
+  titulo: string;
+  autor?: string | null;
+  origen: AnonymousSchema_585;
+  llego: string;
+  esCita: AnonymousSchema_587;
+  lugar?: string | null;
+  tipo?: string | null;
+  precio?: string | null;
+  porQue?: string | null;
+  estado: AnonymousSchema_592;
+  nota?: string | null;
+  actualizado?: string;
+}
+
+export type AnonymousSchema_585 = 'pasada' | 'compartido' | 'manual';
+
+export type AnonymousSchema_587 = 'si' | 'no' | 'revisar';
+
+export type AnonymousSchema_592 = 'vigente' | 'archivada' | 'usada';
+
+export interface FrascoCita {
+  id: string;
+  ideaId?: string | null;
+  titulo: string;
+  estado: AnonymousSchema_599;
+  fecha?: string | null;
+  hora?: string | null;
+  lugar?: string | null;
+  eventoId?: string | null;
+  estrellas?: number | null;
+  nota?: string | null;
+  foto?: string | null;
+  pasos: FrascoPasos;
+  actualizado?: string;
+}
+
+export type AnonymousSchema_599 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
+
+export interface FrascoPasos {
+  propuesta?: string;
+  aprobada?: string;
+  hecha?: string;
+  calificada?: string;
+  cancelada?: string;
+}
+
+export interface FrascoFecha {
+  id: string;
+  que: string;
+  fecha: string;
+  repite: AnonymousSchema_617;
+  confirmada: boolean;
+  origen: AnonymousSchema_619;
+  eventoId?: string | null;
+  nota?: string | null;
+  actualizado?: string;
+}
+
+export type AnonymousSchema_617 = 'anual' | 'mensual' | 'no';
+
+export type AnonymousSchema_619 = 'calendario' | 'manual';
+
+export interface FrascoRecuerdo {
+  id: string;
+  citaId?: string | null;
+  fecha: string;
+  pie: string;
+  foto?: string | null;
+  actualizado?: string;
+}
+
+export interface FrascoAviso {
+  id: string;
+  tipo: AnonymousSchema_632;
+  cuando: string;
+  texto: string;
+  ideaId?: string | null;
+  fechaId?: string | null;
+  visto?: string | null;
+}
+
+export type AnonymousSchema_632 = 'cita' | 'detallito' | 'fecha' | 'resumen';
+
+export interface FrascoPasada {
+  cuando: string;
+  resultado: AnonymousSchema_640;
+  nuevas: number;
+  motivo?: string | null;
+}
+
+export type AnonymousSchema_640 = 'ok' | 'no-corrio';
+
+export type AnonymousSchema_644 = 'lleno' | 'medio' | 'vacio';
+
+export interface FrascoCuenta {
+  titulo: string;
+  fecha: string;
+  dias: number;
+}
+
+export interface FrascoSalidaPreview {
+  citaId: string;
+  calendario: string;
+  texto: string;
+  fecha: string;
+  hora?: string;
+}
+
+export interface FrascoGoogle {
+  conectado: boolean;
+  problema?: string;
+}
+
 export interface PerfilStatus {
   type: 'perfilStatus';
   profile?: PerfilProfile;
@@ -1982,10 +2147,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1093;
+  action: AnonymousSchema_1183;
 }
 
-export type AnonymousSchema_1093 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1183 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2182,6 +2347,66 @@ export interface ResumePomodoro {
 
 export interface StopPomodoro {
   type: 'stopPomodoro';
+}
+
+export interface RefreshFrasco {
+  type: 'refreshFrasco';
+}
+
+export interface SaveFrascoIdea {
+  type: 'saveFrascoIdea';
+  idea: FrascoIdea;
+}
+
+export interface DrawFrascoPapelito {
+  type: 'drawFrascoPapelito';
+  sinId?: string;
+}
+
+export interface SaveFrascoCita {
+  type: 'saveFrascoCita';
+  cita: FrascoCita;
+}
+
+export interface PreviewFrascoSalida {
+  type: 'previewFrascoSalida';
+  citaId: string;
+}
+
+export interface CreateFrascoSalida {
+  type: 'createFrascoSalida';
+  citaId: string;
+  texto: string;
+}
+
+export interface SaveFrascoFecha {
+  type: 'saveFrascoFecha';
+  fecha: FrascoFecha;
+}
+
+export interface DeleteFrascoFecha {
+  type: 'deleteFrascoFecha';
+  id: string;
+}
+
+export interface SaveFrascoRecuerdo {
+  type: 'saveFrascoRecuerdo';
+  recuerdo: FrascoRecuerdo;
+}
+
+export interface DeleteFrascoRecuerdo {
+  type: 'deleteFrascoRecuerdo';
+  id: string;
+}
+
+export interface SeenFrascoAviso {
+  type: 'seenFrascoAviso';
+  id: string;
+}
+
+export interface SaveFrascoAjustes {
+  type: 'saveFrascoAjustes';
+  ajustes: FrascoAjustes;
 }
 
 export interface CreateSearchRequest {

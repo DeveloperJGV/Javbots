@@ -19,6 +19,8 @@ import { DecksPanel } from '../../features/decks/webview/DecksPanel.js';
 import { useDecks } from '../../features/decks/webview/useDecks.js';
 import { DirectorioPanel } from '../../features/directorio/webview/DirectorioPanel.js';
 import { directorioStore } from '../../features/directorio/webview/directorioStore.js';
+import { FrascoPanel } from '../../features/frasco/webview/FrascoPanel.js';
+import { useFrasco } from '../../features/frasco/webview/useFrasco.js';
 import { FreelancePanel } from '../../features/freelance/webview/FreelancePanel.js';
 import { useFreelance } from '../../features/freelance/webview/freelanceStore.js';
 import { GithubPanel } from '../../features/github/webview/GithubPanel.js';
@@ -122,6 +124,8 @@ function App() {
   useJardin(transport);
   // Optional feature (features/pomodoro): the roof's timer, sent when the page opens (the wall clock needs it)
   usePomodoro(transport);
+  // Optional feature (features/frasco): the date jar, sent when the page opens (the jar and the countdown need it)
+  useFrasco(transport);
   // Optional feature (features/ofertas): the deals finder, sent when the page opens (the kiosk lights with alerts)
   useOfertas(transport);
   // Optional feature (features/decks): the Yu-Gi-Oh! deck boxes, from the shelf (or the page's #decks hash)
@@ -747,6 +751,8 @@ function App() {
         <JardinPanel transport={transport} />
         {/* Optional feature (features/pomodoro): the timer, from the tomato clock or the hourglass on the roof */}
         <PomodoroPanel transport={transport} />
+        {/* Optional feature (features/frasco): the date jar, from the jar, the cork board or the countdown */}
+        <FrascoPanel transport={transport} />
         {/* Optional feature (features/ofertas): the deals finder, from the kiosk (or the page's #ofertas hash) */}
         <OfertasPanel transport={transport} />
         {/* Optional feature (features/decks): the deck boxes, from the shelf (or the page's #decks hash) */}
