@@ -87,11 +87,11 @@ describe('mando (page)', () => {
     expect(furnitureTargetAt(os, ...at('PLANT'), noBoard)).toBeNull();
   });
 
-  it('the panel shows the four tabs and the open one says what it will hold', () => {
+  it('the panel shows the four tabs; the workshop waits for its file', () => {
     mandoStore.open('taller');
     const html = renderToStaticMarkup(createElement(MandoPanel));
     for (const t of MANDO_TABS) expect(html).toContain(`>${t.label}<`);
-    expect(html).toContain(MANDO_TABS.find((t) => t.id === 'taller')!.soon);
+    expect(html).toContain('Leyendo…');
     expect(html).toContain(MANDO_DEFAULT_GUIDE_NAME);
   });
 

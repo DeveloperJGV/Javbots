@@ -3,13 +3,20 @@ import { useEffect } from 'react';
 import type { MessageTransport } from '../../../core/src/transport.js';
 import { mandoStore } from './mandoStore.js';
 
-/** The HQ floor (features/mando), fed from the server into mandoStore: the guide's name, sent when the page opens. */
-export function useMando(transport: MessageTransport): void {
+/**
+ * The HQ floor (features/mando), fed from the server into mandoStore: the guide's name, sent when the page opens.
+ * When the workshop's devices change, the room's bench and shelf are drawn again (`office.refreshFurniture`).
+ */
+export function useMando(transport: MessageTransport, office?: { refreshFurniture(): void }): void {
   useEffect(
     () =>
       transport.onMessage((msg) => {
-        if (msg.type === 'mandoStatus') mandoStore.setStatus(msg);
+        if (msg.type !== 'mandoStatus') return;
+        const antes = mandoStore.get().taller;
+        mandoStore.setStatus(msg);
+        if (msg.taller && JSON.stringify(msg.taller.aparatos) !== JSON.stringify(antes?.aparatos))
+          office?.refreshFurniture();
       }),
-    [transport],
+    [transport, office],
   );
 }

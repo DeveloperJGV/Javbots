@@ -15,7 +15,11 @@ import { githubStore } from '../../../../features/github/webview/githubStore.js'
 import { JARDIN_PANEL_SECTION } from '../../../../features/jardin/webview/constants.js';
 import { jardinStore, plantOfFurniture } from '../../../../features/jardin/webview/jardinStore.js';
 import { librosStore } from '../../../../features/libros/webview/librosStore.js';
-import { mandoHint, mandoStore } from '../../../../features/mando/webview/mandoStore.js';
+import {
+  aparatoHint,
+  mandoHint,
+  mandoStore,
+} from '../../../../features/mando/webview/mandoStore.js';
 import { musicStore } from '../../../../features/musica/webview/musicStore.js';
 // Playlist of the day (features/musica)
 import { playlistStore } from '../../../../features/musica/webview/playlists/playlistStore.js';
@@ -101,7 +105,10 @@ export function furnitureTargetAt(
   const frasco = os.frascoFurnitureAt(worldX, worldY);
   if (frasco !== null) return target(frascoHint(frasco), () => frascoStore.openFor(frasco));
 
-  // HQ floor (features/mando): the guide opens the panel, each part's main piece opens it on its tab.
+  // HQ floor (features/mando): a device on the workshop's bench or shelf opens its page; the guide opens the panel,
+  // each part's main piece opens it on its tab.
+  const aparato = os.mandoAparatoAt(worldX, worldY);
+  if (aparato !== null) return target(aparatoHint(aparato), () => mandoStore.abrirAparato(aparato));
   const mando = os.mandoFurnitureAt(worldX, worldY);
   if (mando !== null)
     return target(mandoHint(mando, mandoStore.get().guia), () => mandoStore.openFor(mando));

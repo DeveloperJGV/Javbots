@@ -36,6 +36,7 @@ import { createLibrosFeature } from '../../features/libros/server/librosFeature.
 import {
   MANDO_FLOOR_LAYOUT_FILE,
   MANDO_SIMULATED_ENV,
+  TALLER_SEED_ENV,
 } from '../../features/mando/server/constants.js';
 import { createMandoFeature } from '../../features/mando/server/mandoFeature.js';
 import { createMusicFeature } from '../../features/musica/server/musicFeature.js';
@@ -346,6 +347,9 @@ async function main(): Promise<void> {
         google,
         // Unset: the real Google session. A file path (or "1"): a simulated Google Tasks, never an account.
         simulado: process.env[MANDO_SIMULATED_ENV],
+        // A seed file for the workshop, imported at start without repeating devices (TALLER_SEED_ENV); unset: none.
+        tallerSemilla: process.env[TALLER_SEED_ENV],
+        officeToken: () => currentConfig?.token ?? null,
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),
       }),

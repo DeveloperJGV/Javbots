@@ -140,6 +140,13 @@ export type ClientMessage =
   | BorrarMandoTarea
   | RefreshMandoProyectos
   | SubirMandoPendiente
+  | RefreshMandoTaller
+  | GuardarMandoAparato
+  | BorrarMandoAparato
+  | GuardarMandoIdea
+  | BorrarMandoIdea
+  | QuitarMandoFoto
+  | SubirMandoIdea
   | RefreshFrasco
   | SaveFrascoIdea
   | DrawFrascoPapelito
@@ -1265,6 +1272,7 @@ export interface MandoStatus {
   lista?: MandoLista;
   queViene?: MandoQueViene;
   proyectos?: MandoProyectos;
+  taller?: MandoTaller;
 }
 
 export interface MandoLista {
@@ -1369,6 +1377,32 @@ export interface MandoNota {
   descripcion?: string;
   modificado: string;
   subido?: boolean;
+}
+
+export interface MandoTaller {
+  estado: MandoTallerEstado;
+  soloLectura: boolean;
+  aparatos: MandoTallerAparato[];
+  aviso?: string;
+}
+
+export type MandoTallerEstado = 'nuevo' | 'ok' | 'roto' | 'versionMayor';
+
+export interface MandoTallerAparato {
+  id: string;
+  nombre: string;
+  tipo: string;
+  estado: string;
+  donde: string;
+  notas: string;
+  foto?: string;
+  ideas: MandoTallerIdea[];
+}
+
+export interface MandoTallerIdea {
+  id: string;
+  texto: string;
+  subida?: boolean;
 }
 
 export interface SearchRoomStatus {
@@ -2268,10 +2302,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1248;
+  action: AnonymousSchema_1262;
 }
 
-export type AnonymousSchema_1248 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1262 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2518,6 +2552,53 @@ export interface RefreshMandoProyectos {
 export interface SubirMandoPendiente {
   type: 'subirMandoPendiente';
   clave: string;
+}
+
+export interface RefreshMandoTaller {
+  type: 'refreshMandoTaller';
+}
+
+export interface GuardarMandoAparato {
+  type: 'guardarMandoAparato';
+  aparato: MandoTallerEntrada;
+}
+
+export interface MandoTallerEntrada {
+  id?: string;
+  nombre: string;
+  tipo?: string;
+  estado?: string;
+  donde?: string;
+  notas?: string;
+}
+
+export interface BorrarMandoAparato {
+  type: 'borrarMandoAparato';
+  id: string;
+}
+
+export interface GuardarMandoIdea {
+  type: 'guardarMandoIdea';
+  aparatoId: string;
+  ideaId?: string;
+  texto: string;
+}
+
+export interface BorrarMandoIdea {
+  type: 'borrarMandoIdea';
+  aparatoId: string;
+  ideaId: string;
+}
+
+export interface QuitarMandoFoto {
+  type: 'quitarMandoFoto';
+  id: string;
+}
+
+export interface SubirMandoIdea {
+  type: 'subirMandoIdea';
+  aparatoId: string;
+  ideaId: string;
 }
 
 export interface RefreshFrasco {

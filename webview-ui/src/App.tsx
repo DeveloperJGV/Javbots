@@ -129,7 +129,7 @@ function App() {
   // Optional feature (features/frasco): the date jar, sent when the page opens (the jar and the countdown need it)
   useFrasco(transport);
   // Optional feature (features/mando): the HQ floor's guide, its name sent when the page opens
-  useMando(transport);
+  useMando(transport, getOfficeState());
   // Optional feature (features/ofertas): the deals finder, sent when the page opens (the kiosk lights with alerts)
   useOfertas(transport);
   // Optional feature (features/decks): the Yu-Gi-Oh! deck boxes, from the shelf (or the page's #decks hash)

@@ -137,7 +137,7 @@ const furniture = [
   ['mando-banco', 'MANDO_WORKBENCH', 30, 2],
   ['mando-herramientas', 'TOOL_CHEST', 34, 2],
   ['mando-lampara-taller', 'WORK_LIGHT', 28, 2],
-  ['mando-planta-4', 'PLANT', 35, 8],
+  ['mando-estante', 'MANDO_SHELF', 34, 7],
   // Agenda: vacía a propósito (ver arriba)
 ].map(([uid, type, col, row]) => ({ uid, type, col, row }));
 
