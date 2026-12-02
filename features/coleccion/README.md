@@ -135,7 +135,7 @@ la oficina ve sola los cambios hechos a mano antes de escribir encima.
     sueltas (y dice qué imágenes copiar). **No se corre sola**: está lista para cuando se decida migrar.
 - Texto vacío y 0 quieren decir «sin anotar». Un hueco «se busca» es un juego con `"wanted": true` y su `price`.
 - `platform`, en el orden del riel (`core/platforms.ts`):
-  - Clásicas: `a2600` Atari 2600, `intv` Intellivision, `coleco` ColecoVision, `a7800` Atari 7800.
+  - Clásicas: `a2600` Atari 2600, `intv` Intellivision, `a8bit` Atari 8-bit, `coleco` ColecoVision, `a7800` Atari 7800.
   - 8 y 16 bits: `nes`, `sms` Master System, `gb` Game Boy, `genesis`, `tg16` TurboGrafx-16, `neogeo`, `gg` Game
     Gear, `snes`, `segacd`, `32x`, `gbc` Game Boy Color.
   - 32 y 64 bits: `3do`, `jaguar`, `saturn`, `vboy` Virtual Boy, `ps1`, `n64`, `ngpc` Neo Geo Pocket Color.

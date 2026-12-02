@@ -14,6 +14,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   avisos del día. Una cita aprobada se puede poner en el calendario compartido, siempre enseñando antes el texto exacto
   y solo con un «sí». Los datos se quedan en la compu.
 - **La agenda** soltó su frasco y su tablero de polaroids de adorno: ahora viven, con función, en el cuarto nuevo.
+- **Colección: repisa de Atari 8-bit.** Las computadoras Atari de 8 bits (400, 800, XL y XE) ya tienen su repisa entre
+  las clásicas, con el color de sus cartuchos; sus juegos se muestran sueltos si no se anota otra cosa.
 
 ## 1 de diciembre de 2026
 

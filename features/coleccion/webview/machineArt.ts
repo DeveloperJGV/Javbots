@@ -63,7 +63,7 @@ export interface Sprite {
 }
 
 /** Consoles of these platforms are drawn as a grey 8-bit box; of the next set, as a 16-bit one. */
-const EIGHT_BIT = new Set(['nes', 'sms', 'a2600', 'a7800', 'intv', 'coleco']);
+const EIGHT_BIT = new Set(['nes', 'sms', 'a2600', 'a7800', 'a8bit', 'intv', 'coleco']);
 const SIXTEEN_BIT = new Set(['snes', 'genesis', 'tg16', 'neogeo', 'segacd', '32x']);
 
 /** Words in an accessory's name that say what it is (accents and case ignored), first match wins. */

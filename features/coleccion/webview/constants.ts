@@ -404,6 +404,15 @@ export const PLATFORM_LOOKS: Record<string, PlatformLook> = {
     text: '#ffffff',
     accent: '#d4a24c',
   },
+  a8bit: {
+    w: 42,
+    h: 58,
+    box: '#4a3626',
+    band: '#c8c8d0',
+    bandText: '#1b1b20',
+    text: '#ffffff',
+    accent: '#b08a5a',
+  },
   coleco: {
     w: 42,
     h: 58,

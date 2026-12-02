@@ -28,6 +28,7 @@ export const ERAS = [
 export const PLATFORMS: readonly Platform[] = [
   { id: 'a2600', name: 'Atari 2600', era: 'Clásicas', year: 1977, cartridge: true },
   { id: 'intv', name: 'Intellivision', era: 'Clásicas', year: 1979, cartridge: true },
+  { id: 'a8bit', name: 'Atari 8-bit', era: 'Clásicas', year: 1979, cartridge: true },
   { id: 'coleco', name: 'ColecoVision', era: 'Clásicas', year: 1982, cartridge: true },
   { id: 'a7800', name: 'Atari 7800', era: 'Clásicas', year: 1986, cartridge: true },
   { id: 'nes', name: 'NES', era: '8 y 16 bits', year: 1985, cartridge: true },

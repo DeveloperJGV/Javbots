@@ -168,6 +168,7 @@ const JEWEL: BoxShape = { ratio: 1, h: 100 };
 const BOX_SHAPES: Readonly<Record<string, BoxShape>> = {
   a2600: TALL_CARDBOARD,
   intv: TALL_CARDBOARD,
+  a8bit: TALL_CARDBOARD,
   coleco: TALL_CARDBOARD,
   a7800: TALL_CARDBOARD,
   nes: TALL_CARDBOARD,

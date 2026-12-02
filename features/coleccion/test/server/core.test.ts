@@ -235,6 +235,7 @@ describe('consoles and the rail', () => {
     expect(PLATFORMS.map((p) => p.id)).toEqual([
       'a2600',
       'intv',
+      'a8bit',
       'coleco',
       'a7800',
       'nes',
@@ -296,6 +297,7 @@ describe('consoles and the rail', () => {
     expect(carts).toEqual([
       'a2600',
       'intv',
+      'a8bit',
       'coleco',
       'a7800',
       'nes',

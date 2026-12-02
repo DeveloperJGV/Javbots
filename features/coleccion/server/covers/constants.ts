@@ -50,7 +50,7 @@ export const NET_PROBLEM_TEXT: Record<NetProblem, string> = {
 
 /**
  * libretro-thumbnails folder of each console (checked against https://thumbnails.libretro.com/ on 2026-11-16).
- * Consoles left out have no folder there: Xbox One, Xbox Series, PS5, Switch, Switch 2, PC.
+ * Consoles left out have no folder there (Atari 8-bit: none found on 2026-12-02): Xbox One, Xbox Series, PS5, Switch, Switch 2, PC.
  */
 export const LIBRETRO_FOLDERS: Readonly<Record<string, string>> = {
   a2600: 'Atari - 2600',
@@ -100,6 +100,7 @@ export const LIBRETRO_FEW: ReadonlySet<string> = new Set(['x360', 'ps3']);
 export const IGDB_PLATFORM_NAMES: Readonly<Record<string, readonly string[]>> = {
   a2600: ['Atari 2600'],
   intv: ['Intellivision'],
+  a8bit: ['Atari 8-bit'],
   coleco: ['ColecoVision'],
   a7800: ['Atari 7800'],
   nes: ['Nintendo Entertainment System', 'Family Computer'],
