@@ -1,0 +1,13 @@
+{
+  "id": "MANDO_GUIDE",
+  "name": "Guía del mando",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 2,
+  "type": "asset",
+  "width": 48,
+  "height": 64,
+  "footprintW": 3,
+  "footprintH": 4
+}

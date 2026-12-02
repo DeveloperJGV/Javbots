@@ -56,6 +56,7 @@ export type ServerMessage =
   | PomodoroStatus
   | FrascoStatus
   | PerfilStatus
+  | MandoStatus
   | SearchRoomStatus
   | FreelanceStatus
   | ConnectionsStatus
@@ -1250,6 +1251,11 @@ export interface PerfilTrait {
   percent: number;
 }
 
+export interface MandoStatus {
+  type: 'mandoStatus';
+  guia: string;
+}
+
 export interface SearchRoomStatus {
   type: 'searchRoomStatus';
   room: string;
@@ -2147,10 +2153,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1183;
+  action: AnonymousSchema_1185;
 }
 
-export type AnonymousSchema_1183 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1185 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

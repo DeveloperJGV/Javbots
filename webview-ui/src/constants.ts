@@ -478,6 +478,10 @@ export const FRASCO_VELA_SWAPS: ReadonlyArray<readonly [string, string]> = [
   ['#FFCF6B78', '#FFCF6B3C'],
 ];
 export const FRASCO_VELA_PERIOD_SEC = 3.2;
+/** The HQ guide's tube (features/mando): its energy bands as drawn in MANDO_GUIDE (features/mando/arte, GUIA_BANDAS);
+ *  they turn one step at a time, so they rise slowly. */
+export const MANDO_GUIDE_BANDS = ['#0d3247', '#124862', '#185f7e', '#1f789b'] as const;
+export const MANDO_GUIDE_STEP_SEC = 0.25;
 export const FRASCO_VELA_FRACTION = 0.4;
 
 // Day / night

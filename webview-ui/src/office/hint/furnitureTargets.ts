@@ -15,6 +15,7 @@ import { githubStore } from '../../../../features/github/webview/githubStore.js'
 import { JARDIN_PANEL_SECTION } from '../../../../features/jardin/webview/constants.js';
 import { jardinStore, plantOfFurniture } from '../../../../features/jardin/webview/jardinStore.js';
 import { librosStore } from '../../../../features/libros/webview/librosStore.js';
+import { mandoHint, mandoStore } from '../../../../features/mando/webview/mandoStore.js';
 import { musicStore } from '../../../../features/musica/webview/musicStore.js';
 // Playlist of the day (features/musica)
 import { playlistStore } from '../../../../features/musica/webview/playlists/playlistStore.js';
@@ -99,6 +100,11 @@ export function furnitureTargetAt(
   // Date jar room (features/frasco): the jar opens the ideas, the cork board the memories, the countdown the dates.
   const frasco = os.frascoFurnitureAt(worldX, worldY);
   if (frasco !== null) return target(frascoHint(frasco), () => frascoStore.openFor(frasco));
+
+  // HQ floor (features/mando): the guide opens the panel, each part's main piece opens it on its tab.
+  const mando = os.mandoFurnitureAt(worldX, worldY);
+  if (mando !== null)
+    return target(mandoHint(mando, mandoStore.get().guia), () => mandoStore.openFor(mando));
 
   // Deals kiosk (features/ofertas): search, watch and alerts.
   if (os.isOfertasAt(worldX, worldY)) return target(HINT_LABELS.ofertas, () => ofertasStore.open());

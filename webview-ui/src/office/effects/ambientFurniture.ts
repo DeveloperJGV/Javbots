@@ -37,6 +37,8 @@ import {
   JUKEBOX_RETRO_PERIOD_SEC,
   LAVA_BANDS,
   LAVA_CYCLE_STEP_SEC,
+  MANDO_GUIDE_BANDS,
+  MANDO_GUIDE_STEP_SEC,
   MATRIX_BANDS,
   MATRIX_CYCLE_STEP_SEC,
   NEON_CORE,
@@ -272,6 +274,8 @@ const AMBIENT_SPECS: Record<string, AmbientSpec> = {
     periodSec: RACK_BLINK_PERIOD_SEC,
     swapFraction: RACK_BLINK_FRACTION,
   },
+  // The HQ guide (features/mando): the energy bands in its tube rise
+  MANDO_GUIDE: { kind: 'cycle', colors: MANDO_GUIDE_BANDS, stepSec: MANDO_GUIDE_STEP_SEC },
   // Portals: the swirl bands turn round and round
   PORTAL_BLUE: { kind: 'cycle', colors: PORTAL_BLUE_BANDS, stepSec: PORTAL_CYCLE_STEP_SEC },
   PORTAL_ORANGE: { kind: 'cycle', colors: PORTAL_ORANGE_BANDS, stepSec: PORTAL_CYCLE_STEP_SEC },

@@ -148,6 +148,8 @@ components:
         - $ref: '#/components/schemas/FrascoStatus'
         # Personality screen of the freelance room (feature: features/perfil)
         - $ref: '#/components/schemas/PerfilStatus'
+        # HQ floor (feature: features/mando)
+        - $ref: '#/components/schemas/MandoStatus'
         # Agent searches with criteria (features/busquedas; rooms: features/directorio, features/freelance)
         - $ref: '#/components/schemas/SearchRoomStatus'
         # Freelance room: the owner's offer (feature: features/freelance)
@@ -2423,6 +2425,20 @@ components:
       type: string
       description: A block that can be started.
       enum: [focus, short, long]
+
+    MandoStatus:
+      description: >-
+        The HQ floor's guide, for its panel and hover sign: the name it shows, read from ~/.pixel-agents/mando.json
+        (ajustes.guia; a generic default without it). Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, guia]
+      properties:
+        type:
+          const: mandoStatus
+        guia:
+          type: string
+          description: The name shown on the guide's panel and hover sign.
 
     PerfilStatus:
       description: >-

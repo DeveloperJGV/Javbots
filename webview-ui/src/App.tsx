@@ -30,6 +30,8 @@ import { JardinPanel } from '../../features/jardin/webview/JardinPanel.js';
 import { useJardin } from '../../features/jardin/webview/useJardin.js';
 import { LibrosPanel } from '../../features/libros/webview/LibrosPanel.js';
 import { useLibros } from '../../features/libros/webview/useLibros.js';
+import { MandoPanel } from '../../features/mando/webview/MandoPanel.js';
+import { useMando } from '../../features/mando/webview/useMando.js';
 import { JukeboxPicker } from '../../features/musica/webview/JukeboxPicker.js';
 import { LyricBubble } from '../../features/musica/webview/LyricBubble.js';
 import { MusicColumn } from '../../features/musica/webview/MusicColumn.js';
@@ -126,6 +128,8 @@ function App() {
   usePomodoro(transport);
   // Optional feature (features/frasco): the date jar, sent when the page opens (the jar and the countdown need it)
   useFrasco(transport);
+  // Optional feature (features/mando): the HQ floor's guide, its name sent when the page opens
+  useMando(transport);
   // Optional feature (features/ofertas): the deals finder, sent when the page opens (the kiosk lights with alerts)
   useOfertas(transport);
   // Optional feature (features/decks): the Yu-Gi-Oh! deck boxes, from the shelf (or the page's #decks hash)
@@ -753,6 +757,8 @@ function App() {
         <PomodoroPanel transport={transport} />
         {/* Optional feature (features/frasco): the date jar, from the jar, the cork board or the countdown */}
         <FrascoPanel transport={transport} />
+        {/* Optional feature (features/mando): the HQ panel, from the guide or a part's main piece */}
+        <MandoPanel />
         {/* Optional feature (features/ofertas): the deals finder, from the kiosk (or the page's #ofertas hash) */}
         <OfertasPanel transport={transport} />
         {/* Optional feature (features/decks): the deck boxes, from the shelf (or the page's #decks hash) */}
