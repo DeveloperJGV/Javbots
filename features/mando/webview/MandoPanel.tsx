@@ -6,6 +6,7 @@ import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { Modal } from '../../../webview-ui/src/components/ui/Modal.js';
 import { MANDO_SOON_TITLE, MANDO_TABS } from './constants.js';
 import { MandoListaVista } from './MandoListaVista.js';
+import { MandoProyectosVista } from './MandoProyectosVista.js';
 import { MandoQueVieneVista } from './MandoQueVieneVista.js';
 import { mandoStore } from './mandoStore.js';
 
@@ -18,7 +19,7 @@ const PLACEHOLDER_ROWS = ['w-3/4', 'w-1/2', 'w-2/3'];
  * later, and until then their tab says what it will hold.
  */
 export function MandoPanel({ transport }: { transport: MessageTransport }) {
-  const { guia, open, tab, lista, queViene, enviando } = useSyncExternalStore(
+  const { guia, open, tab, lista, queViene, proyectos, enviando } = useSyncExternalStore(
     mandoStore.subscribe,
     mandoStore.get,
     mandoStore.get,
@@ -33,6 +34,11 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
   useEffect(() => {
     if (verQueViene) transport.send({ type: 'refreshMandoQueViene' });
   }, [verQueViene, transport]);
+  // And the projects, from disk, each time their tab shows
+  const verProyectos = open && tab === 'proyectos';
+  useEffect(() => {
+    if (verProyectos) transport.send({ type: 'refreshMandoProyectos' });
+  }, [verProyectos, transport]);
   if (!open) return null;
   const current = MANDO_TABS.find((t) => t.id === tab) ?? MANDO_TABS[0];
   const send = (msg: ClientMessage) => {
@@ -73,6 +79,14 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
             className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
           >
             <MandoQueVieneVista qv={queViene} send={(m) => transport.send(m)} />
+          </section>
+        ) : current.id === 'proyectos' ? (
+          <section
+            role="tabpanel"
+            aria-label={current.label}
+            className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
+          >
+            <MandoProyectosVista pr={proyectos} lista={lista} send={(m) => transport.send(m)} />
           </section>
         ) : (
           <section

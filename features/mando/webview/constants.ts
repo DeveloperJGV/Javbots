@@ -88,3 +88,26 @@ export const BOARD_PILL_H = 2;
 /** The area wiped before drawing (under the day headers, above the board's foot). */
 export const BOARD_AREA_Y = 9;
 export const BOARD_AREA_H = 16;
+
+/** Projects: items shown per project before "Ver todos". */
+export const PROYECTO_ITEMS_VISIBLES = 3;
+
+/**
+ * The plan table (arte/armar.py mesa_planos()): a pin on its blueprint for each project with pending items, in this
+ * order, up to as many as there are spots; the drawn sample pin is wiped first. Without projects, a bare blueprint.
+ */
+/** The blueprint's grid line under the drawn sample pin (what the pin is wiped with). */
+export const PLAN_GRID = '#1d4478';
+export const PLAN_PIN = '#ff8a3d';
+export const PLAN_PIN_HEAD = '#ffd2b0';
+export const PLAN_SAMPLE_PIN: readonly [number, number] = [15, 14];
+export const PLAN_PIN_SPOTS: readonly (readonly [number, number])[] = [
+  [9, 14],
+  [16, 16],
+  [20, 13],
+  [4, 12],
+  [20, 18],
+  [4, 18],
+  [13, 17],
+  [15, 13],
+];

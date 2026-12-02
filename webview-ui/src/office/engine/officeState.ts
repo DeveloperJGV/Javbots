@@ -1355,8 +1355,9 @@ export class OfficeState {
       accesosStore.get().status,
       this.furnitureAnimTimer,
     );
-    // Optional feature: the HQ's wall board shows what's coming in the next days (features/mando)
-    const withMando = applyMandoFurniture(withAccesos, mandoStore.get().queViene);
+    // Optional feature: the HQ's wall board shows what's coming, its plan table the projects with pending items (features/mando)
+    const mando = mandoStore.get();
+    const withMando = applyMandoFurniture(withAccesos, mando.queViene, mando.proyectos);
     // Private packs (webview-ui/src/packs/registry.ts)
     const withPacks = applyPackFurniture(withMando, {
       timeSec: this.furnitureAnimTimer,

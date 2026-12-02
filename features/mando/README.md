@@ -12,7 +12,7 @@ el panel va a llenar por partes:
 | Taller    | cuarto de la derecha             | `MANDO_WORKBENCH` (banco de trabajo)                    |
 | Agenda    | cuarto de abajo, vacío por ahora | mide lo mismo que el cuarto de agenda del piso Personal |
 
-Las pestañas **Lista** y **Qué viene** ya funcionan (ver abajo); las demás solo dicen qué van a tener.
+Las pestañas **Lista**, **Qué viene** y **Proyectos** ya funcionan (ver abajo); las demás solo dicen qué van a tener.
 
 ## La Lista
 
@@ -56,6 +56,26 @@ El HQ no crea, cambia ni avisa nada de otros lugares: lee con la misma sesión d
 simulada) cada 10 minutos, al abrir la pestaña o con «Actualizar». Un nombre que no existe en Google se marca en el
 panel y lo demás se sigue mostrando.
 
+## Proyectos
+
+Los pendientes de cada proyecto y las notas de pendientes, **solo de lectura** y leídos de archivos locales, sin IA:
+
+- **Proyectos:** en cada subcarpeta directa de las carpetas de `ajustes.proyectos` se busca `PLAN.md`,
+  `docs/PLAN.md` o `ia/PLAN.md` (el primero que haya). Sus pendientes son las casillas abiertas (`- [ ]`); un plan
+  sin ninguna casilla da las viñetas de primer nivel bajo encabezados como «Pendientes», «Falta», «Siguiente» o
+  «Por hacer». Cada proyecto dice cuántos tiene, enseña los tres primeros (y el resto al desplegar) y cuándo cambió
+  su plan; los movidos más recientemente van primero.
+- **Notas:** los archivos `pendiente-*.md` de la carpeta de `ajustes.notas`, con el `description` de su frontmatter.
+
+«Subir a la Lista» crea una tarea en la Lista con `o=proyecto:<carpeta>` u `o=cerebro:<nota>` (un espacio o un `]`
+en el nombre va como `%20` o `%5D`). Antes de crear se relee la lista: si ya hay una con ese origen y título, hecha o
+no, no se duplica. Se lee al arrancar la oficina, al abrir la pestaña y con «Actualizar»; nada vigila el disco. La
+mesa de planos pone un alfiler en su plano por cada proyecto con pendientes.
+
+Límites: hasta 10 carpetas raíz y 300 proyectos por raíz (las ocultas no cuentan), 512 KB por plan (uno más grande
+se lee hasta ahí y se avisa) y 200 notas. Nunca se sigue un enlace simbólico ni una unión de carpetas, ni se sale de
+las raíces, y nunca se escribe en un proyecto ni en una nota. El texto de los planes solo viaja a páginas con token.
+
 ## Archivos
 
 - `arte/armar.py`: dibuja los muebles del piso (paleta arriba del archivo) en `assets/furniture/`.
@@ -64,7 +84,8 @@ panel y lo demás se sigue mostrando.
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente
   real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
-  lee en `queViene.ts` (con `lecturaGoogle.ts`, solo GET) y lo arma en `core/queViene.ts`.
+  lee en `queViene.ts` (con `lecturaGoogle.ts`, solo GET) y lo arma en `core/queViene.ts`. Los proyectos se leen
+  en `proyectos.ts`, y sus pendientes se sacan del texto en `core/proyectos.ts`.
 - `webview/`: el panel, su store, qué abre cada pieza y el tablero vivo (`mandoFurniture.ts`).
 
 ## Ajustes (`~/.pixel-agents/mando.json`)
@@ -81,3 +102,5 @@ Nunca va al repo. Los `ajustes` solo se leen; la caché de la lista se escribe a
 | `ajustes.calendarios`  | Calendarios de Google que lee «Qué viene», por nombre.                              | ninguno    |
 | `ajustes.listas`       | Listas de Google Tasks que lee «Qué viene», por nombre (además de la del HQ).       | ninguna    |
 | `ajustes.diasQueViene` | Días que muestra «Qué viene», hoy incluido (1 a 60).                                | `14`       |
+| `ajustes.proyectos`    | Carpetas donde viven los proyectos (una ruta o una lista; `~` es la de inicio).     | ninguna    |
+| `ajustes.notas`        | Carpeta de las notas `pendiente-*.md`.                                              | ninguna    |

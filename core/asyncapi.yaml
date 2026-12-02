@@ -249,6 +249,8 @@ components:
         - $ref: '#/components/schemas/EditarMandoTarea'
         - $ref: '#/components/schemas/PalomearMandoTarea'
         - $ref: '#/components/schemas/BorrarMandoTarea'
+        - $ref: '#/components/schemas/RefreshMandoProyectos'
+        - $ref: '#/components/schemas/SubirMandoPendiente'
         # Date jar (feature: features/frasco)
         - $ref: '#/components/schemas/RefreshFrasco'
         - $ref: '#/components/schemas/SaveFrascoIdea'
@@ -2450,6 +2452,132 @@ components:
           $ref: '#/components/schemas/MandoLista'
         queViene:
           $ref: '#/components/schemas/MandoQueViene'
+        proyectos:
+          $ref: '#/components/schemas/MandoProyectos'
+
+    MandoProyectos:
+      description: >-
+        The HQ's projects, read only from local files: the pending items of each project's plan (PLAN.md,
+        docs/PLAN.md or ia/PLAN.md under the root folders named in mando.json, ajustes.proyectos) and the
+        pendiente-*.md notes of the folder in ajustes.notas. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [estado, sinAjustes, raices, proyectos, notas]
+      properties:
+        estado:
+          $ref: '#/components/schemas/MandoProyectosEstado'
+        sinAjustes:
+          type: boolean
+          description: mando.json names no project root and no notes folder (the panel says how to add them).
+        raices:
+          type: array
+          items:
+            $ref: '#/components/schemas/MandoRaiz'
+        proyectos:
+          type: array
+          description: Projects with a plan, the plan changed most recently first.
+          items:
+            $ref: '#/components/schemas/MandoProyecto'
+        notas:
+          type: array
+          description: Pending notes, the newest first.
+          items:
+            $ref: '#/components/schemas/MandoNota'
+        notasRuta:
+          type: string
+        notasFalta:
+          type: boolean
+          description: The notes folder isn't there.
+        notasRecortadas:
+          type: boolean
+          description: There were more notes than are listed.
+        leida:
+          type: string
+          description: ISO time of the last read.
+        aviso:
+          type: string
+          description: What happened with the last upload to the list.
+
+    MandoProyectosEstado:
+      description: cargando until the first read, then ok.
+      type: string
+      enum: [cargando, ok]
+
+    MandoRaiz:
+      description: A root folder of projects, as named in mando.json.
+      type: object
+      additionalProperties: false
+      required: [ruta]
+      properties:
+        ruta:
+          type: string
+        falta:
+          type: boolean
+          description: It isn't there, or isn't a folder.
+        recortada:
+          type: boolean
+          description: It has more folders than are read.
+
+    MandoProyecto:
+      description: One project folder with a plan.
+      type: object
+      additionalProperties: false
+      required: [clave, carpeta, plan, modificado, total, pendientes]
+      properties:
+        clave:
+          type: string
+        carpeta:
+          type: string
+          description: The folder's name.
+        plan:
+          type: string
+          description: The plan's path inside the folder (PLAN.md, docs/PLAN.md or ia/PLAN.md).
+        modificado:
+          type: string
+          description: ISO time the plan last changed.
+        total:
+          type: integer
+          description: How many pending items it has (pendientes may hold fewer).
+        pendientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MandoPendiente'
+        recortado:
+          type: boolean
+          description: The plan is too big; only its start was read.
+
+    MandoPendiente:
+      description: One pending item of a project's plan.
+      type: object
+      additionalProperties: false
+      required: [clave, texto]
+      properties:
+        clave:
+          type: string
+        texto:
+          type: string
+        subido:
+          type: boolean
+          description: The HQ list already has it (same origin and title).
+
+    MandoNota:
+      description: One pendiente-*.md note.
+      type: object
+      additionalProperties: false
+      required: [clave, nombre, modificado]
+      properties:
+        clave:
+          type: string
+        nombre:
+          type: string
+          description: The file name without .md.
+        descripcion:
+          type: string
+          description: The description of its frontmatter.
+        modificado:
+          type: string
+        subido:
+          type: boolean
 
     MandoLista:
       description: >-
@@ -3166,6 +3294,28 @@ components:
         taskId:
           type: string
         updated:
+          type: string
+
+    RefreshMandoProyectos:
+      description: Read the HQ's projects and pending notes from disk again now (its tab opened). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshMandoProyectos
+
+    SubirMandoPendiente:
+      description: >-
+        Add a project's pending item or a pending note (by its clave in the last read) to the HQ list, unless it is
+        there already. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, clave]
+      properties:
+        type:
+          const: subirMandoPendiente
+        clave:
           type: string
 
     RefreshFrasco:

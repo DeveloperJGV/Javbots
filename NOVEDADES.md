@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **«Proyectos» en el HQ.** La pestaña lee, sin escribir nada, los pendientes de los planes de cada proyecto y las
+  notas de pendientes de las carpetas que se nombran en los ajustes. Cada pendiente se puede subir a la Lista con un
+  botón, sin duplicarlo. La mesa de planos pone un alfiler por cada proyecto con pendientes.
 - **El elevador dice «HQ».** El botón del piso HQ ya no dice «2»: dice «HQ», igual que el letrero de arriba y la
   ayuda («Ir a HQ»). Un piso puede declarar el texto de su botón.
 - **Tareas repetidas palomeadas en el teléfono.** Si una tarea de la Lista que se repite se palomea desde la app de

@@ -58,3 +58,17 @@ export const MANDO_NOTES_MAX = 4000;
  * "1" for one in memory. Unset (the default): the office's real Google session.
  */
 export const MANDO_SIMULATED_ENV = 'PIXEL_AGENTS_MANDO_SIMULADO';
+
+/** Projects (mando.json → ajustes.proyectos / ajustes.notas): read from disk when its tab opens, never watched. */
+/** The plan files looked for in each project folder, in this order. */
+export const MANDO_PLAN_FILES = ['PLAN.md', 'docs/PLAN.md', 'ia/PLAN.md'] as const;
+/** Root folders read at most, and project folders read at most in each. */
+export const MANDO_PROJECT_ROOTS_MAX = 10;
+export const MANDO_PROJECT_DIRS_MAX = 300;
+/** Only this much of a plan is read (a bigger one is read up to here, and said so). */
+export const MANDO_PLAN_BYTES_MAX = 512 * 1024;
+/** Items of one project sent to the page (the count is always the real one). */
+export const MANDO_PLAN_ITEMS_MAX = 200;
+/** Pending notes (pendiente-*.md) listed at most, and how much of each is read (its frontmatter is at the top). */
+export const MANDO_NOTES_FILES_MAX = 200;
+export const MANDO_NOTE_BYTES_MAX = 64 * 1024;

@@ -9,11 +9,13 @@ import {
   claveDe,
   escribirNotas,
   esHora,
+  esOrigen,
   esRepeticion,
   type MandoMarca,
   marcaDeAdopcion,
   nuevoId,
 } from '../core/marca.js';
+import { mismoTitulo } from '../core/proyectos.js';
 import { esDia, hoyDe, siguienteDia } from '../core/repeticion.js';
 import {
   CAMPOS,
@@ -401,6 +403,40 @@ export function createMandoLista(opts: MandoListaOptions) {
           notes: escribirNotas(e.texto, marca),
           ...(e.due ? { due: e.due } : {}),
         });
+      }),
+
+    /**
+     * Adds an item brought from elsewhere (a project's plan, a pending note) with its origin, unless the list already
+     * has one with that origin and title, done or not: the list is read again first, so it is never added twice.
+     */
+    subir: (s: { titulo: string; texto: string; origen: string }) =>
+      enCola(async (): Promise<'creada' | 'yaEstaba' | 'sinLista' | 'error'> => {
+        if (!fuente || fuente.estado() !== 'ok') {
+          await sincronizarAhora();
+          return 'sinLista';
+        }
+        aviso = undefined;
+        let r: 'creada' | 'yaEstaba' | 'error';
+        try {
+          const e = validarEntrada({ titulo: s.titulo, notas: s.texto });
+          if (!esOrigen(s.origen)) throw new Rechazo('El origen no es válido.');
+          const actuales = await leerLista();
+          if (actuales.some((t) => t.marca?.o === s.origen && mismoTitulo(t.titulo, e.titulo)))
+            r = 'yaEstaba';
+          else {
+            await cliente().crear(listId as string, {
+              title: e.titulo,
+              notes: escribirNotas(e.texto, { id: nuevoId(random), n: 1, o: s.origen }),
+            });
+            r = 'creada';
+          }
+        } catch (err) {
+          aviso = err instanceof Rechazo ? err.message : describir(err);
+          console.warn(`${LOG_PREFIX} No pude subir a la lista:`, (err as Error).message);
+          r = 'error';
+        }
+        await sincronizarAhora();
+        return r;
       }),
 
     editar: (taskId: string, visto: string, entrada: MandoTareaEntrada) =>
