@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **Personajes del HQ.** El guía ya vive en su tubo de luz, con tres caras: discreto, abierto y hablando. A sus lados
+  hay dos ayudantes, uno por máquina, que dicen si están trabajando, esperando o avisando. El de esta oficina lleva un
+  Javbot por agente activo. En la pared, un reloj de puntos da la hora.
 - **«Proyectos» en el HQ.** La pestaña lee, sin escribir nada, los pendientes de los planes de cada proyecto y las
   notas de pendientes de las carpetas que se nombran en los ajustes. Cada pendiente se puede subir a la Lista con un
   botón, sin duplicarlo. La mesa de planos pone un alfiler por cada proyecto con pendientes.

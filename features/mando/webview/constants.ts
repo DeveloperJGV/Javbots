@@ -11,6 +11,19 @@ export const MANDO_WORKBENCH = 'MANDO_WORKBENCH';
 /** The guide's name until the server says another one (mando.json, ajustes.guia). */
 export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
 
+/** The room's wall clock: on the HQ floor it shows the time as a dot matrix (personajes/reloj.ts). */
+export const MANDO_CLOCK = 'MANDO_CLOCK';
+
+/** The two helpers by the guide, one per machine (drawn live, not in the plan): the tall floating one and the short one
+ *  on wheels. Their names come from mando.json (ajustes.ayudantes); these until the server says. */
+export const MANDO_HELPER_A = 'MANDO_HELPER_A';
+export const MANDO_HELPER_B = 'MANDO_HELPER_B';
+export const MANDO_HELPER_TYPES: Readonly<Record<string, 'a' | 'b'>> = {
+  [MANDO_HELPER_A]: 'a',
+  [MANDO_HELPER_B]: 'b',
+};
+export const MANDO_DEFAULT_HELPERS = { a: 'Ayudante A', b: 'Ayudante B', local: 'b' } as const;
+
 export type MandoTab = 'lista' | 'queViene' | 'proyectos' | 'taller';
 
 export interface MandoTabInfo {
@@ -111,3 +124,133 @@ export const PLAN_PIN_SPOTS: readonly (readonly [number, number])[] = [
   [13, 17],
   [15, 13],
 ];
+
+/* ============================ paleta «Puente» ============================ */
+/**
+ * Paleta «Puente» del HQ: azul profundo, cian y un toque magenta. Todo el arte de los personajes del piso (el guía,
+ * los dos ayudantes, Javbot y Javbit) y el reloj de matriz sale de estas constantes (personajes/): cambiar el look es
+ * cambiar estos colores (y volver a correr `node features/mando/arte/personajes.mjs` para el PNG del catálogo).
+ */
+
+/** La sala y sus muebles. */
+export const PUENTE = {
+  bg: '#05070f',
+  star: '#53648f',
+  floor: '#0f1a33',
+  floor2: '#132142',
+  floorLine: '#1a2d57',
+  ring: '#1f4a80',
+  wall: '#22335c',
+  wallEdge: '#3d5a9a',
+  face: '#16234a',
+  face2: '#1b2b58',
+  shop: '#111a2e',
+  shop2: '#18233d',
+  metal: '#7d8bb0',
+  metalL: '#b4c2e6',
+  metalD: '#3b4566',
+  conTop: '#2a3c6b',
+  conFront: '#18254a',
+  conEdge: '#4a68a8',
+  screen: '#06222e',
+  on: '#38e1ff',
+  on2: '#ff4fd8',
+  dim: '#0f4a5c',
+  shadow: '#08101f',
+  label: '#2d4a85',
+} as const;
+
+/** Los tonos de un tubo de luz. */
+export interface TonoTubo {
+  edge: string;
+  light: string;
+  glow: string;
+  dark: string;
+  core: string;
+  deep: string;
+}
+
+/** El tubo del guía, discreto (cian). */
+export const TUBO: TonoTubo = {
+  edge: '#9ff4ff',
+  light: '#6fe9ff',
+  glow: '#1fb6dd',
+  dark: '#0b5f7a',
+  core: '#e6fdff',
+  deep: '#04303f',
+};
+
+/** El tubo del guía, abierto (magenta). */
+export const TUBO_ABIERTO: TonoTubo = {
+  edge: '#ffc2f2',
+  light: '#ff8fe6',
+  glow: '#c43bb0',
+  dark: '#6b1a60',
+  core: '#fff0fc',
+  deep: '#3a0d36',
+};
+
+/** Detalles fijos de la cara del guía: el pelo por dentro, los lentes, su brillo y el blanco de los ojos. */
+export const GUIA_PELO = '#04202e';
+export const GUIA_LENTES = '#010308';
+export const GUIA_BRILLO = '#ffffff';
+export const GUIA_OJO = '#ffffff';
+/** La franja de luz detrás de la cara suelta (hoja de estados): discreta y abierta, renglón par e impar. */
+export const GUIA_FRANJA = {
+  discreto: ['#0e3c52', '#0b3346'],
+  abierto: ['#4a1446', '#3a0d36'],
+} as const;
+/** Destello blanco (chispas, avisos, brillo de la lupa). */
+export const DESTELLO = '#ffffff';
+
+/** El ayudante alto que flota: su cuerpo y su cabeza (un pixel grande) en calma o cuando algo espera. */
+export const FLOTANTE_CUERPO: Record<string, string> = { W: '#eaf4ff', w: '#aebfd8', c: '#38e1ff' };
+export const FLOTANTE_CABEZA = {
+  calm: ['#38e1ff', '#c9f8ff', '#1592ad'],
+  wait: ['#ff4fd8', '#ffc2f2', '#a3268c'],
+} as const;
+/** Los cuadritos (Javbots) que orbitan al alto, los que descansan en su pecho y el aviso. */
+export const FLOTANTE_CUADRO = '#9ff4ff';
+export const FLOTANTE_CUADRO_SOMBRA = '#3aa9c4';
+export const FLOTANTE_CUADRO_PECHO = '#38c5e6';
+export const AVISO_CLARO = '#ffd6f6';
+
+/** El ayudante bajito con ruedas: cuerpo, pantalla, antena y lupa. */
+export const RODANTE: Record<string, string> = {
+  E: '#38e1ff',
+  B: '#30509f',
+  b: '#20377a',
+  K: '#03121a',
+  t: '#5a6a99',
+  l: '#b4c2e6',
+  r: '#7389b6',
+  k: '#0a0f22',
+  a: '#7d8bb0',
+  M: '#ff4fd8',
+};
+export const RODANTE_RUEDA_GIRA = '#2a3560';
+export const RODANTE_PUERTA = '#06111c';
+export const RODANTE_ANTENA_APAGADA = '#6b1a60';
+export const RODANTE_BLOQUES = ['#1f6f8a', '#1592ad', '#9ff4ff'] as const;
+export const RODANTE_BOCA = '#d4ecff';
+export const RODANTE_VIDRIO = '#9ff4ff';
+
+/** Javbot (el robotito) y Javbit (la chispa de un pixel que gira a su alrededor). */
+export const JAVBOT = {
+  antena: '#38e1ff',
+  cuerpo: '#2b4290',
+  ojo: '#9ff4ff',
+  pie: '#152354',
+} as const;
+export const JAVBIT = ['#ffffff', '#9ff4ff'] as const;
+
+/** El reloj de matriz de puntos: punto prendido, punto apagado, los dos puntos en su medio segundo apagado, marco. */
+export const RELOJ = {
+  on: '#38e1ff',
+  onAbierto: '#ff4fd8',
+  off: '#13284a',
+  colonOff: '#1d5a7a',
+  pantalla: '#05070f',
+  marco: '#3b4566',
+  marcoLuz: '#7d8bb0',
+} as const;

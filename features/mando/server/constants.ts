@@ -15,7 +15,10 @@ export const MANDO_DATA_FILE = 'mando.json';
 export const MANDO_DATA_VERSION = 1;
 /** The guide's name when mando.json doesn't set one (ajustes.guia). */
 export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
-/** Longest guide name shown (a longer one is cut). */
+/** The helpers' names when mando.json doesn't set them (ajustes.ayudantes.a / .b). */
+export const MANDO_DEFAULT_HELPER_A = 'Ayudante A';
+export const MANDO_DEFAULT_HELPER_B = 'Ayudante B';
+/** Longest guide or helper name shown (a longer one is cut). */
 export const MANDO_GUIDE_NAME_MAX = 40;
 
 export const LOG_PREFIX = '[Mando]';

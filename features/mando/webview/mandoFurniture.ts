@@ -13,6 +13,8 @@ import {
   BOARD_PILLS,
   BOARD_SCREEN,
   BOARD_TODAY_LINE,
+  MANDO_CLOCK,
+  MANDO_GUIDE,
   MANDO_PLAN_TABLE,
   MANDO_UPCOMING_BOARD,
   PLAN_GRID,
@@ -21,6 +23,8 @@ import {
   PLAN_PIN_SPOTS,
   PLAN_SAMPLE_PIN,
 } from './constants.js';
+import { relojSprite } from './personajes/reloj.js';
+import { anclarGuia } from './personajes/vivo.js';
 import { columnasTablero } from './queVieneTexto.js';
 
 const baseType = (type: string | undefined) => (type ?? '').split(':')[0];
@@ -84,20 +88,29 @@ export function mesaSprite(sprite: SpriteData, pins: number): SpriteData {
 
 /**
  * The HQ floor follows its parts: the wall board shows the next days, the plan table a pin per project with pending
- * items. A part that hasn't been read yet stays as drawn.
+ * items. A part that hasn't been read yet stays as drawn. The guide's piece only marks where the guide stands: the
+ * guide and its helpers are drawn live, every frame (personajes/vivo.ts); on its floor the wall clock is a dot matrix.
  */
 export function applyMandoFurniture(
   instances: FurnitureInstance[],
   qv: MandoQueViene | undefined,
   proyectos?: MandoProyectos,
+  opts: { ahora?: Date; abierto?: boolean } = {},
 ): FurnitureInstance[] {
-  if (!qv && !proyectos) return instances;
-  return instances.map((f) => {
+  const guia = instances.find((f) => baseType(f.type) === MANDO_GUIDE);
+  anclarGuia(guia ? { x: guia.x, y: guia.y, zY: guia.zY } : null);
+  if (!guia && !qv && !proyectos) return instances;
+  const out: FurnitureInstance[] = [];
+  for (const f of instances) {
     const base = baseType(f.type);
+    if (base === MANDO_GUIDE) continue;
     let sprite = f.sprite;
     if (qv && base === MANDO_UPCOMING_BOARD) sprite = tableroSprite(f.sprite, qv);
     else if (proyectos?.estado === 'ok' && base === MANDO_PLAN_TABLE)
       sprite = mesaSprite(f.sprite, proyectosConPendientes(proyectos));
-    return sprite === f.sprite ? f : { ...f, sprite };
-  });
+    else if (guia && base === MANDO_CLOCK)
+      sprite = relojSprite(opts.ahora ?? new Date(), { abierto: opts.abierto });
+    out.push(sprite === f.sprite ? f : { ...f, sprite });
+  }
+  return out;
 }

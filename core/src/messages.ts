@@ -1265,6 +1265,7 @@ export interface MandoStatus {
   lista?: MandoLista;
   queViene?: MandoQueViene;
   proyectos?: MandoProyectos;
+  ayudantes?: MandoAyudantes;
 }
 
 export interface MandoLista {
@@ -1370,6 +1371,14 @@ export interface MandoNota {
   modificado: string;
   subido?: boolean;
 }
+
+export interface MandoAyudantes {
+  a: string;
+  b: string;
+  local: MandoAyudanteId;
+}
+
+export type MandoAyudanteId = 'a' | 'b';
 
 export interface SearchRoomStatus {
   type: 'searchRoomStatus';
@@ -2268,10 +2277,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1248;
+  action: AnonymousSchema_1250;
 }
 
-export type AnonymousSchema_1248 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1250 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

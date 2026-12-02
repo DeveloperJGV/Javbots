@@ -1,8 +1,7 @@
 # Arma los muebles del piso HQ (acero azul, cian holográfico y verde menta), dibujados por código. Arte provisional:
 # cambiar el look es cambiar la paleta de abajo o reemplazar los PNG.
 # Uso: python features/mando/arte/armar.py [muestra.png]
-#   MANDO_GUIDE           el guía: tubo de vidrio 48x64 (3x4, dos filas de fondo) con una cabeza holográfica y bandas
-#                         de energía que suben (las 4 GUIA_BANDAS: la página las hace girar, webview-ui/src/constants.ts).
+#   (MANDO_GUIDE, el guía, ya no sale de aquí: lo dibuja personajes.mjs con el mismo dibujo que la oficina anima.)
 #   MANDO_LIST_PODIUM     atril con pantalla 16x32: renglones con casillas (la lista).
 #   MANDO_UPCOMING_BOARD  tablero de pared 48x32: cinco días con sus pendientes en fila (qué viene).
 #   MANDO_PLAN_TABLE      mesa de planos 32x32 (2x2): plano azul, regla y rollos (proyectos).
@@ -46,7 +45,6 @@ SOMBRA = rgb('#000000', 70)
 VIDRIO_LINEA = rgb('#5d7d96')
 VIDRIO_LUZ = rgb('#a8e8f5')
 # Las bandas de energía del tubo, de la más oscura a la más clara: se repiten de abajo arriba y giran (ver arriba)
-GUIA_BANDAS = [rgb('#0d3247'), rgb('#124862'), rgb('#185f7e'), rgb('#1f789b')]
 # La cabeza holográfica (no comparte color con las bandas, que giran)
 HOLO = rgb('#8ff4ff')
 HOLO_MEDIO = rgb('#4cc9e2')
@@ -98,74 +96,6 @@ def sombra_piso(px, cx, y, rx):
         px[x, y] = SOMBRA
     for x in range(cx - rx + 2, cx + rx - 1):
         px[x, y + 1] = SOMBRA
-
-
-def guia():
-    im = Image.new('RGBA', (48, 64), T)
-    px = im.load()
-    sombra_piso(px, 24, 61, 20)
-    # Base: plataforma de acero con una franja de luz cian y tres focos
-    caja(px, 4, 48, 40, 13, ACERO, ACERO_CLARO, ACERO_OSC)
-    rect(px, 7, 45, 34, 4, CONTORNO)
-    rect(px, 8, 46, 32, 2, ACERO_CLARO)
-    hline(px, 8, 39, 46, ACERO_LUZ)
-    hline(px, 6, 41, 53, CIAN_OSC)
-    hline(px, 8, 39, 53, CIAN)
-    for x in (14, 23, 32):
-        rect(px, x, 56, 2, 2, MENTA)
-    px[41, 56] = AVISO
-    # Tubo: contorno, bandas que suben y brillo del vidrio
-    for y in range(8, 45):
-        for x in range(10, 38):
-            px[x, y] = GUIA_BANDAS[(y // 2) % 4]
-    vline(px, 9, 8, 44, CONTORNO)
-    vline(px, 38, 8, 44, CONTORNO)
-    vline(px, 10, 8, 44, VIDRIO_LINEA)
-    vline(px, 37, 8, 44, VIDRIO_LINEA)
-    vline(px, 13, 10, 42, VIDRIO_LUZ)
-    vline(px, 14, 12, 20, VIDRIO_LUZ)
-    # Cabeza holográfica: un óvalo de luz con renglones, ojos y boca (genérica, sin parecido con nadie)
-    cx, cy, rx, ry = 23.5, 23.5, 8.5, 10.5
-    for y in range(12, 36):
-        for x in range(14, 34):
-            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-            if d <= 1.0:
-                c = HOLO
-                if x > cx + 3 or y > cy + 6:
-                    c = HOLO_MEDIO
-                if d > 0.78:
-                    c = HOLO_OSC
-                if y % 3 == 0:
-                    c = HOLO_MEDIO if c == HOLO else HOLO_OSC
-                px[x, y] = c
-            elif d <= 1.35:
-                px[x, y] = HOLO_HALO
-    # Frente y ojos
-    hline(px, 18, 21, 19, HOLO_OSC)
-    hline(px, 26, 29, 19, HOLO_OSC)
-    rect(px, 18, 21, 4, 2, HOLO_OJO)
-    rect(px, 26, 21, 4, 2, HOLO_OJO)
-    px[19, 21] = CIAN_LUZ
-    px[27, 21] = CIAN_LUZ
-    vline(px, 23, 23, 26, HOLO_OSC)
-    hline(px, 21, 26, 29, HOLO_OJO)
-    hline(px, 22, 25, 30, HOLO_OSC)
-    # Cuello y hombros que se desvanecen hacia la base
-    for y in range(35, 42):
-        half = 4 + (y - 35) * 2
-        for x in range(int(cx - half), int(cx + half) + 1):
-            if 11 <= x <= 36:
-                px[x, y] = HOLO_HALO if (x + y) % 2 else HOLO_OSC
-    # Tapa de arriba: aro de acero y una luz menta
-    caja(px, 7, 3, 34, 6, ACERO, ACERO_LUZ, ACERO_OSC)
-    hline(px, 10, 37, 5, ACERO_CLARO)
-    rect(px, 21, 0, 6, 3, CONTORNO)
-    rect(px, 22, 1, 4, 2, MENTA)
-    px[22, 1] = CIAN_LUZ
-    # Aro de abajo del tubo
-    rect(px, 7, 43, 34, 3, CONTORNO)
-    hline(px, 8, 39, 44, ACERO_CLARO)
-    return im
 
 
 def atril():
@@ -320,7 +250,6 @@ def manifest(id_, nombre, im, fw, fh, bg, categoria, pared=False):
 
 
 PIEZAS = [
-    ('MANDO_GUIDE', 'Guía del mando', guia, 3, 4, 2, 'misc', False),
     ('MANDO_LIST_PODIUM', 'Atril de la lista', atril, 1, 2, 1, 'electronics', False),
     ('MANDO_UPCOMING_BOARD', 'Tablero de qué viene', tablero, 3, 2, 0, 'wall', True),
     ('MANDO_PLAN_TABLE', 'Mesa de planos', mesa_planos, 2, 2, 1, 'desks', False),

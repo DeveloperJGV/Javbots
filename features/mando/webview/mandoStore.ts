@@ -6,13 +6,25 @@ import type {
 } from '../../../core/src/messages.js';
 import {
   MANDO_DEFAULT_GUIDE_NAME,
+  MANDO_DEFAULT_HELPERS,
   MANDO_GUIDE,
+  MANDO_HELPER_TYPES,
   MANDO_TAB_OF,
   MANDO_TABS,
   type MandoTab,
 } from './constants.js';
 
 const baseType = (type: string | undefined): string => (type ?? '').split(':')[0];
+
+/** The two helpers' visible names and which one is this office's machine (mando.json, ajustes.ayudantes). */
+export interface MandoAyudantes {
+  a: string;
+  b: string;
+  local: 'a' | 'b';
+}
+
+/** What each helper is doing, as last drawn (personajes/vivo.ts). */
+export type MandoAyudantesInfo = Record<'a' | 'b', { estado: string; detalle: string }>;
 
 export interface MandoState {
   /** The guide's name (the server's, or the default until it speaks). */
@@ -27,6 +39,10 @@ export interface MandoState {
   proyectos?: MandoProyectos;
   /** A change was sent and its answer hasn't come yet. */
   enviando: boolean;
+  /** The HQ is open (the guide lowers its glasses, its tube turns magenta). The lock that sets it comes later. */
+  abierto: boolean;
+  /** The helpers' names and which one is this office's. */
+  ayudantes: MandoAyudantes;
 }
 
 /** The HQ floor (features/mando), outside React: the panel reads it, the office asks it what a click opens. */
@@ -36,7 +52,10 @@ class MandoStore {
     open: false,
     tab: 'lista',
     enviando: false,
+    abierto: false,
+    ayudantes: { ...MANDO_DEFAULT_HELPERS },
   };
+  private ayudantesInfo: MandoAyudantesInfo | null = null;
   private listeners = new Set<() => void>();
 
   get = (): MandoState => this.state;
@@ -57,6 +76,7 @@ class MandoStore {
       ...(status.lista ? { lista: status.lista } : {}),
       ...(status.queViene ? { queViene: status.queViene } : {}),
       ...(status.proyectos ? { proyectos: status.proyectos } : {}),
+      ...(status.ayudantes ? { ayudantes: status.ayudantes } : {}),
       enviando: false,
     });
   }
@@ -75,6 +95,23 @@ class MandoStore {
     this.open(MANDO_TAB_OF[baseType(type)]);
   }
 
+  /** Opens or closes the HQ (the guide's open face). */
+  setAbierto(abierto: boolean): void {
+    if (abierto !== this.state.abierto) this.set({ abierto });
+  }
+
+  /** What the helpers are doing now (no listeners: it changes with every frame drawn). */
+  setAyudantesInfo(info: MandoAyudantesInfo): void {
+    this.ayudantesInfo = info;
+  }
+
+  /** What a helper says on hover: its name, what it is doing and why. */
+  ayudanteHint(id: 'a' | 'b'): string {
+    const nombre = this.state.ayudantes[id];
+    const info = this.ayudantesInfo?.[id];
+    return info ? `${nombre} · ${info.estado} (${info.detalle})` : nombre;
+  }
+
   setTab(tab: MandoTab): void {
     this.set({ tab });
   }
@@ -86,14 +123,16 @@ class MandoStore {
 
 export const mandoStore = new MandoStore();
 
-/** A piece that opens the panel: the guide or the main piece of a part of the floor. */
+/** A piece that opens the panel: the guide, a helper or the main piece of a part of the floor. */
 export const isMandoFurniture = (type: string | undefined): boolean =>
-  baseType(type) in MANDO_TAB_OF;
+  baseType(type) in MANDO_TAB_OF || baseType(type) in MANDO_HELPER_TYPES;
 
 /** The hover sign of a piece: the guide says its name, the others what their part is. */
 export function mandoHint(type: string, guia: string): string {
   const base = baseType(type);
   if (base === MANDO_GUIDE) return guia;
+  const helper = MANDO_HELPER_TYPES[base];
+  if (helper) return mandoStore.ayudanteHint(helper);
   const tab = MANDO_TAB_OF[base];
   return MANDO_TABS.find((t) => t.id === tab)?.hint ?? guia;
 }

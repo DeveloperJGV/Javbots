@@ -40,6 +40,7 @@ import { isJardinFurniture, jardinStore } from '../../../../features/jardin/webv
 import { isLibrosFurniture } from '../../../../features/libros/webview/librosStore.js';
 import { applyMandoFurniture } from '../../../../features/mando/webview/mandoFurniture.js';
 import { isMandoFurniture, mandoStore } from '../../../../features/mando/webview/mandoStore.js';
+import { mandoVivos } from '../../../../features/mando/webview/personajes/vivo.js';
 import {
   applyMusicFurniture,
   isMusicPlayer,
@@ -1357,7 +1358,9 @@ export class OfficeState {
     );
     // Optional feature: the HQ's wall board shows what's coming, its plan table the projects with pending items (features/mando)
     const mando = mandoStore.get();
-    const withMando = applyMandoFurniture(withAccesos, mando.queViene, mando.proyectos);
+    const withMando = applyMandoFurniture(withAccesos, mando.queViene, mando.proyectos, {
+      abierto: mando.abierto,
+    });
     // Private packs (webview-ui/src/packs/registry.ts)
     const withPacks = applyPackFurniture(withMando, {
       timeSec: this.furnitureAnimTimer,
@@ -1412,7 +1415,12 @@ export class OfficeState {
   /** The staff walks and the packs' moving sprites move every frame: swap them in the furniture list. */
   private updateLive(dt: number): void {
     if (this.staff.size > 0) this.staff.update(dt, this.tileMap, this.blockedTiles);
-    const next = [...this.staff.instances(), ...packTick(dt, this, this.packLiveSprites)];
+    const next = [
+      ...this.staff.instances(),
+      ...packTick(dt, this, this.packLiveSprites),
+      // Optional feature: the HQ's guide and its two helpers, drawn every frame (features/mando)
+      ...mandoVivos(this.furnitureAnimTimer),
+    ];
     if (next.length === 0 && this.liveSprites.length === 0) return;
     const old = new Set(this.liveSprites);
     this.liveSprites = next;

@@ -76,17 +76,42 @@ Límites: hasta 10 carpetas raíz y 300 proyectos por raíz (las ocultas no cuen
 se lee hasta ahí y se avisa) y 200 notas. Nunca se sigue un enlace simbólico ni una unión de carpetas, ni se sale de
 las raíces, y nunca se escribe en un proyecto ni en una nota. El texto de los planes solo viaja a páginas con token.
 
+## Los personajes
+
+El guía y sus dos ayudantes se dibujan en vivo, cuadro por cuadro (uno cada 80 ms), desde
+`webview/personajes/` y la paleta «Puente» de `webview/constants.ts`. La pieza `MANDO_GUIDE` del plano solo marca
+dónde está el guía; los ayudantes se acomodan a sus lados.
+
+- **El guía**, en su tubo y su plataforma: discreto (cian, lentes puestos), abierto (magenta, lentes abajo) y
+  hablando (un momento al abrir el panel). «Abierto» sale de `mandoStore.abierto` (por ahora siempre falso;
+  `mandoStore.setAbierto`).
+- **Los dos ayudantes**, uno por máquina: el alto que flota (`MANDO_HELPER_A`) y el bajito con ruedas
+  (`MANDO_HELPER_B`). Cada uno está _trabajando_, _esperando_ o _avisando_. El de esta oficina sigue a sus agentes:
+  avisa si alguno espera permiso o si la Lista tiene tareas vencidas, trabaja si hay agentes activos y espera si no.
+  El de la otra máquina espera «sin conexión con la otra oficina» hasta que alguien llame a
+  `setHelperState(id, estado, detalle)` (`webview/personajes/estados.ts`). Al pasar el mouse dicen su estado; un
+  clic abre el panel.
+  Como la página solo dibuja agentes en la planta baja, el HQ los sigue con los mismos mensajes del servidor
+  (`webview/personajes/agentesOficina.ts`, alimentado desde `useMando`).
+- **Javbots y Javbits**: un Javbot por agente activo de esta oficina (hasta 4), con su Javbit, la chispa, cuando ese
+  agente tiene sub-agentes.
+- **El reloj de puntos** (`webview/personajes/reloj.ts`): la hora real con la letra de 3x5, en el reloj de pared del
+  piso.
+
 ## Archivos
 
 - `arte/armar.py`: dibuja los muebles del piso (paleta arriba del archivo) en `assets/furniture/`.
   `python features/mando/arte/armar.py [muestra.png]`.
+- `arte/personajes.mjs`: escribe el PNG del guía para el catálogo (un cuadro quieto del dibujo vivo) y, si se pide,
+  una hoja ampliada con todos los estados. `node features/mando/arte/personajes.mjs [hoja.png]`.
 - `arte/plano.cjs`: arma el plano del piso en `planos/piso.json`. `node features/mando/arte/plano.cjs`.
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente
   real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
   lee en `queViene.ts` (con `lecturaGoogle.ts`, solo GET) y lo arma en `core/queViene.ts`. Los proyectos se leen
   en `proyectos.ts`, y sus pendientes se sacan del texto en `core/proyectos.ts`.
-- `webview/`: el panel, su store, qué abre cada pieza y el tablero vivo (`mandoFurniture.ts`).
+- `webview/`: el panel, su store, qué abre cada pieza, el tablero vivo (`mandoFurniture.ts`) y los personajes
+  (`personajes/`).
 
 ## Ajustes (`~/.pixel-agents/mando.json`)
 
@@ -96,11 +121,12 @@ Nunca va al repo. Los `ajustes` solo se leen; la caché de la lista se escribe a
 { "version": 1, "ajustes": { "guia": "Mando" } }
 ```
 
-| Llave                  | Qué es                                                                              | De fábrica |
-| ---------------------- | ----------------------------------------------------------------------------------- | ---------- |
-| `ajustes.guia`         | Nombre del guía: título del panel y letrero al pasar el mouse (máx. 40 caracteres). | `Mando`    |
-| `ajustes.calendarios`  | Calendarios de Google que lee «Qué viene», por nombre.                              | ninguno    |
-| `ajustes.listas`       | Listas de Google Tasks que lee «Qué viene», por nombre (además de la del HQ).       | ninguna    |
-| `ajustes.diasQueViene` | Días que muestra «Qué viene», hoy incluido (1 a 60).                                | `14`       |
-| `ajustes.proyectos`    | Carpetas donde viven los proyectos (una ruta o una lista; `~` es la de inicio).     | ninguna    |
-| `ajustes.notas`        | Carpeta de las notas `pendiente-*.md`.                                              | ninguna    |
+| Llave                  | Qué es                                                                               | De fábrica |
+| ---------------------- | ------------------------------------------------------------------------------------ | ---------- |
+| `ajustes.guia`         | Nombre del guía: título del panel y letrero al pasar el mouse (máx. 40 caracteres).  | `Mando`    |
+| `ajustes.ayudantes`    | Nombres de los ayudantes (`a`, `b`, máx. 40) y cuál es el de esta máquina (`local`). | genéricos  |
+| `ajustes.calendarios`  | Calendarios de Google que lee «Qué viene», por nombre.                               | ninguno    |
+| `ajustes.listas`       | Listas de Google Tasks que lee «Qué viene», por nombre (además de la del HQ).        | ninguna    |
+| `ajustes.diasQueViene` | Días que muestra «Qué viene», hoy incluido (1 a 60).                                 | `14`       |
+| `ajustes.proyectos`    | Carpetas donde viven los proyectos (una ruta o una lista; `~` es la de inicio).      | ninguna    |
+| `ajustes.notas`        | Carpeta de las notas `pendiente-*.md`.                                               | ninguna    |
