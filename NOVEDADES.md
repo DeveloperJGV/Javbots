@@ -14,6 +14,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   - dos guirnaldas de foquitos que se prenden de noche, con mesitas de farolito;
   - sillas plegables de terraza (son asientos), unas mirando al cielo, además de los camastros.
     La pantalla de control, el cobertizo, el rincón del Pomodoro y el reproductor siguen en su lugar.
+- **La azotea, en dos lados.** El jardín (laboratorio, huerto, cobertizo y pantalla de control) quedó a la izquierda
+  y «Humo y Estrellas» (pérgola, tinaco, reproductor, camastros, foquitos y sillas) a la derecha, con losetas de ladrillo;
+  en medio, el rincón del Pomodoro con suelo claro, como frontera.
 - **Medallas de valor en la Colección.** Cada juego que tienes con un valor anotado en la app del celular lleva su
   medalla arriba a la derecha, igual que en la app:
   - bronce (desde 50 USD) es una moneda; plata (100) una medalla con listón; oro (250) una estrella; diamante (1000)
