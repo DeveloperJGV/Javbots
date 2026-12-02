@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ConnectionInfo } from '../../../../core/src/messages.js';
-import { RACK_LEDS, STATE_COLORS } from '../../webview/constants.js';
 import { byFeature, sinceText, summaryText } from '../../webview/connectionsText.js';
+import { RACK_LEDS, STATE_COLORS } from '../../webview/constants.js';
 import { applyConnectionsFurniture, ledKey, rackSprite } from '../../webview/rackFurniture.js';
 
 const conn = (id: string, feature: string, state: ConnectionInfo['state']): ConnectionInfo => ({

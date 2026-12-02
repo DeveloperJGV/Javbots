@@ -147,6 +147,10 @@ export type ClientMessage =
   | BorrarMandoIdea
   | QuitarMandoFoto
   | SubirMandoIdea
+  | PonerClaveMando
+  | AbrirCandadoMando
+  | CerrarCandadoMando
+  | RevisarConexiones
   | RefreshFrasco
   | SaveFrascoIdea
   | DrawFrascoPapelito
@@ -1273,6 +1277,8 @@ export interface MandoStatus {
   queViene?: MandoQueViene;
   proyectos?: MandoProyectos;
   taller?: MandoTaller;
+  candado?: MandoCandado;
+  revelados?: MandoRevelado[];
 }
 
 export interface MandoLista {
@@ -1405,6 +1411,19 @@ export interface MandoTallerIdea {
   subida?: boolean;
 }
 
+export interface MandoCandado {
+  configurado: boolean;
+  abierto: boolean;
+  restante?: number;
+  espera?: number;
+  aviso?: string;
+}
+
+export interface MandoRevelado {
+  clave: string;
+  titulo: string;
+}
+
 export interface SearchRoomStatus {
   type: 'searchRoomStatus';
   room: string;
@@ -1491,6 +1510,7 @@ export interface FreelanceOfferSpec {
 export interface ConnectionsStatus {
   type: 'connectionsStatus';
   connections: ConnectionInfo[];
+  tablero?: TableroConexiones;
 }
 
 export interface ConnectionInfo {
@@ -1502,6 +1522,39 @@ export interface ConnectionInfo {
   state: ConnectionState;
   detail?: string;
   lastUsedAt?: string;
+}
+
+export interface TableroConexiones {
+  piezas: PiezaConexion[];
+  estaOficina: EstaOficina;
+  otraOficina: OtraOficina;
+}
+
+export interface PiezaConexion {
+  id: string;
+  grupo: GrupoConexion;
+  nombre: string;
+  cuarto?: string;
+  estado: ConnectionState;
+  detalle: string;
+  revisada: string;
+  paso?: number;
+  guia?: string;
+  orden: number;
+  necesita?: string[];
+}
+
+export type GrupoConexion = 'oficina' | 'otra' | 'cuentas' | 'cuartos';
+
+export interface EstaOficina {
+  nombre: string;
+}
+
+export interface OtraOficina {
+  nombre: string;
+  configurada: boolean;
+  estado: ConnectionState;
+  url?: string;
 }
 
 export interface OfertasStatus {
@@ -2302,10 +2355,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1262;
+  action: AnonymousSchema_1285;
 }
 
-export type AnonymousSchema_1262 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1285 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2599,6 +2652,26 @@ export interface SubirMandoIdea {
   type: 'subirMandoIdea';
   aparatoId: string;
   ideaId: string;
+}
+
+export interface PonerClaveMando {
+  type: 'ponerClaveMando';
+  clave: string;
+  anterior?: string;
+}
+
+export interface AbrirCandadoMando {
+  type: 'abrirCandadoMando';
+  clave: string;
+}
+
+export interface CerrarCandadoMando {
+  type: 'cerrarCandadoMando';
+}
+
+export interface RevisarConexiones {
+  type: 'revisarConexiones';
+  id?: string;
 }
 
 export interface RefreshFrasco {

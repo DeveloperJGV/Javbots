@@ -94,3 +94,16 @@ export const TALLER_PHOTO_BYTES_MAX = 5 * 1024 * 1024;
 export const TALLER_PHOTO_ROUTE = '/api/mando/taller/foto/:id';
 /** A seed file to import when the office starts (same format; devices already there, by id, are skipped). */
 export const TALLER_SEED_ENV = 'PIXEL_AGENTS_TALLER_SEMILLA';
+
+/** The HQ lock ("sin censura"): its own file under ~/.pixel-agents/, with only a salted hash of the code. */
+export const CANDADO_FILE = 'mando-candado.json';
+export const CANDADO_VERSION = 1;
+/** scrypt's cost (N = 2^15, about 32 MB and a few tens of ms) and the hash's length. */
+export const CANDADO_SCRYPT = { N: 2 ** 15, r: 8, p: 1 };
+export const CANDADO_KEYLEN = 32;
+/** How long the lock stays open for the connection that opened it. */
+export const CANDADO_ABIERTO_MS = 5 * 60_000;
+/** Wrong codes allowed before waiting; then the wait doubles with each one, up to the most. */
+export const CANDADO_INTENTOS_LIBRES = 3;
+export const CANDADO_ESPERA_BASE_MS = 30_000;
+export const CANDADO_ESPERA_MAX_MS = 15 * 60_000;

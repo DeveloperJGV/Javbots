@@ -13,7 +13,6 @@ import { ComicsPanel } from '../../features/comics/webview/ComicsPanel.js';
 import { useComics } from '../../features/comics/webview/useComics.js';
 import { ConcertsPanel } from '../../features/conciertos/webview/ConcertsPanel.js';
 import { useConcerts } from '../../features/conciertos/webview/useConcerts.js';
-import { ConnectionsPanel } from '../../features/conexiones/webview/ConnectionsPanel.js';
 import { useConnections } from '../../features/conexiones/webview/useConnections.js';
 import { DecksPanel } from '../../features/decks/webview/DecksPanel.js';
 import { useDecks } from '../../features/decks/webview/useDecks.js';
@@ -777,7 +776,6 @@ function App() {
         {/* Optional feature (features/freelance): the job search of the freelance room, from its desk */}
         <FreelancePanel transport={transport} />
         {/* Optional feature (features/conexiones): the outside services the office talks to, from the rack */}
-        <ConnectionsPanel />
         {/* Optional feature (features/bodega): every piece of furniture not in the office, with thumbnails */}
         <BodegaPanel getPlacedTypes={getPlacedTypes} />
         <JukeboxPicker getType={getFurnitureType} onPick={handlePickJukebox} />

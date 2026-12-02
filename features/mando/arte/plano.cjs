@@ -124,7 +124,9 @@ const furniture = [
   ['mando-lista', 'MANDO_LIST_PODIUM', 21, 5],
   ['mando-que-viene', 'MANDO_UPCOMING_BOARD', 11, 0],
   ['mando-reloj', 'MANDO_CLOCK', 23, 1],
-  ['mando-servidor', 'SERVER_RACK', 26, 2],
+  // El tablero de conexiones (features/conexiones): el rack y la consola con los contadores y las dos oficinas
+  ['mando-conexiones', 'CONNECTIONS_RACK', 26, 2],
+  ['mando-consola', 'CONNECTIONS_CONSOLE', 23, 2],
   ['mando-planta-1', 'MANDO_PALM', 10, 8],
   ['mando-planta-2', 'MANDO_PALM', 25, 8],
   // Proyectos

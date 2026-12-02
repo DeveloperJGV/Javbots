@@ -22,8 +22,20 @@ function Punto({ color, hueco }: { color: string; hueco?: boolean }) {
   );
 }
 
-function Renglon({ r, qv, conDia }: { r: MandoRenglon; qv: MandoQueViene; conDia: boolean }) {
+function Renglon({
+  r,
+  qv,
+  conDia,
+  revelados,
+}: {
+  r: MandoRenglon;
+  qv: MandoQueViene;
+  conDia: boolean;
+  revelados?: Readonly<Record<string, string>>;
+}) {
   const origen = qv.origenes[r.origen];
+  // The lock open for this page: the discreet row's full text, as the server sent it only to it
+  const revelado = r.discreto ? revelados?.[r.clave] : undefined;
   const color = colorDeOrigen(qv.origenes, r.origen);
   return (
     <li
@@ -39,10 +51,10 @@ function Renglon({ r, qv, conDia }: { r: MandoRenglon; qv: MandoQueViene; conDia
         </span>
       </span>
       <span
-        className={`flex-1 min-w-0 truncate ${r.discreto ? 'text-text-muted' : 'text-text'}`}
-        title={r.discreto ? undefined : r.titulo}
+        className={`flex-1 min-w-0 truncate ${r.discreto && !revelado ? 'text-text-muted' : 'text-text'}`}
+        title={r.discreto ? revelado : r.titulo}
       >
-        {r.titulo}
+        {revelado ?? r.titulo}
       </span>
       <span className="flex items-center gap-3 shrink-0 text-xs text-text-muted max-w-128 truncate">
         <Punto color={color} hueco={r.discreto} />
@@ -125,7 +137,16 @@ function ComoConfigurar() {
 }
 
 /** The "what's coming" tab of the HQ panel: one timeline, read only, of the next days. */
-export function MandoQueVieneVista({ qv, send }: { qv: MandoQueViene | undefined; send: Send }) {
+export function MandoQueVieneVista({
+  qv,
+  send,
+  revelados,
+}: {
+  qv: MandoQueViene | undefined;
+  send: Send;
+  /** Only with the HQ lock open: the discreet rows' full texts, by key. */
+  revelados?: Readonly<Record<string, string>>;
+}) {
   if (!qv) return <p className="text-text-muted m-0">Leyendo…</p>;
   const grupos = gruposQueViene(qv.renglones, qv.hoy);
   const faltan = qv.origenes.filter((o) => o.falta);
@@ -193,6 +214,7 @@ export function MandoQueVieneVista({ qv, send }: { qv: MandoQueViene | undefined
                 r={r}
                 qv={qv}
                 conDia={g.titulo !== 'Hoy' && g.titulo !== 'Mañana'}
+                revelados={revelados}
               />
             ))}
           </ul>

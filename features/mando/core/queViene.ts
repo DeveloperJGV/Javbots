@@ -62,6 +62,8 @@ export function leerEvento(raw: unknown): EventoCal | null {
 export interface AvisoFrasco {
   cuando: string;
   visto?: string | null;
+  /** Its text: read only while the HQ lock is open for someone (never otherwise). */
+  texto?: string;
 }
 
 /** Everything read, by source. */
@@ -87,21 +89,27 @@ export const ultimoDia = (hoy: string, dias: number): string =>
 /**
  * The rows of the timeline: inside the window (today and the next days), sorted by day, whole-day rows first, then
  * by hour. A row of the date jar carries only its day and hour: its title is "Hay algo" and nothing else of it is
- * kept. A whole-day event that started before today shows today, while it lasts.
+ * kept. With `revelar` (the HQ lock open for someone), each discreet row's full text goes into that map by its key,
+ * never into the row. A whole-day event that started before today shows today, while it lasts.
  */
-export function armarRenglones(l: Lecturas): MandoRenglon[] {
+export function armarRenglones(l: Lecturas, revelar?: Map<string, string>): MandoRenglon[] {
   const fin = ultimoDia(l.hoy, l.dias);
   const dentro = (dia: string) => dia >= l.hoy && dia <= fin;
   const out: MandoRenglon[] = [];
   let discretos = 0;
-  const discreto = (dia: string, hora: string | undefined): MandoRenglon => ({
-    clave: `frasco:${discretos++}`,
-    dia,
-    ...(hora ? { hora } : {}),
-    titulo: TITULO_DISCRETO,
-    origen: l.frasco,
-    discreto: true,
-  });
+  const discreto = (dia: string, hora: string | undefined, texto?: string): MandoRenglon => {
+    const clave = `frasco:${discretos++}`;
+    // Only when the HQ lock is open: the full text, apart from the row (the row itself stays discreet)
+    if (revelar && texto?.trim()) revelar.set(clave, texto.trim());
+    return {
+      clave,
+      dia,
+      ...(hora ? { hora } : {}),
+      titulo: TITULO_DISCRETO,
+      origen: l.frasco,
+      discreto: true,
+    };
+  };
 
   for (const { origen, evento: e } of l.eventos) {
     let dia = e.dia;
@@ -113,7 +121,7 @@ export function armarRenglones(l: Lecturas): MandoRenglon[] {
     }
     if (!dentro(dia)) continue;
     if (e.frasco) {
-      out.push(discreto(dia, hora));
+      out.push(discreto(dia, hora, e.titulo));
       continue;
     }
     out.push({
@@ -156,7 +164,7 @@ export function armarRenglones(l: Lecturas): MandoRenglon[] {
     if (Number.isNaN(d.getTime())) continue;
     const dia = diaDe(d);
     if (dia > fin) continue;
-    out.push(dia < l.hoy ? discreto(l.hoy, undefined) : discreto(dia, horaDe(d)));
+    out.push(dia < l.hoy ? discreto(l.hoy, undefined, a.texto) : discreto(dia, horaDe(d), a.texto));
   }
 
   return out.sort(

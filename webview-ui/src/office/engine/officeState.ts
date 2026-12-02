@@ -16,6 +16,11 @@ import { isComicsFurniture } from '../../../../features/comics/webview/comicsSto
 import { isConcertTickets } from '../../../../features/conciertos/webview/concertsStore.js';
 import { connectionsStore } from '../../../../features/conexiones/webview/connectionsStore.js';
 import {
+  applyConsolaFurniture,
+  isConnectionsConsole,
+  parteDeConsola,
+} from '../../../../features/conexiones/webview/consolaFurniture.js';
+import {
   applyConnectionsFurniture,
   isConnectionsRack,
 } from '../../../../features/conexiones/webview/rackFurniture.js';
@@ -1307,10 +1312,13 @@ export class OfficeState {
       ),
       githubStore.get(),
     );
-    const withConnections = applyConnectionsFurniture(
-      withGithub,
-      connectionsStore.get().connections,
-      this.furnitureAnimTimer,
+    const withConnections = applyConsolaFurniture(
+      applyConnectionsFurniture(
+        withGithub,
+        connectionsStore.get().connections,
+        this.furnitureAnimTimer,
+      ),
+      connectionsStore.get().tablero,
     );
     // Optional feature: the week, the tasks and the clashes on the agenda room's screens (features/agenda)
     const withAgenda = applyAgendaFurniture(
@@ -1645,6 +1653,17 @@ export class OfficeState {
     return this.furniture.some(
       (f) => isConnectionsRack(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
+  }
+
+  /** The part of the HQ's connections console under a world point (a button, or the rest), or null. */
+  connectionsConsoleAt(worldX: number, worldY: number): 'aqui' | 'otra' | 'pantalla' | null {
+    const f = this.furniture.find(
+      (x) => isConnectionsConsole(x.type) && hitsPaintedPixel(x, worldX, worldY),
+    );
+    if (!f) return null;
+    const w = f.sprite[0]?.length ?? 0;
+    const px = Math.floor(worldX - f.x);
+    return parteDeConsola(f.mirrored ? w - 1 - px : px, Math.floor(worldY - f.y));
   }
 
   /** Whether a world point lands on the usage meter (features/usage). */

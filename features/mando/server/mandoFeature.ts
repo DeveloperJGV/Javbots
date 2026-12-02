@@ -4,11 +4,13 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import type { MandoStatus } from '../../../core/src/messages.js';
+import type { ConnectionInfo, MandoStatus } from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { GoogleSession } from '../../google/server/googleFeature.js';
 import { mismoTitulo } from '../core/proyectos.js';
+import { createCandado } from './candado.js';
 import {
+  CANDADO_FILE,
   FRASCO_FILE,
   LOG_PREFIX,
   MANDO_DATA_FILE,
@@ -52,6 +54,9 @@ const MESSAGES = [
   'borrarMandoIdea',
   'quitarMandoFoto',
   'subirMandoIdea',
+  'ponerClaveMando',
+  'abrirCandadoMando',
+  'cerrarCandadoMando',
 ] as const;
 
 /** Photo uploads: the raw image body (the bytes are checked, never this header alone). */
@@ -93,6 +98,10 @@ export interface MandoFeatureOptions {
   tallerFotos?: string;
   /** A seed file imported once when the feature starts (devices already there, by id, are skipped). */
   tallerSemilla?: string;
+  /** The HQ lock's file (only a salted hash of its code); next to dataFile by default. */
+  candadoFile?: string;
+  /** Cheaper hashing for tests. */
+  candadoScrypt?: { N: number; r: number; p: number };
   /** The office token: the photo routes need it (none: they always answer 401). */
   officeToken?: () => string | null;
   /** false: no reads on a timer (tests). */
@@ -138,16 +147,28 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   queViene: ReturnType<typeof createMandoQueViene>;
   proyectos: ReturnType<typeof createMandoProyectos>;
   taller: ReturnType<typeof createMandoTaller>;
+  candado: ReturnType<typeof createCandado>;
 } {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
   const fuente = elegirFuente(opts);
   const clients = new Set<FeatureClient>();
 
-  const status = (): MandoStatus => ({
+  /** What one page gets: with the lock open for it (and only then), the discreet rows' full texts. */
+  const status = (c?: FeatureClient): MandoStatus => {
+    const abierto = c ? candado.abiertoPara(c) : false;
+    const revelar = abierto ? new Map<string, string>() : undefined;
+    const qv = queViene.estado(revelar);
+    return {
+      ...statusBase(),
+      queViene: qv,
+      ...(c ? { candado: candado.estado(c) } : {}),
+      ...(revelar ? { revelados: [...revelar].map(([clave, titulo]) => ({ clave, titulo })) } : {}),
+    };
+  };
+  const statusBase = (): MandoStatus => ({
     type: 'mandoStatus',
     guia: readGuideName(dataFile),
     lista: lista.estado(),
-    queViene: queViene.estado(),
     proyectos: proyectos.estado((origen, titulo) =>
       lista.tareas().some((t) => t.marca?.o === origen && mismoTitulo(t.titulo, titulo)),
     ),
@@ -155,7 +176,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
       lista.tareas().some((t) => t.marca?.o === origen && mismoTitulo(t.titulo, texto)),
     ),
   });
-  const send = (c: FeatureClient) => c.send(status() as unknown as Record<string, unknown>);
+  const send = (c: FeatureClient) => c.send(status(c) as unknown as Record<string, unknown>);
   const broadcast = () => {
     for (const c of clients) send(c);
   };
@@ -181,6 +202,16 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     archivo: opts.tallerFile ?? path.join(path.dirname(dataFile), TALLER_DATA_FILE),
     fotos: opts.tallerFotos ?? path.join(path.dirname(dataFile), TALLER_PHOTOS_DIR),
     onCambio: broadcast,
+  });
+  const candado = createCandado({
+    archivo: opts.candadoFile ?? path.join(path.dirname(dataFile), CANDADO_FILE),
+    now: opts.now,
+    scrypt: opts.candadoScrypt,
+    // Time ran out: that page hears it closed (and its texts are gone)
+    onCierre: (quien) => {
+      const c = quien as FeatureClient;
+      if (clients.has(c)) send(c);
+    },
   });
   if (opts.tallerSemilla) {
     try {
@@ -316,7 +347,40 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     queViene,
     proyectos,
     taller,
+    candado,
     registerRoutes,
+
+    /** The HQ list on the connections board (features/conexiones). */
+    connections(): ConnectionInfo[] {
+      const e = lista.estado();
+      const state: ConnectionInfo['state'] =
+        e.estado === 'ok' ? 'ok' : e.estado === 'cargando' || e.estado === 'error' ? 'warn' : 'off';
+      const detail =
+        e.estado === 'ok'
+          ? fuente?.simulado
+            ? 'Al día (Google simulado)'
+            : 'Al día'
+          : e.estado === 'cargando'
+            ? 'Todavía no se lee'
+            : e.estado === 'sinLlaves'
+              ? 'Faltan las llaves de Google'
+              : e.estado === 'sinSesion'
+                ? 'Google sin conectar'
+                : e.estado === 'sinPermiso'
+                  ? 'Falta el permiso de tareas'
+                  : 'Google falló al leerla';
+      return [
+        {
+          id: 'mando-lista',
+          name: 'Lista del HQ',
+          feature: 'HQ',
+          purpose: 'Los pendientes del HQ, en una lista de Google Tasks',
+          auth: 'La sesión de Google de la oficina (permiso tasks)',
+          state,
+          detail,
+        },
+      ];
+    },
 
     floors() {
       return [
@@ -333,7 +397,11 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     connect(client) {
       if (!client.privileged) return () => {};
       clients.add(client);
-      return () => clients.delete(client);
+      return () => {
+        clients.delete(client);
+        // A page that leaves closes its lock
+        candado.olvidar(client);
+      };
     },
 
     handleClientMessage(msg, client) {
@@ -399,6 +467,18 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
         case 'subirMandoIdea':
           if (aparatoId && str(msg.ideaId)) void subirIdea(aparatoId, str(msg.ideaId));
           break;
+        case 'ponerClaveMando':
+          candado.poner(client, msg.clave, msg.anterior);
+          send(client);
+          break;
+        case 'abrirCandadoMando':
+          candado.abrir(client, msg.clave);
+          send(client);
+          break;
+        case 'cerrarCandadoMando':
+          candado.cerrar(client);
+          send(client);
+          break;
         case 'borrarMandoTarea':
           if (str(msg.taskId)) void lista.borrar(str(msg.taskId), str(msg.updated));
           break;
@@ -411,6 +491,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
       if (timerQueViene) clearInterval(timerQueViene);
       if (first) clearTimeout(first);
       offFuente?.();
+      candado.dispose();
     },
   };
 }

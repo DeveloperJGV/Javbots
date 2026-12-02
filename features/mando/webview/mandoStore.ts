@@ -1,9 +1,11 @@
 import type {
+  MandoCandado,
   MandoLista,
   MandoProyectos,
   MandoQueViene,
   MandoStatus,
   MandoTaller,
+  OtraOficina,
 } from '../../../core/src/messages.js';
 import {
   MANDO_DEFAULT_GUIDE_NAME,
@@ -32,6 +34,16 @@ export interface MandoState {
   aparato?: string;
   /** A change was sent and its answer hasn't come yet. */
   enviando: boolean;
+  /** The "sin censura" lock as the server sees it for this page (never the code). */
+  candado?: MandoCandado;
+  /** When the lock's countdown ends, in this page's clock (from the seconds the server said were left). */
+  candadoHasta?: number;
+  /** When the wait after wrong codes ends, in this page's clock. */
+  esperaHasta?: number;
+  /** Only with the lock open for this page: the discreet rows' full texts, by key. */
+  revelados: Readonly<Record<string, string>>;
+  /** The other office as the connections board last checked it (features/conexiones). */
+  otraOficina?: OtraOficina;
 }
 
 /** The HQ floor (features/mando), outside React: the panel reads it, the office asks it what a click opens. */
@@ -41,6 +53,7 @@ class MandoStore {
     open: false,
     tab: 'lista',
     enviando: false,
+    revelados: {},
   };
   private listeners = new Set<() => void>();
 
@@ -63,8 +76,31 @@ class MandoStore {
       ...(status.queViene ? { queViene: status.queViene } : {}),
       ...(status.proyectos ? { proyectos: status.proyectos } : {}),
       ...(status.taller ? { taller: status.taller } : {}),
+      ...(status.candado
+        ? {
+            candado: status.candado,
+            candadoHasta:
+              status.candado.abierto && status.candado.restante !== undefined
+                ? Date.now() + status.candado.restante * 1000
+                : undefined,
+            esperaHasta: status.candado.espera
+              ? Date.now() + status.candado.espera * 1000
+              : undefined,
+          }
+        : {}),
+      // Closed (or never opened) for this page: nothing to show; the texts go with the status that says it's open
+      revelados:
+        status.candado?.abierto && status.revelados
+          ? Object.fromEntries(status.revelados.map((r) => [r.clave, r.titulo]))
+          : {},
       enviando: false,
     });
+  }
+
+  /** The other office, as the connections board last checked it. */
+  setOtraOficina(otraOficina: OtraOficina | undefined): void {
+    if (JSON.stringify(otraOficina) === JSON.stringify(this.state.otraOficina)) return;
+    this.set({ otraOficina });
   }
 
   /** A change went to the server: the panel waits for the list again. */

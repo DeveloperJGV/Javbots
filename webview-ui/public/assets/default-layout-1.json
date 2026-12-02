@@ -17283,12 +17283,6 @@
       "row": 26
     },
     {
-      "uid": "sotano-conexiones",
-      "type": "CONNECTIONS_RACK",
-      "col": 37,
-      "row": 22
-    },
-    {
       "uid": "almacen-estante-1",
       "type": "ALMACEN_SHELF",
       "col": 37,

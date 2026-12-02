@@ -1,3 +1,5 @@
+import * as os from 'os';
+import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
 import type { ConnectionInfo } from '../../../../core/src/messages.js';
@@ -43,10 +45,20 @@ describe('collectConnections', () => {
 });
 
 describe('createConnectionsFeature', () => {
-  it('privileged pages get the board on ready and again only when it changes', async () => {
+  it('privileged pages get the board on ready and on every poll while they are open', async () => {
     let state: ConnectionInfo['state'] = 'off';
     const features: ServerFeature[] = [{ name: 'x', connections: () => [conn('uno', state)] }];
-    const feature = createConnectionsFeature({ features: () => features, pollMs: 3_600_000 });
+    const ok = { estado: 'ok' as const, detalle: '' };
+    const feature = createConnectionsFeature({
+      features: () => features,
+      pollMs: 3_600_000,
+      settingsFile: path.join(os.tmpdir(), 'no-existe-mando.json'),
+      comprobador: {
+        arranque: () => ok,
+        hooks: () => ok,
+        otra: async () => ({ red: ok, oficina: ok, herdr: ok }),
+      },
+    });
     await feature.poll(); // the read at start (nobody listening)
     const sent: Array<Record<string, unknown>> = [];
     const guest: Array<Record<string, unknown>> = [];
@@ -61,7 +73,8 @@ describe('createConnectionsFeature', () => {
     await feature.poll();
     const count = sent.length;
     await feature.poll();
-    expect(sent).toHaveLength(count);
+    // Each row says when it was checked: every poll goes out
+    expect(sent).toHaveLength(count + 1);
     state = 'ok';
     await feature.poll();
     expect(sent.at(-1)).toMatchObject({ connections: [{ id: 'uno', state: 'ok' }] });

@@ -4111,9 +4111,15 @@
       "row": 1
     },
     {
-      "uid": "mando-servidor",
-      "type": "SERVER_RACK",
+      "uid": "mando-conexiones",
+      "type": "CONNECTIONS_RACK",
       "col": 26,
+      "row": 2
+    },
+    {
+      "uid": "mando-consola",
+      "type": "CONNECTIONS_CONSOLE",
+      "col": 23,
       "row": 2
     },
     {

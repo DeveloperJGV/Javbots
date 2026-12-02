@@ -258,6 +258,10 @@ components:
         - $ref: '#/components/schemas/BorrarMandoIdea'
         - $ref: '#/components/schemas/QuitarMandoFoto'
         - $ref: '#/components/schemas/SubirMandoIdea'
+        - $ref: '#/components/schemas/PonerClaveMando'
+        - $ref: '#/components/schemas/AbrirCandadoMando'
+        - $ref: '#/components/schemas/CerrarCandadoMando'
+        - $ref: '#/components/schemas/RevisarConexiones'
         # Date jar (feature: features/frasco)
         - $ref: '#/components/schemas/RefreshFrasco'
         - $ref: '#/components/schemas/SaveFrascoIdea'
@@ -2463,6 +2467,81 @@ components:
           $ref: '#/components/schemas/MandoProyectos'
         taller:
           $ref: '#/components/schemas/MandoTaller'
+        candado:
+          $ref: '#/components/schemas/MandoCandado'
+        revelados:
+          type: array
+          description: >-
+            Only while the lock is open, and only to the connection that opened it: the full text of each discreet
+            row of "what's coming", by its key. Closed, these texts never leave the server.
+          items:
+            $ref: '#/components/schemas/MandoRevelado'
+
+    MandoCandado:
+      description: >-
+        The HQ lock, as this connection sees it. Its code is never sent (not even its hash): only whether one is set,
+        whether this connection opened it and for how long, and how long to wait after too many wrong codes.
+      type: object
+      additionalProperties: false
+      required: [configurado, abierto]
+      properties:
+        configurado:
+          type: boolean
+        abierto:
+          type: boolean
+        restante:
+          type: integer
+          description: Seconds left open (only when abierto).
+        espera:
+          type: integer
+          description: Seconds before another code is accepted (after too many wrong ones).
+        aviso:
+          type: string
+          description: What happened with the last try (wrong code, code saved...).
+
+    MandoRevelado:
+      type: object
+      additionalProperties: false
+      required: [clave, titulo]
+      properties:
+        clave:
+          type: string
+        titulo:
+          type: string
+
+    PonerClaveMando:
+      description: >-
+        Set the HQ lock's code (4 to 8 digits). Changing it needs the current one in `anterior`. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, clave]
+      properties:
+        type:
+          const: ponerClaveMando
+        clave:
+          type: string
+        anterior:
+          type: string
+
+    AbrirCandadoMando:
+      description: Open the HQ lock for this connection for five minutes. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, clave]
+      properties:
+        type:
+          const: abrirCandadoMando
+        clave:
+          type: string
+
+    CerrarCandadoMando:
+      description: Close the HQ lock now. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: cerrarCandadoMando
 
     MandoTaller:
       description: >-
@@ -4004,6 +4083,100 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ConnectionInfo'
+        tablero:
+          $ref: '#/components/schemas/TableroConexiones'
+
+    TableroConexiones:
+      description: >-
+        The HQ's connections board: one row per piece (this office, the other one, accounts, what each room needs),
+        each checked for real with a time limit and without writing anything. No keys, tokens or addresses of
+        accounts; the other office's address is the one the owner set.
+      type: object
+      additionalProperties: false
+      required: [piezas, estaOficina, otraOficina]
+      properties:
+        piezas:
+          type: array
+          items:
+            $ref: '#/components/schemas/PiezaConexion'
+        estaOficina:
+          $ref: '#/components/schemas/EstaOficina'
+        otraOficina:
+          $ref: '#/components/schemas/OtraOficina'
+
+    EstaOficina:
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+
+    GrupoConexion:
+      description: oficina = this office · otra = the other machine · cuentas = accounts · cuartos = what each room needs.
+      type: string
+      enum: [oficina, otra, cuentas, cuartos]
+
+    OtraOficina:
+      type: object
+      additionalProperties: false
+      required: [nombre, configurada, estado]
+      properties:
+        nombre:
+          type: string
+        configurada:
+          type: boolean
+        estado:
+          $ref: '#/components/schemas/ConnectionState'
+        url:
+          type: string
+          description: Its page (never with a token), only when it answers.
+
+    PiezaConexion:
+      type: object
+      additionalProperties: false
+      required: [id, grupo, nombre, estado, detalle, revisada, orden]
+      properties:
+        id:
+          type: string
+        grupo:
+          $ref: '#/components/schemas/GrupoConexion'
+        nombre:
+          type: string
+        cuarto:
+          type: string
+          description: The part of the office that needs it (rooms' rows).
+        estado:
+          $ref: '#/components/schemas/ConnectionState'
+        detalle:
+          type: string
+        revisada:
+          type: string
+          description: ISO time of its last check.
+        paso:
+          type: integer
+          description: The step of its guide to do now (0 = the first); none when nothing is missing.
+        guia:
+          type: string
+          description: Which guide explains it (the piece's own id when unset).
+        orden:
+          type: integer
+          description: Its place in the start-up walk (what others need goes first).
+        necesita:
+          type: array
+          items:
+            type: string
+
+    RevisarConexiones:
+      description: Check the connections board's pieces again now (one by id, or all). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: revisarConexiones
+        id:
+          type: string
 
     ConnectionInfo:
       type: object

@@ -53,15 +53,24 @@ export function leerAjustesQueViene(archivo: string): AjustesQueViene {
   return { calendarios: nombres(ajustes.calendarios), listas: nombres(ajustes.listas), dias };
 }
 
-/** The date jar's notices that matter here: only when they are and whether they were seen. Never their text. */
-export function leerAvisosFrasco(archivo: string): AvisoFrasco[] {
+/**
+ * The date jar's notices that matter here: only when they are and whether they were seen. Their text only with
+ * `conTexto` (the HQ lock open for someone), never otherwise.
+ */
+export function leerAvisosFrasco(archivo: string, conTexto = false): AvisoFrasco[] {
   try {
     const data = JSON.parse(fs.readFileSync(archivo, 'utf8')) as { avisos?: unknown } | null;
     if (!Array.isArray(data?.avisos)) return [];
     return data.avisos.flatMap((a: unknown): AvisoFrasco[] => {
       const o = (typeof a === 'object' && a !== null ? a : {}) as Record<string, unknown>;
       if (typeof o.cuando !== 'string') return [];
-      return [{ cuando: o.cuando, visto: typeof o.visto === 'string' ? o.visto : null }];
+      return [
+        {
+          cuando: o.cuando,
+          visto: typeof o.visto === 'string' ? o.visto : null,
+          ...(conTexto && typeof o.texto === 'string' ? { texto: o.texto } : {}),
+        },
+      ];
     });
   } catch {
     return [];
@@ -201,7 +210,8 @@ export function createMandoQueViene(opts: QueVieneOptions) {
       return corriendo;
     },
 
-    estado(): MandoQueViene {
+    /** What the page may see; with `revelar`, the discreet rows' full texts go into it (the lock is open). */
+    estado(revelar?: Map<string, string>): MandoQueViene {
       const ajustes = leerAjustesQueViene(opts.archivo);
       const hoy = hoyDe(now());
       // Names added or removed since the last read: those sources are left out until the next one
@@ -229,20 +239,23 @@ export function createMandoQueViene(opts: QueVieneOptions) {
       // Before the first read the sources aren't missing: they are still loading
       if (!leidoPara || estado !== 'ok') for (const o of origenes) delete o.falta;
 
-      const renglones = armarRenglones({
-        hoy,
-        dias: ajustes.dias,
-        origenes,
-        frasco,
-        eventos: eventos
-          .filter((e) => vigente(ajustes.calendarios, e.nombre))
-          .map((e) => ({ origen: indice.get(`c:${e.nombre}`) ?? 0, evento: e.evento })),
-        tareas: tareas
-          .filter((t) => vigente(ajustes.listas, t.nombre))
-          .map((t) => ({ origen: indice.get(`l:${t.nombre}`) ?? 0, tarea: t.tarea })),
-        mando: estado === 'ok' ? opts.mando() : [],
-        avisos: leerAvisosFrasco(opts.frasco),
-      }).slice(0, MANDO_UPCOMING_MAX);
+      const renglones = armarRenglones(
+        {
+          hoy,
+          dias: ajustes.dias,
+          origenes,
+          frasco,
+          eventos: eventos
+            .filter((e) => vigente(ajustes.calendarios, e.nombre))
+            .map((e) => ({ origen: indice.get(`c:${e.nombre}`) ?? 0, evento: e.evento })),
+          tareas: tareas
+            .filter((t) => vigente(ajustes.listas, t.nombre))
+            .map((t) => ({ origen: indice.get(`l:${t.nombre}`) ?? 0, tarea: t.tarea })),
+          mando: estado === 'ok' ? opts.mando() : [],
+          avisos: leerAvisosFrasco(opts.frasco, revelar !== undefined),
+        },
+        revelar,
+      ).slice(0, MANDO_UPCOMING_MAX);
 
       const out: MandoQueViene = {
         estado,

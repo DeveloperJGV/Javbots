@@ -13,7 +13,7 @@ export const MANDO_SHELF = 'MANDO_SHELF';
 /** The guide's name until the server says another one (mando.json, ajustes.guia). */
 export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
 
-export type MandoTab = 'lista' | 'queViene' | 'proyectos' | 'taller';
+export type MandoTab = 'lista' | 'queViene' | 'proyectos' | 'taller' | 'conexiones';
 
 export interface MandoTabInfo {
   id: MandoTab;
@@ -48,6 +48,12 @@ export const MANDO_TABS: readonly MandoTabInfo[] = [
     label: 'Taller',
     soon: 'Aquí quedarán los aparatos del taller y lo que le toca a cada uno.',
     hint: 'Taller',
+  },
+  {
+    id: 'conexiones',
+    label: 'Conexiones',
+    soon: 'Aquí se ve qué está prendido y conectado, y cómo prender lo que falta.',
+    hint: 'Conexiones',
   },
 ];
 

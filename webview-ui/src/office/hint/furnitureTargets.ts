@@ -6,6 +6,7 @@ import { coleccionStore } from '../../../../features/coleccion/webview/coleccion
 import { comicsStore } from '../../../../features/comics/webview/comicsStore.js';
 import { concertsStore } from '../../../../features/conciertos/webview/concertsStore.js';
 import { connectionsStore } from '../../../../features/conexiones/webview/connectionsStore.js';
+import { resumenTablero } from '../../../../features/conexiones/webview/connectionsText.js';
 import { decksStore } from '../../../../features/decks/webview/decksStore.js';
 import { directorioStore } from '../../../../features/directorio/webview/directorioStore.js';
 import { FRASCO_CORCHO, FRASCO_CUENTA } from '../../../../features/frasco/webview/constants.js';
@@ -149,9 +150,29 @@ export function furnitureTargetAt(
       packClick(worldX, worldY, os);
     });
 
-  // Connections rack (features/conexiones): which outside services the office talks to.
+  // Connections rack and console (features/conexiones), on the HQ floor: they open the HQ's connections board. The
+  // console's buttons are the two offices: this one (you are here) and the other one, opened in the browser when it
+  // answers (never with the token).
+  const consola = os.connectionsConsoleAt(worldX, worldY);
+  if (consola !== null) {
+    const t = connectionsStore.get().tablero;
+    const abrirTablero = () => mandoStore.open('conexiones');
+    if (consola === 'aqui' && t) return target(`${t.estaOficina.nombre} · aquí`, abrirTablero);
+    if (consola === 'otra' && t) {
+      const url = t.otraOficina.url;
+      return url
+        ? target(`Abrir ${t.otraOficina.nombre}`, () =>
+            window.open(url, '_blank', 'noopener,noreferrer'),
+          )
+        : target(
+            `${t.otraOficina.nombre}: ${t.otraOficina.configurada ? 'no responde' : 'sin configurar'}`,
+            abrirTablero,
+          );
+    }
+    return target(t ? resumenTablero(t.piezas) : HINT_LABELS.connections, abrirTablero);
+  }
   if (os.isConnectionsRackAt(worldX, worldY))
-    return target(HINT_LABELS.connections, () => connectionsStore.open());
+    return target(HINT_LABELS.connections, () => mandoStore.open('conexiones'));
 
   // Usage meter (features/usage): the plan limits and cost per agent.
   if (os.isUsageMeterAt(worldX, worldY))

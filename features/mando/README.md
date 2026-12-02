@@ -53,6 +53,17 @@ tablero de la pared muestra hoy y los cuatro días siguientes: una pastilla por 
 solo como «Hay algo» y cuándo. El servidor corta el título, las notas y el lugar antes de mandar nada a la página.
 Un aviso del Frasco no tiene hora de evento: se muestra el día y la hora en que llegó, o hoy si llegó antes.
 
+**El candado «sin censura».** Por defecto todo es discreto. La primera vez se pone una clave de 4 a 8 números;
+cambiarla pide la de ahora. Abierto con ella:
+
+- Solo la página con token que lo abrió recibe los textos completos, durante 5 minutos.
+- La página muestra la cuenta regresiva y «Cerrar ya».
+- Se cierra solo al acabarse el tiempo o al desconectarse esa página.
+
+Del candado se guarda solo un hash scrypt con sal en `~/.pixel-agents/mando-candado.json`, nunca la clave, y nada de
+eso va a los logs ni a los mensajes. Después de 3 intentos fallidos hay que esperar: 30 s, y luego el doble cada vez,
+hasta 15 min. La cuenta vive en memoria y empieza de nuevo al reiniciar el servidor.
+
 El HQ no crea, cambia ni avisa nada de otros lugares: lee con la misma sesión de Google de la oficina (o la fuente
 simulada) cada 10 minutos, al abrir la pestaña o con «Actualizar». Un nombre que no existe en Google se marca en el
 panel y lo demás se sigue mostrando.
@@ -126,8 +137,9 @@ El inventario de aparatos (computadoras, placas, teléfonos, audio, red, captura
   real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
   lee en `queViene.ts` (con `lecturaGoogle.ts`, solo GET) y lo arma en `core/queViene.ts`. Los proyectos se leen
   en `proyectos.ts`, y sus pendientes se sacan del texto en `core/proyectos.ts`. El taller se guarda en `taller.ts` (búsqueda y reparto
-  en el cuarto en `core/taller.ts`).
-- `webview/`: el panel, su store, qué abre cada pieza y el tablero vivo (`mandoFurniture.ts`).
+  en el cuarto en `core/taller.ts`). El candado vive en `candado.ts`.
+- `webview/`: el panel, su store, qué abre cada pieza y el tablero vivo (`mandoFurniture.ts`). La barra del candado
+  está en `CandadoBarra.tsx`; la pestaña «Conexiones» viene de `features/conexiones`.
 
 ## Ajustes (`~/.pixel-agents/mando.json`)
 
@@ -137,11 +149,14 @@ Nunca va al repo. Los `ajustes` solo se leen; la caché de la lista se escribe a
 { "version": 1, "ajustes": { "guia": "Mando" } }
 ```
 
-| Llave                  | Qué es                                                                              | De fábrica |
-| ---------------------- | ----------------------------------------------------------------------------------- | ---------- |
-| `ajustes.guia`         | Nombre del guía: título del panel y letrero al pasar el mouse (máx. 40 caracteres). | `Mando`    |
-| `ajustes.calendarios`  | Calendarios de Google que lee «Qué viene», por nombre.                              | ninguno    |
-| `ajustes.listas`       | Listas de Google Tasks que lee «Qué viene», por nombre (además de la del HQ).       | ninguna    |
-| `ajustes.diasQueViene` | Días que muestra «Qué viene», hoy incluido (1 a 60).                                | `14`       |
-| `ajustes.proyectos`    | Carpetas donde viven los proyectos (una ruta o una lista; `~` es la de inicio).     | ninguna    |
-| `ajustes.notas`        | Carpeta de las notas `pendiente-*.md`.                                              | ninguna    |
+| Llave                  | Qué es                                                                              | De fábrica     |
+| ---------------------- | ----------------------------------------------------------------------------------- | -------------- |
+| `ajustes.guia`         | Nombre del guía: título del panel y letrero al pasar el mouse (máx. 40 caracteres). | `Mando`        |
+| `ajustes.calendarios`  | Calendarios de Google que lee «Qué viene», por nombre.                              | ninguno        |
+| `ajustes.listas`       | Listas de Google Tasks que lee «Qué viene», por nombre (además de la del HQ).       | ninguna        |
+| `ajustes.diasQueViene` | Días que muestra «Qué viene», hoy incluido (1 a 60).                                | `14`           |
+| `ajustes.proyectos`    | Carpetas donde viven los proyectos (una ruta o una lista; `~` es la de inicio).     | ninguna        |
+| `ajustes.notas`        | Carpeta de las notas `pendiente-*.md`.                                              | ninguna        |
+| `ajustes.estaOficina`  | Nombre de esta oficina en el tablero de conexiones.                                 | `Esta oficina` |
+| `ajustes.otraOficina`  | La otra oficina: `nombre`, `host` y `puerto` (ver `features/conexiones`).           | ninguna        |
+| `ajustes.arranque`     | `"manual"`: la oficina se abre a mano a propósito.                                  | ninguno        |

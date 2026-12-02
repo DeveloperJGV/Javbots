@@ -4,6 +4,8 @@ import type { ClientMessage } from '../../../core/src/messages.js';
 import type { MessageTransport } from '../../../core/src/transport.js';
 import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { Modal } from '../../../webview-ui/src/components/ui/Modal.js';
+import { TableroVista } from '../../conexiones/webview/TableroVista.js';
+import { CandadoBarra } from './CandadoBarra.js';
 import { MANDO_SOON_TITLE, MANDO_TABS } from './constants.js';
 import { MandoListaVista } from './MandoListaVista.js';
 import { MandoProyectosVista } from './MandoProyectosVista.js';
@@ -15,13 +17,27 @@ import { MandoTallerVista } from './MandoTallerVista.js';
 const PLACEHOLDER_ROWS = ['w-3/4', 'w-1/2', 'w-2/3'];
 
 /**
- * The HQ panel (features/mando): one tab per part of the floor (the list, what's coming, projects, the workshop).
+ * The HQ panel (features/mando): one tab per part of the floor (the list, what's coming, projects, the workshop, the
+ * connections board). What's coming carries the "sin censura" lock.
  * Opens from the guide or from a part's main piece, on that part's tab (a device in the workshop opens its page).
  * A part that isn't built yet says on its tab what it will hold.
  */
 export function MandoPanel({ transport }: { transport: MessageTransport }) {
-  const { guia, open, tab, lista, queViene, proyectos, taller, aparato, enviando } =
-    useSyncExternalStore(mandoStore.subscribe, mandoStore.get, mandoStore.get);
+  const {
+    guia,
+    open,
+    tab,
+    lista,
+    queViene,
+    proyectos,
+    taller,
+    aparato,
+    enviando,
+    candado,
+    candadoHasta,
+    esperaHasta,
+    revelados,
+  } = useSyncExternalStore(mandoStore.subscribe, mandoStore.get, mandoStore.get);
   // The list is read again each time its tab shows.
   const verLista = open && tab === 'lista';
   useEffect(() => {
@@ -42,6 +58,11 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
   useEffect(() => {
     if (verTaller) transport.send({ type: 'refreshMandoTaller' });
   }, [verTaller, transport]);
+  // And the connections board checks everything again each time its tab shows
+  const verConexiones = open && tab === 'conexiones';
+  useEffect(() => {
+    if (verConexiones) transport.send({ type: 'revisarConexiones' });
+  }, [verConexiones, transport]);
   if (!open) return null;
   const current = MANDO_TABS.find((t) => t.id === tab) ?? MANDO_TABS[0];
   const send = (msg: ClientMessage) => {
@@ -81,7 +102,17 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
             aria-label={current.label}
             className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
           >
-            <MandoQueVieneVista qv={queViene} send={(m) => transport.send(m)} />
+            <CandadoBarra
+              candado={candado}
+              hasta={candadoHasta}
+              esperaHasta={esperaHasta}
+              send={(m) => transport.send(m)}
+            />
+            <MandoQueVieneVista
+              qv={queViene}
+              send={(m) => transport.send(m)}
+              revelados={revelados}
+            />
           </section>
         ) : current.id === 'proyectos' ? (
           <section
@@ -103,6 +134,14 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
               aparato={aparato}
               send={(m) => transport.send(m)}
             />
+          </section>
+        ) : current.id === 'conexiones' ? (
+          <section
+            role="tabpanel"
+            aria-label={current.label}
+            className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
+          >
+            <TableroVista send={(m) => transport.send(m)} />
           </section>
         ) : (
           <section

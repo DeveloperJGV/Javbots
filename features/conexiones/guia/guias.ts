@@ -1,0 +1,200 @@
+/**
+ * The connections board's guide (features/conexiones): for each piece, what it is in one line, how to turn it on
+ * step by step, and what to do when it is red or yellow. Written by hand, one entry per piece; the server says which
+ * step comes next (PiezaConexion.paso) and the panel highlights it. A step the office can do itself has a button.
+ */
+
+import type { ConnectionInfo, PiezaConexion } from '../../../core/src/messages.js';
+
+/** What a step's button does: check again, open Google's login, or open the other office. */
+export type AccionGuia = 'revisar' | 'conectarGoogle' | 'abrirOtra';
+
+export interface PasoGuia {
+  texto: string;
+  accion?: AccionGuia;
+}
+
+export interface Guia {
+  /** What it is, in one line. */
+  que: string;
+  pasos: PasoGuia[];
+  /** What to do when it is red, and when it is yellow. */
+  siRojo: string;
+  siAmarillo: string;
+}
+
+export const GUIAS: Readonly<Record<string, Guia>> = {
+  servidor: {
+    que: 'El programa que mueve la oficina: si esta página se ve, está prendido.',
+    pasos: [
+      { texto: 'Abre la oficina con su acceso directo o con `pixel-agents` en una terminal.' },
+      { texto: 'Deja abierta su consola (puede ir minimizada): al cerrarla se apaga.' },
+    ],
+    siRojo: 'Si la página dejó de responder, ciérrala, abre la oficina otra vez y recarga.',
+    siAmarillo:
+      'Si algo va lento, recarga la página. Si sigue igual, cierra la consola y vuelve a abrirla.',
+  },
+  hooks: {
+    que: 'Los avisos que Claude Code le manda a la oficina para que cada personaje siga a su agente.',
+    pasos: [
+      {
+        texto:
+          'Cierra la oficina y vuelve a abrirla: al arrancar pregunta si puede poner sus hooks. Di que sí.',
+      },
+      {
+        texto:
+          'Si no pudo leer la configuración, revisa que el archivo de ajustes de Claude Code no esté roto y vuelve a revisar.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Sin hooks los agentes trabajan igual, pero la oficina no se entera: haz el paso 1.',
+    siAmarillo: 'La oficina no pudo leer los ajustes de Claude Code: haz el paso 2.',
+  },
+  arranque: {
+    que: 'Si algo abre la oficina solo al prender la computadora.',
+    pasos: [
+      {
+        texto:
+          'Si la quieres abrir siempre a mano, pon `"arranque": "manual"` en los ajustes del HQ (mando.json) y queda en verde.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'Si la quieres automática, pon el acceso directo de la oficina en la carpeta de Inicio (Windows) o en los ítems de inicio de sesión (Mac).',
+      },
+    ],
+    siRojo: 'No aplica: el arranque nunca se pone en rojo.',
+    siAmarillo:
+      'No arranca sola. Si así lo quieres, haz el paso 1 para dejarlo dicho; si no, haz el paso 2.',
+  },
+  herdr: {
+    que: 'El gestor de terminales donde corren los agentes; de ahí salen los nombres de las pestañas.',
+    pasos: [
+      { texto: 'Abre herdr en esta máquina (la oficina lo busca en el PATH).' },
+      {
+        texto: 'Si estaba abierto y se puso amarillo, ciérralo y ábrelo otra vez; luego revisa.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'No lo encuentro: haz el paso 1.',
+    siAmarillo: 'Dejó de contestar: haz el paso 2.',
+  },
+  google: {
+    que: 'Una sola sesión de Google para todos los cuartos que usan tu calendario y tus tareas.',
+    pasos: [
+      {
+        texto:
+          'Pon las llaves de tu app de Google (cliente de escritorio) en google.json, dentro de la carpeta de la oficina. Sin llaves no hay nada que conectar.',
+      },
+      { texto: 'Conecta tu cuenta y acepta los permisos que pide.', accion: 'conectarGoogle' },
+      {
+        texto:
+          'Una app en modo Prueba pide volver a conectar cada 7 días: hazlo antes de que venza.',
+        accion: 'conectarGoogle',
+      },
+    ],
+    siRojo: 'Faltan las llaves (paso 1) o falta conectar (paso 2).',
+    siAmarillo: 'La sesión está por vencer: vuelve a conectar (paso 3).',
+  },
+  'google-permiso': {
+    que: 'Un permiso que la sesión de Google le dio (o no) a la oficina.',
+    pasos: [
+      { texto: 'Primero la sesión de Google tiene que estar en verde.' },
+      {
+        texto: 'Vuelve a conectar Google y deja marcado este permiso en la pantalla de Google.',
+        accion: 'conectarGoogle',
+      },
+    ],
+    siRojo:
+      'Sin este permiso, los cuartos que lo usan no pueden leer ni escribir: haz el paso que toca.',
+    siAmarillo: 'Vuelve a conectar Google (paso 2).',
+  },
+  'otra-red': {
+    que: 'Si esta máquina alcanza a la otra por la red, en la dirección y el puerto de los ajustes.',
+    pasos: [
+      {
+        texto:
+          'En los ajustes del HQ (mando.json → ajustes.otraOficina) pon su nombre, la dirección de la otra máquina y su puerto. Luego revisa.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'La oficina solo escucha dentro de su máquina. Para que la otra llegue hace falta una red privada o un túnel (por ejemplo, reenviar el puerto por SSH). Prende eso y revisa.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo:
+      'Sin dirección, haz el paso 1. Con dirección y sin respuesta, revisa la red o el túnel (paso 2).',
+    siAmarillo: 'No se pudo comprobar: vuelve a revisar en un momento.',
+  },
+  'otra-oficina': {
+    que: 'La oficina de la otra máquina, contestando en su puerto.',
+    pasos: [
+      { texto: 'Primero la red hasta la otra máquina tiene que estar en verde.' },
+      {
+        texto:
+          'En la otra máquina abre su oficina. Si en ese puerto contesta otra cosa, corrige el puerto en los ajustes.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'No contesta: ábrela allá (paso 2).',
+    siAmarillo: 'Contesta a medias: recárgala allá y vuelve a revisar.',
+  },
+  'otra-herdr': {
+    que: 'El herdr de la otra máquina, como lo cuenta su oficina.',
+    pasos: [
+      {
+        texto: 'Primero la otra oficina tiene que contestar. Luego abre herdr allá.',
+        accion: 'abrirOtra',
+      },
+      {
+        texto:
+          'Si la otra oficina no lo dice, es de una versión anterior: actualízala allá y vuelve a revisar.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Allá no está abierto, o la otra oficina no contesta: haz el paso 1.',
+    siAmarillo: 'No se puede saber desde aquí: haz el paso 2.',
+  },
+  'mando-lista': {
+    que: 'Los pendientes del HQ, guardados en tu lista de Google Tasks.',
+    pasos: [
+      {
+        texto: 'Pon en verde la sesión de Google y su permiso de tareas.',
+        accion: 'conectarGoogle',
+      },
+      { texto: 'Abre la pestaña Lista: la lee de nuevo cada vez.', accion: 'revisar' },
+    ],
+    siRojo: 'Falta Google o su permiso de tareas: haz el paso 1.',
+    siAmarillo: 'Todavía no la lee o Google falló: haz el paso 2.',
+  },
+};
+
+/** A room's piece without its own guide: built from what its feature says (its purpose and how it signs in). */
+export function guiaDeCuarto(purpose: string | undefined, auth: string | undefined): Guia {
+  return {
+    que: purpose ? `${purpose}.` : 'Algo que necesita uno de los cuartos.',
+    pasos: [
+      {
+        texto: auth
+          ? `Abre su cuarto y conéctalo. Entra con: ${auth}.`
+          : 'Abre su cuarto y conéctalo desde su panel.',
+      },
+      {
+        texto:
+          'Si estaba bien y se puso amarillo, vuelve a revisar; si sigue, vuelve a conectarlo en su cuarto.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Falta la llave o conectar la cuenta: haz el paso 1.',
+    siAmarillo: 'Falló o está por vencer: haz el paso 2.',
+  };
+}
+
+/** A piece's guide: its own, the shared one it names, or one made from its room's report. */
+export function guiaDe(p: PiezaConexion, connections: readonly ConnectionInfo[] | undefined): Guia {
+  const propia = GUIAS[p.guia ?? p.id];
+  if (propia) return propia;
+  const c = connections?.find((x) => x.id === p.id);
+  return guiaDeCuarto(c?.purpose, c?.auth);
+}
