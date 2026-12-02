@@ -9,21 +9,19 @@ import { MandoListaVista } from './MandoListaVista.js';
 import { MandoProyectosVista } from './MandoProyectosVista.js';
 import { MandoQueVieneVista } from './MandoQueVieneVista.js';
 import { mandoStore } from './mandoStore.js';
+import { MandoTallerVista } from './MandoTallerVista.js';
 
 /** Widths of the placeholder rows on an empty tab (a list that hasn't arrived yet). */
 const PLACEHOLDER_ROWS = ['w-3/4', 'w-1/2', 'w-2/3'];
 
 /**
  * The HQ panel (features/mando): one tab per part of the floor (the list, what's coming, projects, the workshop).
- * Opens from the guide or from a part's main piece, on that part's tab. The list is there; the other parts come in
- * later, and until then their tab says what it will hold.
+ * Opens from the guide or from a part's main piece, on that part's tab (a device in the workshop opens its page).
+ * A part that isn't built yet says on its tab what it will hold.
  */
 export function MandoPanel({ transport }: { transport: MessageTransport }) {
-  const { guia, open, tab, lista, queViene, proyectos, enviando } = useSyncExternalStore(
-    mandoStore.subscribe,
-    mandoStore.get,
-    mandoStore.get,
-  );
+  const { guia, open, tab, lista, queViene, proyectos, taller, aparato, enviando } =
+    useSyncExternalStore(mandoStore.subscribe, mandoStore.get, mandoStore.get);
   // The list is read again each time its tab shows.
   const verLista = open && tab === 'lista';
   useEffect(() => {
@@ -39,6 +37,11 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
   useEffect(() => {
     if (verProyectos) transport.send({ type: 'refreshMandoProyectos' });
   }, [verProyectos, transport]);
+  // And the workshop's file (and the list, to know which ideas are in it), each time its tab shows
+  const verTaller = open && tab === 'taller';
+  useEffect(() => {
+    if (verTaller) transport.send({ type: 'refreshMandoTaller' });
+  }, [verTaller, transport]);
   if (!open) return null;
   const current = MANDO_TABS.find((t) => t.id === tab) ?? MANDO_TABS[0];
   const send = (msg: ClientMessage) => {
@@ -87,6 +90,19 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
             className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
           >
             <MandoProyectosVista pr={proyectos} lista={lista} send={(m) => transport.send(m)} />
+          </section>
+        ) : current.id === 'taller' ? (
+          <section
+            role="tabpanel"
+            aria-label={current.label}
+            className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
+          >
+            <MandoTallerVista
+              taller={taller}
+              lista={lista}
+              aparato={aparato}
+              send={(m) => transport.send(m)}
+            />
           </section>
         ) : (
           <section

@@ -9,10 +9,11 @@ el panel va a llenar por partes:
 | Lista     | junto al guía, a la derecha      | `MANDO_LIST_PODIUM` (atril)                             |
 | Qué viene | pared de la sala, a la izquierda | `MANDO_UPCOMING_BOARD` (tablero)                        |
 | Proyectos | cuarto de la izquierda           | `MANDO_PLAN_TABLE` (mesa de planos)                     |
-| Taller    | cuarto de la derecha             | `MANDO_WORKBENCH` (banco de trabajo)                    |
+| Taller    | cuarto de la derecha             | `MANDO_WORKBENCH` (banco) y `MANDO_SHELF` (estante)     |
 | Agenda    | cuarto de abajo, vacío por ahora | mide lo mismo que el cuarto de agenda del piso Personal |
 
-Las pestañas **Lista**, **Qué viene** y **Proyectos** ya funcionan (ver abajo); las demás solo dicen qué van a tener.
+Las pestañas **Lista**, **Qué viene**, **Proyectos** y **Taller** ya funcionan (ver abajo); las demás solo dicen qué
+van a tener.
 
 ## La Lista
 
@@ -98,18 +99,58 @@ dónde está el guía; los ayudantes se acomodan a sus lados.
 - **El reloj de puntos** (`webview/personajes/reloj.ts`): la hora real con la letra de 3x5, en el reloj de pared del
   piso.
 
+## Taller
+
+El inventario de aparatos (computadoras, placas, teléfonos, audio, red, capturadoras, cámaras, sensores y otros), en
+`~/.pixel-agents/taller.json`:
+
+```json
+{
+  "version": 1,
+  "aparatos": [
+    {
+      "id": "placa-chica",
+      "nombre": "Placa chica",
+      "tipo": "placa",
+      "estado": "por-probar",
+      "donde": "Cajón 2",
+      "notas": "Le falta la fuente.",
+      "foto": "placa-chica.jpg",
+      "ideas": [{ "id": "i1", "texto": "Servidor de casa" }]
+    }
+  ]
+}
+```
+
+- La pestaña busca en nombre, tipo, notas e ideas (sin acentos ni mayúsculas) y filtra por tipo y estado. Cada
+  aparato tiene su página con sus ideas; se agregan, cambian y quitan aparatos, ideas y fotos desde el panel.
+- «Convertir en tarea» sube una idea a la Lista con `o=taller:<id>`; si ya hay una con ese origen y título, no se
+  duplica.
+- Las fotos viven en `~/.pixel-agents/taller/fotos/<id>.<jpg|png|webp>` (hasta 5 MB, se revisa que de verdad sean
+  imágenes) y solo se sirven con el token de la oficina. Sin foto, el aparato se ve con el dibujo de su tipo.
+- El banco del cuarto pone los aparatos por probar y el estante el resto, los que quepan; un clic en uno abre su
+  página.
+- Se escribe de golpe (archivo temporal y renombrar). Un archivo dañado no se toca y el panel lo dice; uno con una
+  `version` más nueva solo se lee. Las claves que la oficina no conoce se conservan.
+- Para cargar un inventario inicial, arranca la oficina con `PIXEL_AGENTS_TALLER_SEMILLA=<ruta del json>`: agrega
+  los aparatos cuyo id no esté y copia sus fotos de la subcarpeta `fotos/` junto al json. Arrancar otra vez no
+  duplica.
+
 ## Archivos
 
 - `arte/armar.py`: dibuja los muebles del piso (paleta arriba del archivo) en `assets/furniture/`.
   `python features/mando/arte/armar.py [muestra.png]`.
 - `arte/personajes.mjs`: escribe el PNG del guía para el catálogo (un cuadro quieto del dibujo vivo) y, si se pide,
   una hoja ampliada con todos los estados. `node features/mando/arte/personajes.mjs [hoja.png]`.
+- `arte/iconos.py`: dibuja un ícono de 8x8 por tipo de aparato en `webview/tallerIconos.ts` (sus colores están
+  en `webview/constants.ts`). `python features/mando/arte/iconos.py [muestra.png]`.
 - `arte/plano.cjs`: arma el plano del piso en `planos/piso.json`. `node features/mando/arte/plano.cjs`.
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente
   real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
   lee en `queViene.ts` (con `lecturaGoogle.ts`, solo GET) y lo arma en `core/queViene.ts`. Los proyectos se leen
-  en `proyectos.ts`, y sus pendientes se sacan del texto en `core/proyectos.ts`.
+  en `proyectos.ts`, y sus pendientes se sacan del texto en `core/proyectos.ts`. El taller se guarda en `taller.ts` (búsqueda y reparto
+  en el cuarto en `core/taller.ts`).
 - `webview/`: el panel, su store, qué abre cada pieza, el tablero vivo (`mandoFurniture.ts`) y los personajes
   (`personajes/`).
 

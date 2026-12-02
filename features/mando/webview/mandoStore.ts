@@ -3,6 +3,7 @@ import type {
   MandoProyectos,
   MandoQueViene,
   MandoStatus,
+  MandoTaller,
 } from '../../../core/src/messages.js';
 import {
   MANDO_DEFAULT_GUIDE_NAME,
@@ -37,6 +38,10 @@ export interface MandoState {
   queViene?: MandoQueViene;
   /** Projects' pending items and pending notes, once the server has read them. */
   proyectos?: MandoProyectos;
+  /** The workshop's devices, once the server has read its file. */
+  taller?: MandoTaller;
+  /** The device whose page the workshop tab shows (none: the list). */
+  aparato?: string;
   /** A change was sent and its answer hasn't come yet. */
   enviando: boolean;
   /** The HQ is open (the guide lowers its glasses, its tube turns magenta). The lock that sets it comes later. */
@@ -77,6 +82,7 @@ class MandoStore {
       ...(status.queViene ? { queViene: status.queViene } : {}),
       ...(status.proyectos ? { proyectos: status.proyectos } : {}),
       ...(status.ayudantes ? { ayudantes: status.ayudantes } : {}),
+      ...(status.taller ? { taller: status.taller } : {}),
       enviando: false,
     });
   }
@@ -92,7 +98,23 @@ class MandoStore {
 
   /** Opens the panel for a clicked piece, on its part's tab. */
   openFor(type: string | undefined): void {
-    this.open(MANDO_TAB_OF[baseType(type)]);
+    const tab = MANDO_TAB_OF[baseType(type)];
+    // The workshop's own pieces open its list, not the last device seen
+    this.set({
+      open: true,
+      tab: tab ?? this.state.tab,
+      ...(tab === 'taller' ? { aparato: undefined } : {}),
+    });
+  }
+
+  /** Opens the workshop tab on a device's page (a device clicked in the room). */
+  abrirAparato(id: string): void {
+    this.set({ open: true, tab: 'taller', aparato: id });
+  }
+
+  /** The workshop tab shows a device's page, or the list (undefined). */
+  verAparato(id: string | undefined): void {
+    this.set({ aparato: id });
   }
 
   /** Opens or closes the HQ (the guide's open face). */
@@ -126,6 +148,10 @@ export const mandoStore = new MandoStore();
 /** A piece that opens the panel: the guide, a helper or the main piece of a part of the floor. */
 export const isMandoFurniture = (type: string | undefined): boolean =>
   baseType(type) in MANDO_TAB_OF || baseType(type) in MANDO_HELPER_TYPES;
+
+/** The hover sign of a device in the workshop: its name. */
+export const aparatoHint = (id: string): string =>
+  mandoStore.get().taller?.aparatos.find((a) => a.id === id)?.nombre ?? 'Taller';
 
 /** The hover sign of a piece: the guide says its name, the others what their part is. */
 export function mandoHint(type: string, guia: string): string {

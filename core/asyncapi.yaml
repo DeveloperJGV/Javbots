@@ -251,6 +251,13 @@ components:
         - $ref: '#/components/schemas/BorrarMandoTarea'
         - $ref: '#/components/schemas/RefreshMandoProyectos'
         - $ref: '#/components/schemas/SubirMandoPendiente'
+        - $ref: '#/components/schemas/RefreshMandoTaller'
+        - $ref: '#/components/schemas/GuardarMandoAparato'
+        - $ref: '#/components/schemas/BorrarMandoAparato'
+        - $ref: '#/components/schemas/GuardarMandoIdea'
+        - $ref: '#/components/schemas/BorrarMandoIdea'
+        - $ref: '#/components/schemas/QuitarMandoFoto'
+        - $ref: '#/components/schemas/SubirMandoIdea'
         # Date jar (feature: features/frasco)
         - $ref: '#/components/schemas/RefreshFrasco'
         - $ref: '#/components/schemas/SaveFrascoIdea'
@@ -2456,6 +2463,8 @@ components:
           $ref: '#/components/schemas/MandoProyectos'
         ayudantes:
           $ref: '#/components/schemas/MandoAyudantes'
+        taller:
+          $ref: '#/components/schemas/MandoTaller'
 
     MandoAyudantes:
       description: >-
@@ -2478,6 +2487,93 @@ components:
       description: The helper that stands for this office's machine (its state comes from this office).
       type: string
       enum: [a, b]
+
+    MandoTaller:
+      description: >-
+        The HQ workshop: the owner's devices from ~/.pixel-agents/taller.json, with their ideas. A broken file or one
+        from a newer version is only shown, never written. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [estado, soloLectura, aparatos]
+      properties:
+        estado:
+          $ref: '#/components/schemas/MandoTallerEstado'
+        soloLectura:
+          type: boolean
+          description: The file can't be changed from the panel (broken, or from a newer version).
+        aparatos:
+          type: array
+          items:
+            $ref: '#/components/schemas/MandoTallerAparato'
+        aviso:
+          type: string
+          description: What happened with the last change.
+
+    MandoTallerEstado:
+      description: nuevo (no file yet), ok, roto (doesn't parse) or versionMayor (newer than this code).
+      type: string
+      enum: [nuevo, ok, roto, versionMayor]
+
+    MandoTallerAparato:
+      description: One device of the workshop.
+      type: object
+      additionalProperties: false
+      required: [id, nombre, tipo, estado, donde, notas, ideas]
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        tipo:
+          type: string
+          description: One of features/mando/core/taller.ts TALLER_TIPOS.
+        estado:
+          type: string
+          description: One of features/mando/core/taller.ts TALLER_ESTADOS.
+        donde:
+          type: string
+        notas:
+          type: string
+        foto:
+          type: string
+          description: The photo's stamp (it changes with the photo); none when it has no photo.
+        ideas:
+          type: array
+          items:
+            $ref: '#/components/schemas/MandoTallerIdea'
+
+    MandoTallerIdea:
+      description: An idea of what to do with a device.
+      type: object
+      additionalProperties: false
+      required: [id, texto]
+      properties:
+        id:
+          type: string
+        texto:
+          type: string
+        subida:
+          type: boolean
+          description: The HQ list has a task with this device's origin and this title (done or not).
+
+    MandoTallerEntrada:
+      description: A device's fields as the panel sends them; no id makes a new one.
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        tipo:
+          type: string
+        estado:
+          type: string
+        donde:
+          type: string
+        notas:
+          type: string
 
     MandoProyectos:
       description: >-
@@ -3340,6 +3436,90 @@ components:
         type:
           const: subirMandoPendiente
         clave:
+          type: string
+
+    RefreshMandoTaller:
+      description: Read the workshop file again now (its tab opened). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshMandoTaller
+
+    GuardarMandoAparato:
+      description: Add a device to the workshop (no id) or change one. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, aparato]
+      properties:
+        type:
+          const: guardarMandoAparato
+        aparato:
+          $ref: '#/components/schemas/MandoTallerEntrada'
+
+    BorrarMandoAparato:
+      description: Remove a device (and its photo) from the workshop. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: borrarMandoAparato
+        id:
+          type: string
+
+    GuardarMandoIdea:
+      description: Add an idea to a device (no ideaId) or change one. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, aparatoId, texto]
+      properties:
+        type:
+          const: guardarMandoIdea
+        aparatoId:
+          type: string
+        ideaId:
+          type: string
+        texto:
+          type: string
+
+    BorrarMandoIdea:
+      description: Remove one of a device's ideas. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, aparatoId, ideaId]
+      properties:
+        type:
+          const: borrarMandoIdea
+        aparatoId:
+          type: string
+        ideaId:
+          type: string
+
+    QuitarMandoFoto:
+      description: Remove a device's photo (the panel uploads one over HTTP, with the office token). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type:
+          const: quitarMandoFoto
+        id:
+          type: string
+
+    SubirMandoIdea:
+      description: >-
+        Add one of a device's ideas to the HQ list (origin taller:<id>), unless it is there already. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, aparatoId, ideaId]
+      properties:
+        type:
+          const: subirMandoIdea
+        aparatoId:
+          type: string
+        ideaId:
           type: string
 
     RefreshFrasco:

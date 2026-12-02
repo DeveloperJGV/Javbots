@@ -4177,10 +4177,10 @@
       "row": 2
     },
     {
-      "uid": "mando-planta-4",
-      "type": "PLANT",
-      "col": 35,
-      "row": 8
+      "uid": "mando-estante",
+      "type": "MANDO_SHELF",
+      "col": 34,
+      "row": 7
     }
   ],
   "areas": [

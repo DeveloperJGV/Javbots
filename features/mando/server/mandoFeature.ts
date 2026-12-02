@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -22,10 +24,15 @@ import {
   MANDO_SIMULATED_ENV,
   MANDO_SYNC_MS,
   MANDO_UPCOMING_MS,
+  TALLER_DATA_FILE,
+  TALLER_PHOTO_BYTES_MAX,
+  TALLER_PHOTO_ROUTE,
+  TALLER_PHOTOS_DIR,
 } from './constants.js';
 import { createMandoLista } from './mandoLista.js';
 import { createMandoProyectos } from './proyectos.js';
 import { createMandoQueViene } from './queViene.js';
+import { CONTENT_TYPE, createMandoTaller, RechazoTaller } from './taller.js';
 import type { MandoFuente } from './tasksCliente.js';
 import { fuenteGoogle } from './tasksGoogle.js';
 import { createMandoTasksSimulado } from './tasksSimulado.js';
@@ -40,7 +47,35 @@ const MESSAGES = [
   'borrarMandoTarea',
   'refreshMandoProyectos',
   'subirMandoPendiente',
+  'refreshMandoTaller',
+  'guardarMandoAparato',
+  'borrarMandoAparato',
+  'guardarMandoIdea',
+  'borrarMandoIdea',
+  'quitarMandoFoto',
+  'subirMandoIdea',
 ] as const;
+
+/** Photo uploads: the raw image body (the bytes are checked, never this header alone). */
+const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+const sameToken = (a: string, b: string): boolean => {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+};
+
+/** The office token, in the address (?token=, for an <img>) or as a Bearer (an upload). */
+function authorized(request: FastifyRequest, officeToken: string | null): boolean {
+  if (!officeToken) return false;
+  const query = String((request.query as Record<string, unknown> | undefined)?.token ?? '');
+  const header = String(request.headers.authorization ?? '');
+  const bearer = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
+  return (
+    (query !== '' && sameToken(query, officeToken)) ||
+    (bearer !== '' && sameToken(bearer, officeToken))
+  );
+}
 
 export interface MandoFeatureOptions {
   /** The floor's starting layout (features/mando/planos/piso.json); none = an empty room. */
@@ -55,6 +90,13 @@ export interface MandoFeatureOptions {
   fuente?: MandoFuente;
   /** MANDO_SIMULATED_ENV's value: a file for a simulated Google Tasks, or "1" for one in memory. */
   simulado?: string;
+  /** ~/.pixel-agents/taller.json and its photos folder; next to dataFile by default. */
+  tallerFile?: string;
+  tallerFotos?: string;
+  /** A seed file imported once when the feature starts (devices already there, by id, are skipped). */
+  tallerSemilla?: string;
+  /** The office token: the photo routes need it (none: they always answer 401). */
+  officeToken?: () => string | null;
   /** false: no reads on a timer (tests). */
   timers?: boolean;
   now?: () => number;
@@ -123,6 +165,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   lista: ReturnType<typeof createMandoLista>;
   queViene: ReturnType<typeof createMandoQueViene>;
   proyectos: ReturnType<typeof createMandoProyectos>;
+  taller: ReturnType<typeof createMandoTaller>;
 } {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
   const fuente = elegirFuente(opts);
@@ -136,6 +179,9 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     queViene: queViene.estado(),
     proyectos: proyectos.estado((origen, titulo) =>
       lista.tareas().some((t) => t.marca?.o === origen && mismoTitulo(t.titulo, titulo)),
+    ),
+    taller: taller.estado((origen, texto) =>
+      lista.tareas().some((t) => t.marca?.o === origen && mismoTitulo(t.titulo, texto)),
     ),
   });
   const send = (c: FeatureClient) => c.send(status() as unknown as Record<string, unknown>);
@@ -160,6 +206,96 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   });
   // Read from disk only when asked (its tab opens, or "Actualizar"): nothing watches the disk
   const proyectos = createMandoProyectos({ archivo: dataFile, now: opts.now, onCambio: broadcast });
+  const taller = createMandoTaller({
+    archivo: opts.tallerFile ?? path.join(path.dirname(dataFile), TALLER_DATA_FILE),
+    fotos: opts.tallerFotos ?? path.join(path.dirname(dataFile), TALLER_PHOTOS_DIR),
+    onCambio: broadcast,
+  });
+  if (opts.tallerSemilla) {
+    try {
+      const r = taller.importar(path.resolve(opts.tallerSemilla));
+      console.log(
+        `${LOG_PREFIX} Semilla del taller: ${r.agregados} aparatos nuevos, ${r.repetidos} ya estaban.`,
+      );
+    } catch (err) {
+      console.warn(`${LOG_PREFIX} No pude importar la semilla del taller:`, (err as Error).message);
+    }
+  }
+
+  /** Uploads one of a device's ideas to the list, and says what happened on the workshop tab. */
+  async function subirIdea(aparatoId: string, ideaId: string): Promise<void> {
+    const s = taller.subida(aparatoId, ideaId);
+    if (!s) {
+      taller.avisar('Esa idea ya no está: vuelve a abrir el aparato.');
+      return;
+    }
+    const r = await lista.subir(s);
+    taller.avisar(
+      r === 'creada'
+        ? `Subí «${s.titulo}» a la Lista.`
+        : r === 'yaEstaba'
+          ? `«${s.titulo}» ya estaba en la Lista.`
+          : r === 'sinLista'
+            ? 'La Lista no está disponible ahora: revisa la conexión con Google en la pestaña Lista.'
+            : (lista.estado().aviso ?? 'No pude subirla a la Lista.'),
+    );
+  }
+
+  // ── HTTP: the devices' photos, office token required ──
+  const guard = (request: FastifyRequest, reply: FastifyReply): boolean => {
+    if (authorized(request, opts.officeToken?.() ?? null)) return true;
+    void reply.code(401).send({ error: 'unauthorized' });
+    return false;
+  };
+  const imageHeaders = (reply: FastifyReply): FastifyReply =>
+    reply
+      .header('Cache-Control', 'private, max-age=86400')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; sandbox")
+      .header('Cross-Origin-Resource-Policy', 'same-origin');
+  const idDe = (request: FastifyRequest): string =>
+    String((request.params as Record<string, unknown>).id ?? '');
+
+  function registerRoutes(app: FastifyInstance): void {
+    app.get(TALLER_PHOTO_ROUTE, async (request, reply) => {
+      if (!guard(request, reply)) return reply;
+      const foto = taller.foto(idDe(request));
+      if (!foto) return reply.code(404).send({ error: 'not found' });
+      return imageHeaders(reply).type(CONTENT_TYPE[foto.tipo]).send(foto.bytes);
+    });
+    // The upload: its own scope, so the raw image parser and the size cap apply to this route only
+    app.register(async (scope) => {
+      scope.addContentTypeParser(
+        PHOTO_CONTENT_TYPES,
+        { parseAs: 'buffer', bodyLimit: TALLER_PHOTO_BYTES_MAX },
+        (_request, body, done) => done(null, body),
+      );
+      scope.post(
+        TALLER_PHOTO_ROUTE,
+        {
+          bodyLimit: TALLER_PHOTO_BYTES_MAX,
+          // The token is checked before the body is read
+          onRequest: async (request, reply) => {
+            if (!guard(request, reply)) return reply;
+          },
+        },
+        async (request, reply) => {
+          const body = request.body;
+          if (!Buffer.isBuffer(body))
+            return reply.code(415).send({ error: 'unsupported media type' });
+          try {
+            if (!taller.ponerFoto(idDe(request), body))
+              return reply.code(400).send({ ok: false, error: taller.estado().aviso ?? 'no' });
+            return reply.send({ ok: true });
+          } catch (err) {
+            if (err instanceof RechazoTaller)
+              return reply.code(400).send({ ok: false, error: err.message });
+            return reply.code(500).send({ ok: false, error: 'no se pudo guardar' });
+          }
+        },
+      );
+    });
+  }
 
   /** Uploads a project's item or a pending note to the list, and says what happened on the projects tab. */
   async function subir(clave: string): Promise<void> {
@@ -208,6 +344,8 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     lista,
     queViene,
     proyectos,
+    taller,
+    registerRoutes,
 
     floors() {
       return [
@@ -238,6 +376,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
         return true;
       }
       const tarea = msg.tarea as Parameters<typeof lista.crear>[0];
+      const aparatoId = str(msg.aparatoId);
       switch (msg.type) {
         case 'refreshMando':
           void lista.sincronizar();
@@ -265,6 +404,29 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
           break;
         case 'subirMandoPendiente':
           if (str(msg.clave)) void subir(str(msg.clave));
+          break;
+        case 'refreshMandoTaller':
+          // An edit by hand shows up; whether an idea is in the list depends on the list too
+          taller.avisar(undefined);
+          void lista.sincronizar();
+          break;
+        case 'guardarMandoAparato':
+          taller.guardarAparato((msg.aparato ?? {}) as Parameters<typeof taller.guardarAparato>[0]);
+          break;
+        case 'borrarMandoAparato':
+          if (str(msg.id)) taller.borrarAparato(str(msg.id));
+          break;
+        case 'guardarMandoIdea':
+          if (aparatoId) taller.guardarIdea(aparatoId, str(msg.ideaId), msg.texto);
+          break;
+        case 'borrarMandoIdea':
+          if (aparatoId && str(msg.ideaId)) taller.borrarIdea(aparatoId, str(msg.ideaId));
+          break;
+        case 'quitarMandoFoto':
+          if (str(msg.id)) taller.quitarFoto(str(msg.id));
+          break;
+        case 'subirMandoIdea':
+          if (aparatoId && str(msg.ideaId)) void subirIdea(aparatoId, str(msg.ideaId));
           break;
         case 'borrarMandoTarea':
           if (str(msg.taskId)) void lista.borrar(str(msg.taskId), str(msg.updated));

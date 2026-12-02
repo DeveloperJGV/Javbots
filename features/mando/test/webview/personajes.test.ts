@@ -239,7 +239,7 @@ describe('el guía en el piso', () => {
   const reloj: FurnitureInstance = { type: MANDO_CLOCK, sprite: [['']], x: 0, y: 0, zY: 1 };
 
   it('la pieza del plano solo marca su lugar y el reloj de ese piso se vuelve de puntos', () => {
-    const out = applyMandoFurniture([guia, reloj], undefined, undefined, {
+    const out = applyMandoFurniture([guia, reloj], undefined, undefined, undefined, {
       ahora: new Date(2026, 11, 2, 9, 47),
     });
     expect(out.map((f) => f.type)).toEqual([MANDO_CLOCK]);

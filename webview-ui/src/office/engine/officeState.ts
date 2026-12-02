@@ -38,7 +38,10 @@ import { githubStore } from '../../../../features/github/webview/githubStore.js'
 import { applyJardinFurniture } from '../../../../features/jardin/webview/jardinFurniture.js';
 import { isJardinFurniture, jardinStore } from '../../../../features/jardin/webview/jardinStore.js';
 import { isLibrosFurniture } from '../../../../features/libros/webview/librosStore.js';
-import { applyMandoFurniture } from '../../../../features/mando/webview/mandoFurniture.js';
+import {
+  aparatoEn,
+  applyMandoFurniture,
+} from '../../../../features/mando/webview/mandoFurniture.js';
 import { isMandoFurniture, mandoStore } from '../../../../features/mando/webview/mandoStore.js';
 import { mandoVivos } from '../../../../features/mando/webview/personajes/vivo.js';
 import {
@@ -1358,9 +1361,13 @@ export class OfficeState {
     );
     // Optional feature: the HQ's wall board shows what's coming, its plan table the projects with pending items (features/mando)
     const mando = mandoStore.get();
-    const withMando = applyMandoFurniture(withAccesos, mando.queViene, mando.proyectos, {
-      abierto: mando.abierto,
-    });
+    const withMando = applyMandoFurniture(
+      withAccesos,
+      mando.queViene,
+      mando.proyectos,
+      mando.taller,
+      { abierto: mando.abierto },
+    );
     // Private packs (webview-ui/src/packs/registry.ts)
     const withPacks = applyPackFurniture(withMando, {
       timeSec: this.furnitureAnimTimer,
@@ -1556,6 +1563,20 @@ export class OfficeState {
       (f) => isMandoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
     return hit?.type ?? null;
+  }
+
+  /** The workshop device standing on the HQ's bench or shelf under a world point, or null (features/mando). */
+  mandoAparatoAt(worldX: number, worldY: number): string | null {
+    const taller = mandoStore.get().taller;
+    if (!taller) return null;
+    for (const f of this.furniture) {
+      if (!isMandoFurniture(f.type) || !hitsPaintedPixel(f, worldX, worldY)) continue;
+      const w = f.sprite[0]?.length ?? 0;
+      const px = Math.floor(worldX - f.x);
+      const id = aparatoEn(f.type, f.mirrored ? w - 1 - px : px, Math.floor(worldY - f.y), taller);
+      if (id) return id;
+    }
+    return null;
   }
 
   /** Whether a world point lands on the date jar, its cork board or its countdown (features/frasco). */

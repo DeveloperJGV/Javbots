@@ -7,6 +7,8 @@ export const MANDO_LIST_PODIUM = 'MANDO_LIST_PODIUM';
 export const MANDO_UPCOMING_BOARD = 'MANDO_UPCOMING_BOARD';
 export const MANDO_PLAN_TABLE = 'MANDO_PLAN_TABLE';
 export const MANDO_WORKBENCH = 'MANDO_WORKBENCH';
+/** The workshop's shelf: the devices that aren't on the bench (features/mando/arte/armar.py). */
+export const MANDO_SHELF = 'MANDO_SHELF';
 
 /** The guide's name until the server says another one (mando.json, ajustes.guia). */
 export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
@@ -69,6 +71,7 @@ export const MANDO_TAB_OF: Record<string, MandoTab> = {
   [MANDO_UPCOMING_BOARD]: 'queViene',
   [MANDO_PLAN_TABLE]: 'proyectos',
   [MANDO_WORKBENCH]: 'taller',
+  [MANDO_SHELF]: 'taller',
 };
 
 /** Text under the tabs while every part is still empty. */
@@ -254,3 +257,71 @@ export const RELOJ = {
   marco: '#3b4566',
   marcoLuz: '#7d8bb0',
 } as const;
+
+// ── The workshop (taller) ──
+
+/** Where a device's photo is served and uploaded (office token required): + the device's id. */
+export const TALLER_PHOTO_PATH = '/api/mando/taller/foto/';
+/** Biggest photo the panel sends (the server checks it again). */
+export const TALLER_PHOTO_BYTES_MAX = 5 * 1024 * 1024;
+
+export const TALLER_TIPO_LABEL: Readonly<Record<string, string>> = {
+  computadora: 'Computadora',
+  telefono: 'Teléfono',
+  placa: 'Placa',
+  audio: 'Audio',
+  router: 'Red',
+  capturadora: 'Capturadora',
+  camara: 'Cámara',
+  sensor: 'Sensor',
+  otro: 'Otro',
+};
+
+export const TALLER_ESTADO_LABEL: Readonly<Record<string, string>> = {
+  'por-probar': 'Por probar',
+  funciona: 'Funciona',
+  'en-uso': 'En uso',
+  descompuesto: 'Descompuesto',
+  guardado: 'Guardado',
+};
+
+/**
+ * Where devices stand on the room's furniture: the top-left pixel of each 8x8 icon in the piece's sprite. The bench
+ * (MANDO_WORKBENCH, 48x32) holds the ones waiting to be tried on its top; the shelf (MANDO_SHELF, 32x32) the rest,
+ * three per board. As many as fit: the panel has them all.
+ */
+export const TALLER_BENCH_SLOTS: readonly (readonly [number, number])[] = [
+  [4, 5],
+  [15, 5],
+  [26, 5],
+  [37, 5],
+];
+export const TALLER_SHELF_SLOTS: readonly (readonly [number, number])[] = [
+  [4, 1],
+  [12, 1],
+  [20, 1],
+  [4, 11],
+  [12, 11],
+  [20, 11],
+  [4, 21],
+  [12, 21],
+  [20, 21],
+];
+/** How big a device's drawing shows in the panel when it has no photo (times its 8 pixels). */
+export const TALLER_ICON_SCALE = 6;
+
+/** The colors of the devices' drawings (features/mando/arte/iconos.py reads them from here): one letter each. */
+export const TALLER_ICON_PALETTE: Readonly<Record<string, string>> = {
+  K: '#0B1420', // contorno
+  N: '#13202F', // marino
+  D: '#33485F', // acero
+  S: '#7D9AB5', // acero claro
+  C: '#1E93B0', // pantalla
+  L: '#B8F6FF', // brillo
+  G: '#1F7A4A', // placa
+  o: '#D39A52', // cobre
+  W: '#E9EEF4', // blanco
+  M: '#5CF2B0', // menta
+  A: '#FF8A3D', // aviso
+  T: '#7A4F2A', // tierra
+};
