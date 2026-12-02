@@ -24,6 +24,11 @@ repite y la hora (solo se muestra, no crea eventos). Una tarea escrita a mano en
 - Antes de escribir se vuelve a leer la tarea; si cambió en Google, **gana Google** y el panel avisa.
 - Al palomear una tarea que se repite se crea la siguiente vuelta (`n+1`, fecha + repetición; si ya pasó, la primera
   desde hoy). Si dos lados la crean a la vez, queda la de `taskId` menor y la otra se borra.
+- **Aclaración al contrato (§5):** si la tarea se palomea en otro lado (la app de Google Tasks, el teléfono) y nadie
+  creó `id#(n+1)`, la oficina la crea al sincronizar, con la misma regla: antes vuelve a leer la lista y, si ya
+  existe esa vuelta, no crea. Solo lo hace si el palomeo es nuevo para la oficina (no había visto esa versión de la
+  tarea), si es la vuelta más alta de su serie y si se palomeó en los últimos 30 días. Una vuelta siguiente que se
+  borró a mano no se vuelve a crear.
 - `mando.json` guarda solo una caché (`lista`, `tareas`); si está roto o es de una versión mayor, no se reescribe.
 
 El cliente de Google es el de la oficina (`features/google`, permiso de Tasks). Sin sesión, el panel lo dice y deja

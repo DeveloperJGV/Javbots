@@ -4,6 +4,8 @@
 export const MANDO_FLOOR_ID = 'mando';
 export const MANDO_FLOOR_LEVEL = 2;
 export const MANDO_FLOOR_LABEL = 'HQ';
+/** Its elevator button says what the floor is, not its level. */
+export const MANDO_FLOOR_BUTTON = 'HQ';
 /** Its starting layout, in features/mando/planos/ (copied to dist/mando/planos/ by esbuild.js). */
 export const MANDO_FLOOR_LAYOUT_FILE = 'piso.json';
 
@@ -31,6 +33,8 @@ export const MANDO_FIRST_SYNC_MS = 5_000;
 /** Done tasks the panel still shows (folded): checked within these days, at most this many. */
 export const MANDO_DONE_DAYS = 7;
 export const MANDO_DONE_MAX = 30;
+/** A repeating task checked elsewhere gets its next round when the office reads it, if checked within these days. */
+export const MANDO_NEXT_ROUND_DAYS = 30;
 /** Longest title and notes accepted from the panel. */
 export const MANDO_TITLE_MAX = 200;
 export const MANDO_NOTES_MAX = 4000;

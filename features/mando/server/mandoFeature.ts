@@ -10,6 +10,7 @@ import {
   MANDO_DATA_FILE,
   MANDO_DEFAULT_GUIDE_NAME,
   MANDO_FIRST_SYNC_MS,
+  MANDO_FLOOR_BUTTON,
   MANDO_FLOOR_ID,
   MANDO_FLOOR_LABEL,
   MANDO_FLOOR_LEVEL,
@@ -124,6 +125,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
         {
           id: MANDO_FLOOR_ID,
           level: MANDO_FLOOR_LEVEL,
+          button: MANDO_FLOOR_BUTTON,
           label: MANDO_FLOOR_LABEL,
           defaultLayout: opts.floorLayout?.() ?? null,
         },

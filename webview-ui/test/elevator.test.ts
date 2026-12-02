@@ -48,6 +48,8 @@ test('the caption says the button and the name', () => {
   assert.equal(floorCaption({ level: 0, button: 'PB', label: 'Planta baja' }), 'PB · Planta baja');
   assert.equal(floorCaption({ level: -1, label: 'Bodega' }), 'S · Bodega');
   assert.equal(floorCaption({ level: 2, button: 'R', label: 'Roof garden' }), 'R · Roof garden');
+  // A floor whose button is its name says it once: "Ir a HQ", not "Ir a HQ · HQ"
+  assert.equal(floorCaption({ level: 2, button: 'HQ', label: 'HQ' }), 'HQ');
 });
 
 test('floor buttons go in a single column, top floor first; a lone ground floor gets none', () => {
@@ -89,6 +91,7 @@ test('floor buttons are drawn in LED pixels; unknown letters fall back to the fo
   assert.equal(ledText('1')?.w, 5);
   assert.equal(ledText('s2')?.w, 11);
   assert.equal(ledText('R')?.w, 5, 'the roof button has an LED letter');
+  assert.equal(ledText('HQ')?.w, 11, 'a feature floor can name its button in LED letters');
   assert.equal(ledText('TL'), null);
   assert.equal(ledText(''), null);
 });

@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { MAIN_OFFICE } from '../../../../core/src/offices.js';
+import { floorButton, MAIN_OFFICE } from '../../../../core/src/offices.js';
 import { addFloors, getFloors, setOffices } from '../../../../server/src/officeRegistry.js';
 import {
   MANDO_DEFAULT_GUIDE_NAME,
@@ -79,7 +79,7 @@ describe('mando (server)', () => {
       dataFile: path.join(home, 'x'),
     });
     expect(feature.floors?.()).toEqual([
-      { id: 'mando', level: 2, label: 'HQ', defaultLayout: layout },
+      { id: 'mando', level: 2, button: 'HQ', label: 'HQ', defaultLayout: layout },
     ]);
     expect([MANDO_FLOOR_ID, MANDO_FLOOR_LEVEL, MANDO_FLOOR_LABEL]).toEqual(['mando', 2, 'HQ']);
     // Next to the Personal floor and the roof garden, it gets its own button between them
@@ -87,6 +87,9 @@ describe('mando (server)', () => {
     addFloors([{ id: 'agenda', level: 1, label: 'Personal' }], 'agenda');
     addFloors([{ id: 'azotea', level: 0, roof: true, label: 'Roof garden' }], 'jardin');
     expect(getFloors(MAIN_OFFICE).map((f) => f.id)).toEqual(['azotea', 'mando', 'agenda']);
+    // Its button says "HQ", not its level
+    const hq = getFloors(MAIN_OFFICE).find((f) => f.id === 'mando')!;
+    expect(floorButton(hq)).toBe('HQ');
   });
 
   it('tells a privileged page the guide name from mando.json, the default without it', () => {
