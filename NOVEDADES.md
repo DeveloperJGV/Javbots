@@ -5,6 +5,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **El quiosco de Ofertas se mudó al Directorio.** Ahora está en la pared de atrás, junto al mostrador del buscador; se
+  abre igual, con un clic.
 - **Frasco de citas.** Un cuarto nuevo en el piso Personal, abajo de la Sala Xbox: una sala acogedora con sofá para
   dos, lámpara cálida, tapete vino y una mesita con vela. En el centro, un **frasco de papelitos** que se ve lleno, a la
   mitad o vacío según las ideas que tiene, y que brilla suave cuando toca cita. En la pared, un **corcho de recuerdos**

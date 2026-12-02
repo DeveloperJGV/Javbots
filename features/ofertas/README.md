@@ -302,8 +302,8 @@ El quiosco de ofertas (`OFERTAS_KIOSK`, 1×2 losetas) se dibuja por código con
 ver. También se abre sin mueble, con `#ofertas` al final de la dirección de la oficina.
 
 Para ponerlo en un plano: `node features/ofertas/arte/poner.cjs [plano.json] [--piso <id>] [--en <col>,<fila>]`.
-Sin argumentos busca el piso Personal de la carpeta de datos y lo pone en el cuarto Cerebro, entre la impresora y la
-caja fuerte. No lo duplica si ya está, y se niega a tocar la carpeta real de la persona si no se le pasa `--real`.
+Sin argumentos busca el piso Personal de la carpeta de datos y lo pone en el cuarto Directorio, en la pared de atrás,
+junto al mostrador. No lo duplica si ya está, y se niega a tocar la carpeta real de la persona si no se le pasa `--real`.
 
 ## Pruebas
 

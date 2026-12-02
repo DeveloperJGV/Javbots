@@ -7739,6 +7739,12 @@
       "row": 12
     },
     {
+      "uid": "ofertas-kiosco",
+      "type": "OFERTAS_KIOSK",
+      "col": 12,
+      "row": 12
+    },
+    {
       "uid": "cerebro-kanban",
       "type": "PROYECTOS_KANBAN",
       "col": 19,
@@ -7857,12 +7863,6 @@
       "type": "JARDIN_FERN",
       "col": 23,
       "row": 18
-    },
-    {
-      "uid": "ofertas-kiosco",
-      "type": "OFERTAS_KIOSK",
-      "col": 33,
-      "row": 12
     },
     {
       "uid": "frasco-corcho",

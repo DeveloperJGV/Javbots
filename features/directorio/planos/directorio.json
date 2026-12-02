@@ -1417,6 +1417,12 @@
       "type": "COMICS_SHELF",
       "col": 4,
       "row": 2
+    },
+    {
+      "uid": "ofertas-kiosco",
+      "type": "OFERTAS_KIOSK",
+      "col": 12,
+      "row": 2
     }
   ],
   "areas": [

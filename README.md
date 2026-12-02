@@ -29,6 +29,7 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
   papelitos que se llena con las ideas de salidas y brilla cuando toca cita, un corcho de recuerdos con polaroids y un
   calendario digital de cuenta atrás. Su panel guarda ideas, citas (con estrellas), fechas importantes y avisos, y saca
   un **papelito** al azar. Una cita aprobada va al calendario compartido solo después de ver el texto y decir que sí.
+  Además, el quiosco de **Ofertas** se mudó al Directorio.
 - **1 de diciembre de 2026**: a la **Playlist del día** ahora se le **platica**: le escribes lo que quieres (largo, si
   quieres), te contesta y la ajustas mensaje a mensaje. Contesta **Claude** si tienes Claude Code con tu suscripción
   (si no, las reglas), y ya **conoce tu música**: lo que más escuchas y tus listas. Cada canción trae **Quitar**, **Cambiar**, **Más así** y **Esta no**, hay **Rehacer todo**, y la oficina se

@@ -5,8 +5,8 @@
 //   Sin plano.json usa <HOME>/.pixel-agents/<archivo del piso> (HOME o USERPROFILE del proceso); --piso agenda (el piso
 //   Personal, por defecto) da layout~agenda.json, --piso pb la planta baja (layout.json); --oficina cambia la oficina.
 //   Se niega a escribir en la carpeta .pixel-agents real del usuario a menos que se pase --real.
-//   Sin --en: en el piso Personal prueba primero el lugar propuesto (cuarto Cerebro, entre la impresora y la caja fuerte
-//   de las suscripciones); si no está libre, o en otro plano, toma la primera loseta libre y caminable que no corte el paso.
+//   Sin --en: en el piso Personal prueba primero el lugar propuesto (cuarto Directorio, pared de atrás, entre la puerta
+//   y el mostrador); si no está libre, o en otro plano, toma la primera loseta libre y caminable que no corte el paso.
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -26,10 +26,9 @@ const NEIGHBOURS = [
 const MAIN_OFFICE = 'principal'; // core/src/offices.ts
 const GROUND_FLOOR = 'pb';
 const DEFAULT_FLOOR = 'agenda'; // the Personal floor (features/agenda/server/constants.ts AGENDA_FLOOR_ID)
-// Preferred top tile per floor (col, row). Personal floor: Cerebro room, back row, between the printer
-// (CEREBRO_PRINTER at 31,12) and the subscriptions safe (SUSCRIPCIONES_SAFE at 34,12): the money things together,
-// lined up with them (same floor row) and away from the doors.
-const PREFERRED = { agenda: [33, 12] };
+// Preferred top tile per floor (col, row). Personal floor: Directorio room, back row, under the window between the
+// door from the room above (column 10) and the keys board (13,10), next to the counter where the search panel opens.
+const PREFERRED = { agenda: [12, 12] };
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const ASSET_DIRS = [
