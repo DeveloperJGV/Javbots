@@ -24,7 +24,8 @@ const PLAN = JSON.parse(fs.readFileSync(path.join(RAIZ, 'planos', 'piso.json'), 
   furniture: Array<{ uid: string; type: string; col: number; row: number }>;
 };
 /** The bridge: the middle room of the top row (cols 9-27, rows 0-10). */
-const PUENTE = PLAN.furniture.filter((f) => f.col >= 9 && f.col <= 27 && f.row <= 10);
+// Rows 0-9: from row 10 on it's the Agenda room (its band, where its wall pieces hang, and below)
+const PUENTE = PLAN.furniture.filter((f) => f.col >= 9 && f.col <= 27 && f.row < 10);
 
 /** A blank window as drawn: frame color everywhere, glass black. */
 function ventanaBase(): SpriteData {

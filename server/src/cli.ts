@@ -29,6 +29,7 @@ import { FREELANCE_ROOM, FREELANCE_SKILL_FILE } from '../../features/freelance/s
 import { createFreelanceFeature } from '../../features/freelance/server/freelanceFeature.js';
 import { createGithubFeature } from '../../features/github/server/githubFeature.js';
 import { createGoogleFeature } from '../../features/google/server/googleFeature.js';
+import { conLecturaCompartida } from '../../features/google/server/lecturaCompartida.js';
 import { createHerdrFeature } from '../../features/herdr/server/herdrFeature.js';
 import { JARDIN_FLOOR_LAYOUT_FILE } from '../../features/jardin/server/constants.js';
 import { createJardinFeature } from '../../features/jardin/server/jardinFeature.js';
@@ -333,18 +334,22 @@ async function main(): Promise<void> {
       serverUrl: () => (currentConfig ? `http://127.0.0.1:${currentConfig.port}` : null),
     });
 
+    // The agenda and the HQ's "what's coming" read the same calendars and lists: one read for both
+    const googleCompartido = conLecturaCompartida(google);
+
     const features: ServerFeature[] = [
       music,
       google,
-      // Optional feature: the agenda room, the shared calendar and the owner's Google Tasks (features/agenda).
+      // Optional feature: the agenda room (on the HQ floor), the shared calendar and the owner's Google Tasks
+      // (features/agenda).
       createAgendaFeature({
-        google,
+        google: googleCompartido,
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'agenda', 'planos', AGENDA_FLOOR_LAYOUT_FILE)),
       }),
       // Optional feature: the HQ floor, with the guide in the middle (features/mando).
       createMandoFeature({
-        google,
+        google: googleCompartido,
         // Unset: the real Google session. A file path (or "1"): a simulated Google Tasks, never an account.
         simulado: process.env[MANDO_SIMULATED_ENV],
         // A seed file for the workshop, imported at start without repeating devices (TALLER_SEED_ENV); unset: none.

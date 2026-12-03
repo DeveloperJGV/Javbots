@@ -1,5 +1,7 @@
 import * as path from 'path';
 
+import { AGENDA_DAYS } from '../../agenda/server/constants.js';
+
 /** The HQ floor (features/mando): where it sits in the building and what its files are called. */
 
 /** Its floor: above the Personal floor (1) and below the roof, which the registry always keeps on top. */
@@ -31,6 +33,11 @@ export const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
 export const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 /** Pages of 250 events read at most from one calendar. */
 export const MANDO_MAX_EVENT_PAGES = 5;
+/**
+ * "What's coming" reads a calendar's events in stretches of these days from today: the first one is the same read the
+ * agenda does (features/agenda, AGENDA_DAYS), so both share it (features/google/server/lecturaCompartida.ts).
+ */
+export const MANDO_EVENT_STRETCH_DAYS = AGENDA_DAYS;
 
 /** "What's coming": days shown (today included) when mando.json doesn't say (ajustes.diasQueViene), and the range. */
 export const MANDO_UPCOMING_DAYS = 14;

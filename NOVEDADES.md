@@ -5,6 +5,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **La Agenda se mudó al HQ.** Ahora es el cuarto de abajo del Puente, con su consola, el mapa de la semana, la
+  lista de tareas, el reloj y la rockola; lo que era adorno se quedó fuera. El panel es el mismo y también se abre
+  con el botón «Agenda» del panel del HQ. El piso Personal queda con cinco cuartos. «Qué viene» y la Agenda
+  comparten lo que leen de Google, y en Conexiones la guía de la Agenda manda a su cuarto nuevo.
 - **El Puente.** La sala del centro del HQ ahora es octagonal, con piso y muros azul noche y dos ventanas al espacio
   cuyo cielo sigue el día y la noche, con estrellas que se mueven despacio. Las plantas salieron; el tablero, la
   consola, el rack, el atril, el reloj y el guía se acomodaron sin perder su clic.

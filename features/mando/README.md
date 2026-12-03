@@ -4,13 +4,35 @@ Un piso propio de la oficina, arriba del piso Personal y abajo de la azotea, con
 holográfica dentro de un tubo de energía. Un clic en el guía abre el panel del HQ. Alrededor quedan los cuartos que
 el panel va a llenar por partes:
 
-| Parte     | Dónde                             | Pieza principal (abre el panel en su pestaña)           |
-| --------- | --------------------------------- | ------------------------------------------------------- |
-| Lista     | Puente, lado derecho              | `MANDO_LIST_PODIUM` (atril)                             |
-| Qué viene | Puente, pared de arriba al centro | `MANDO_UPCOMING_BOARD` (tablero)                        |
-| Proyectos | cuarto de la izquierda            | `MANDO_PLAN_TABLE` (mesa de planos)                     |
-| Taller    | cuarto de la derecha              | `MANDO_WORKBENCH` (banco) y `MANDO_SHELF` (estante)     |
-| Agenda    | cuarto de abajo, vacío por ahora  | mide lo mismo que el cuarto de agenda del piso Personal |
+| Parte     | Dónde                             | Pieza principal (abre el panel en su pestaña)         |
+| --------- | --------------------------------- | ----------------------------------------------------- |
+| Lista     | Puente, lado derecho              | `MANDO_LIST_PODIUM` (atril)                           |
+| Qué viene | Puente, pared de arriba al centro | `MANDO_UPCOMING_BOARD` (tablero)                      |
+| Proyectos | cuarto de la izquierda            | `MANDO_PLAN_TABLE` (mesa de planos)                   |
+| Taller    | cuarto de la derecha              | `MANDO_WORKBENCH` (banco) y `MANDO_SHELF` (estante)   |
+| Agenda    | cuarto de abajo                   | `AGENDA_CONSOLE` (abre el panel de `features/agenda`) |
+
+## La Agenda
+
+La Agenda (`features/agenda`) se mudó al cuarto de abajo del HQ. Su panel, sus datos y `agenda.json` siguen iguales:
+solo cambió desde dónde se abre. Se abre con su consola o con el botón «Agenda» del panel del HQ, que cierra el HQ y
+abre el panel de la Agenda; el código no está repetido aquí. Pasaron las piezas que hacen o dicen algo: la consola
+(su foco avisa si hay choques), el mapa de la semana, la lista de tareas, el reloj y el reproductor de música.
+Llevan los uid de siempre y van sobre un tapete en el azul del Puente. Lo que era adorno se quedó fuera: radar,
+focos, faros, consolas de los lados, globo, antena, servidor, lámpara, librero, archivero, cafetera, sillón y
+plantas. La columna de la puerta queda libre.
+
+«Qué viene» y la Agenda leen lo mismo de Google con una lectura compartida
+(`features/google/server/lecturaCompartida.ts`, 20 s). «Qué viene» pide los eventos en tramos de 7 días
+(`MANDO_EVENT_STRETCH_DAYS`, los mismos de la Agenda), así que el primer tramo es la misma llamada. Las tareas
+usan los mismos parámetros y el mismo orden que la Agenda. «Qué viene» sigue siendo de solo lectura y no avisa
+nada.
+
+**Planos guardados.** `arte/agenda-migrar.cjs` saca la Agenda de un `layout~agenda.json` guardado: copia solo la
+esquina de la Agenda y quita los muebles anclados ahí. También la pone en un `layout~mando.json`: agrega los muebles
+que falten (por uid) y el tapete. Reconoce cada archivo por su tamaño, deja una copia `.antes-agenda` la primera vez,
+y correrlo dos veces da lo mismo. Con la oficina cerrada:
+`node features/mando/arte/agenda-migrar.cjs ~/.pixel-agents/layout~agenda.json ~/.pixel-agents/layout~mando.json`.
 
 ## El Puente
 
@@ -171,6 +193,7 @@ El inventario de aparatos (computadoras, placas, teléfonos, audio, red, captura
   en `webview/constants.ts`). `python features/mando/arte/iconos.py [muestra.png]`.
 - `arte/plano.cjs`: arma el plano del piso en `planos/piso.json`. `node features/mando/arte/plano.cjs`.
 - `arte/puente-migrar.cjs`: pasa un `layout~mando.json` guardado al Puente (ver «El Puente»).
+- `arte/agenda-migrar.cjs`: muda la Agenda en planos guardados de los dos pisos (ver «La Agenda»).
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente
   real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
