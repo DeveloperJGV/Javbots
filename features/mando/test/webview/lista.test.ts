@@ -132,6 +132,20 @@ describe('la pestaña Lista', () => {
     expect(html).not.toContain('>Ya<'); // plegadas
   });
 
+  it('la hora de aviso va destacada; en una tarea hecha, no', () => {
+    const html = pintar({
+      estado: 'ok',
+      simulado: false,
+      hoy: HOY,
+      tareas: [
+        tarea({ titulo: 'Junta', due: HOY, h: '17:30' }),
+        tarea({ titulo: 'Ya', due: HOY, h: '08:00', hecha: true }),
+      ],
+    });
+    const destacadas = [...html.matchAll(/data-hora-aviso[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(destacadas).toEqual(['17:30']);
+  });
+
   it('estado vacío, sin sesión, sin llaves y error', () => {
     expect(pintar({ estado: 'ok', simulado: false, hoy: HOY, tareas: [] })).toContain(
       'No hay pendientes',

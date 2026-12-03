@@ -132,9 +132,12 @@ describe('pestaña Proyectos', () => {
   });
 });
 
+/** Un valor cualquiera que ningún alfiler pinta. */
+const FONDO = 'fondo';
+
 describe('mesa de planos', () => {
   const lienzo = (): SpriteData =>
-    Array.from({ length: 32 }, () => Array.from({ length: 32 }, () => '#000000'));
+    Array.from({ length: 32 }, () => Array.from({ length: 32 }, () => FONDO));
 
   it('un alfiler por proyecto con pendientes, hasta los que caben; sin el de muestra', () => {
     const base = lienzo();
@@ -142,8 +145,8 @@ describe('mesa de planos', () => {
     const [x0, y0] = PLAN_PIN_SPOTS[0];
     const [x2, y2] = PLAN_PIN_SPOTS[2];
     expect(dos[y0][x0]).toBe(PLAN_PIN);
-    expect(dos[y2][x2]).toBe('#000000');
-    expect(base[y0][x0]).toBe('#000000'); // the drawn one is never changed
+    expect(dos[y2][x2]).toBe(FONDO);
+    expect(base[y0][x0]).toBe(FONDO); // the drawn one is never changed
     const cero = mesaSprite(lienzo(), 0);
     expect(cero[PLAN_SAMPLE_PIN[1]][PLAN_SAMPLE_PIN[0]]).toBe(PLAN_GRID);
     const todos = mesaSprite(lienzo(), 99);

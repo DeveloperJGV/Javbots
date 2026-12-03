@@ -82,6 +82,9 @@ describe('qué viene en la página', () => {
     for (const t of ['Filtro', 'Plomero', 'Regar', 'Pagar', 'Hay algo', '17:00–18:00', 'Casa'])
       expect(html).toContain(t);
     expect(html).toContain('Simulado');
+    // La hora de una tarea de la Lista va destacada; la de un evento no
+    const destacadas = [...html.matchAll(/data-hora-aviso[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(destacadas).toEqual(['09:30']);
     expect(html).toContain('Esta semana');
   });
 
@@ -96,9 +99,12 @@ describe('qué viene en la página', () => {
   });
 });
 
+/** Un valor cualquiera que ninguna pastilla pinta. */
+const FONDO = 'fondo';
+
 describe('el tablero de la pared', () => {
   const lienzo = (): SpriteData =>
-    Array.from({ length: 32 }, () => Array.from({ length: 48 }, () => '#123456'));
+    Array.from({ length: 32 }, () => Array.from({ length: 48 }, () => FONDO));
 
   it('pone una pastilla por cosa en la columna de su día, del color de su origen', () => {
     const cols = columnasTablero(qv().renglones, qv().origenes, HOY, 5, 5);
