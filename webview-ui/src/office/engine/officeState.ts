@@ -1429,7 +1429,7 @@ export class OfficeState {
       ...this.staff.instances(),
       ...packTick(dt, this, this.packLiveSprites),
       // Optional feature: the HQ's guide and its two helpers, drawn every frame (features/mando)
-      ...mandoVivos(this.furnitureAnimTimer),
+      ...mandoVivos(this.furnitureAnimTimer, this.tileMap),
     ];
     if (next.length === 0 && this.liveSprites.length === 0) return;
     const old = new Set(this.liveSprites);

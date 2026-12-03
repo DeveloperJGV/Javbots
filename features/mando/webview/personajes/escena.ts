@@ -1,6 +1,7 @@
 import type { MandoLista } from '../../../../core/src/messages.js';
 import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
 import { MANDO_GUIDE, MANDO_HELPER_A, MANDO_HELPER_B } from '../constants.js';
+import { PARK } from '../puente/dibujo.js';
 import { drawFlotante, drawJavbot, drawRodante } from './ayudantes.js';
 import {
   type AgenteResumen,
@@ -26,6 +27,10 @@ import { Lienzo } from './lienzo.js';
 export const CUADRO_SEC = 0.08;
 /** Cuánto mueve la boca el guía al abrir su panel. */
 export const GUIA_HABLA_SEC = 1.8;
+
+/** En el Puente: dónde empieza el sprite del guía en la capa de la maqueta y la profundidad de su plataforma. */
+const PUENTE_GUIA: readonly [number, number] = [51, 22];
+const PUENTE_GUIA_Z = 88;
 
 /** Medidas de la pieza del guía en el plano (48 x 64): el sprite vivo apoya su base en la misma orilla de abajo. */
 const PIEZA_GUIA_H = 64;
@@ -62,6 +67,10 @@ export interface EscenaEntrada {
   hablando: boolean;
   /** Qué ayudante es el de esta oficina. */
   local: HelperId;
+  /** La esquina del Puente de la maqueta en el mundo: el guía y sus ayudantes van en sus lugares de la maqueta. */
+  puente?: { x: number; y: number } | null;
+  /** Las chispas del tubo (el ajuste de partículas de la oficina). */
+  chispas?: boolean;
 }
 
 export interface Escena {
@@ -114,22 +123,40 @@ export function escenaMando(e: EscenaEntrada): Escena {
   const t = Math.floor(e.timeSec / CUADRO_SEC);
   const bots = javbotsDe(e.agentes);
   const chispas = { a: e.local === 'a' ? bots : [], b: e.local === 'b' ? bots : [] };
-  const clave = JSON.stringify([t, e.ancla, e.abierto, e.hablando, ayudantes, chispas]);
+  const clave = JSON.stringify([
+    t,
+    e.ancla,
+    e.abierto,
+    e.hablando,
+    ayudantes,
+    chispas,
+    e.puente ?? null,
+    e.chispas ?? true,
+  ]);
   if (ultima?.clave === clave) return ultima.escena;
 
   const { x, y, zY } = e.ancla;
-  const base = y + PIEZA_GUIA_H;
-  const fx = x + FLOTANTE_PIES[0];
-  const fy = y + FLOTANTE_PIES[1];
-  const rx = x + RODANTE_PIES[0];
-  const ry = y + RODANTE_PIES[1];
+  const o = e.puente;
+  // En el Puente de la maqueta: el tubo en su lugar (su sprite empieza en 51, 22) y los ayudantes estacionados
+  const gx = o ? o.x + PUENTE_GUIA[0] : x;
+  const gy = o ? o.y + PUENTE_GUIA[1] : y + PIEZA_GUIA_H - GUIA_H;
+  const fx = o ? o.x + PARK.a.x : x + FLOTANTE_PIES[0];
+  const fy = o ? o.y + PARK.a.y : y + FLOTANTE_PIES[1];
+  const rx = o ? o.x + PARK.b.x : x + RODANTE_PIES[0];
+  const ry = o ? o.y + PARK.b.y : y + RODANTE_PIES[1];
   const instancias: FurnitureInstance[] = [
     {
       type: MANDO_GUIDE,
-      sprite: guiaSprite({ t, open: e.abierto, talk: e.hablando, blink: t % 48 < 2 }),
-      x,
-      y: base - GUIA_H,
-      zY,
+      sprite: guiaSprite({
+        t,
+        open: e.abierto,
+        talk: e.hablando,
+        blink: t % 48 < 2,
+        chispas: e.chispas ?? true,
+      }),
+      x: gx,
+      y: gy,
+      zY: o ? o.y + PUENTE_GUIA_Z : zY,
     },
     {
       type: MANDO_HELPER_A,

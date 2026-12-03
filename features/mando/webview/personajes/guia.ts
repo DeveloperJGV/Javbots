@@ -71,6 +71,8 @@ export interface GuiaEstado {
   blink?: boolean;
   /** El tubo resaltado (cursor encima). */
   hi?: boolean;
+  /** Las chispas que suben por el tubo (sin ellas con las partículas de la oficina apagadas). */
+  chispas?: boolean;
   /** Dibujo suelto (hoja de estados): todo el contorno del afro se ilumina. */
   sheet?: boolean;
 }
@@ -150,7 +152,7 @@ export function drawTube(c: Lienzo, cx: number, top: number, bot: number, st: Gu
   for (let i = 0; i < 20; i++) c.r(L + i, top + 4, 1, bot - top - 4, cols[i]);
   const sy = top + 4 + (((t * 1.5) | 0) % (bot - top - 4));
   c.r(L + 1, sy, 18, 1, T.light);
-  for (let k = 0; k < 11; k++) {
+  for (let k = 0; k < (st.chispas === false ? 0 : 11); k++) {
     const px = L + 2 + ((k * 5 + 3) % 16);
     const h = bot - top - 6;
     const py = bot - 2 - ((t * (1 + (k % 3)) + k * 11) % h);

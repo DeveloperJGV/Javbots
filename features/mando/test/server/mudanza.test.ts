@@ -272,6 +272,58 @@ describe('migración de planos guardados (agenda-migrar.cjs)', () => {
   });
 });
 
+describe('migración del HQ al Puente de la maqueta (puente-migrar.cjs)', () => {
+  const SCRIPT = path.join(REPO, 'features', 'mando', 'arte', 'puente-migrar.cjs');
+  /** The HQ plan as it was before the mock-up's bridge (37x21: Proyectos | Puente | Taller, Agenda below). */
+  const ANTES = leer('features/mando/test/server/fixtures/piso-antes-maqueta.json');
+  let dir: string | undefined;
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+  });
+
+  it('el plano de antes queda igual al nuevo, lo del dueño se queda o se recorre, con respaldo, y dos veces no cambia', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hq-puente-migrar-'));
+    const hq = path.join(dir, 'layout~mando.json');
+    const otro = path.join(dir, 'layout~otro.json');
+    const viejo = structuredClone(ANTES);
+    // Something of the owner's in Proyectos and in the Agenda, a tile of theirs, and a piece in the old workshop
+    viejo.furniture.push({ uid: 'mio-p', type: 'PLANT', col: 6, row: 8 });
+    viejo.furniture.push({ uid: 'mio-a', type: 'PLANT', col: 24, row: 18 });
+    viejo.furniture.push({ uid: 'mio-t', type: 'PLANT', col: 30, row: 8 });
+    viejo.tileColors[8 * viejo.cols + 2] = { h: 1, s: 2, b: 3, c: 4 };
+    fs.writeFileSync(hq, JSON.stringify(viejo));
+    fs.writeFileSync(otro, JSON.stringify({ cols: 3, rows: 3, furniture: [] }));
+    const correr = () => execFileSync(process.execPath, [SCRIPT, hq, otro], { encoding: 'utf8' });
+    const salida = correr();
+    const nuevo = JSON.parse(fs.readFileSync(hq, 'utf8')) as Plano;
+    const esperado = structuredClone(HQ);
+    esperado.tileColors[8 * esperado.cols + 2] = { h: 1, s: 2, b: 3, c: 4 };
+    expect([nuevo.cols, nuevo.rows]).toEqual([HQ.cols, HQ.rows]);
+    expect(nuevo.tiles).toEqual(esperado.tiles);
+    expect(nuevo.tileColors).toEqual(esperado.tileColors);
+    expect(nuevo.areaTiles).toEqual(esperado.areaTiles);
+    expect(nuevo.carpetTiles).toEqual(esperado.carpetTiles);
+    expect(nuevo.furniture.map((f) => f.uid).sort()).toEqual(
+      [...HQ.furniture.map((f) => f.uid), 'mio-p', 'mio-a'].sort(),
+    );
+    // Proyectos stays, the Agenda moves three columns left; the old bridge and workshop pieces are named
+    expect(nuevo.furniture.find((f) => f.uid === 'mio-p')).toMatchObject({ col: 6, row: 8 });
+    expect(nuevo.furniture.find((f) => f.uid === 'mio-a')).toMatchObject({ col: 21, row: 18 });
+    expect(salida).toContain('mio-t');
+    expect(salida).toContain('mando-consola');
+    revisar(nuevo);
+    // Backup of the original; another size untouched
+    expect(JSON.parse(fs.readFileSync(hq + '.antes-maqueta', 'utf8'))).toEqual(viejo);
+    expect(fs.existsSync(otro + '.antes-maqueta')).toBe(false);
+    // Twice: nothing changes and the backup is still the original
+    const antes = fs.readFileSync(hq, 'utf8');
+    expect(correr()).toContain('ya estaba');
+    expect(fs.readFileSync(hq, 'utf8')).toBe(antes);
+    expect(JSON.parse(fs.readFileSync(hq + '.antes-maqueta', 'utf8'))).toEqual(viejo);
+  });
+});
+
 describe('Qué viene y la Agenda comparten la lectura de Google', () => {
   /** A fake Google: answers every GET with the URL's events, counting calls per URL. */
   function falso() {

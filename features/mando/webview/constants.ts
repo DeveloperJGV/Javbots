@@ -74,6 +74,29 @@ export const MANDO_TABS: readonly MandoTabInfo[] = [
   },
 ];
 
+/* ============================ el Puente de la maqueta ============================ */
+/**
+ * El Puente se dibuja como en la maqueta, pixel por pixel (puente/dibujo.ts): una capa propia del piso HQ de 192x144
+ * (12x9 losetas) cuya esquina marca la pieza MANDO_BRIDGE del plano. Caminar y chocar siguen siendo por losetas.
+ */
+export const MANDO_BRIDGE = 'MANDO_BRIDGE';
+/** Las seis consolas alrededor del guía (vivas, no del plano) y la consola grande de abajo. */
+export const MANDO_CONSOLE_LISTA = 'MANDO_CONSOLE_LISTA';
+export const MANDO_CONSOLE_QUE_VIENE = 'MANDO_CONSOLE_QUE_VIENE';
+export const MANDO_CONSOLE_PROYECTOS = 'MANDO_CONSOLE_PROYECTOS';
+export const MANDO_CONSOLE_CONEXIONES = 'MANDO_CONSOLE_CONEXIONES';
+export const MANDO_CONSOLE_TALLER = 'MANDO_CONSOLE_TALLER';
+export const MANDO_CONSOLE_AGENDA = 'MANDO_CONSOLE_AGENDA';
+export const MANDO_MAIN_CONSOLE = 'MANDO_MAIN_CONSOLE';
+/** La pantalla ancha de arriba (qué viene), el taller de la derecha (estante con aparatos, y banco con lámpara). */
+export const MANDO_WALL_SCREEN = 'MANDO_WALL_SCREEN';
+export const MANDO_SHOP_SHELF = 'MANDO_SHOP_SHELF';
+export const MANDO_SHOP_BENCH = 'MANDO_SHOP_BENCH';
+/** Las capas sin clic: el fondo (piso, muros, estrellas), las estrellas de afuera y el cable del ayudante de ruedas. */
+export const MANDO_BRIDGE_FLOOR = 'MANDO_BRIDGE_FLOOR';
+export const MANDO_BRIDGE_SPACE = 'MANDO_BRIDGE_SPACE';
+export const MANDO_BRIDGE_CABLE = 'MANDO_BRIDGE_CABLE';
+
 /** The tab each piece opens the panel on (the guide opens the first one). */
 export const MANDO_TAB_OF: Record<string, MandoTab> = {
   [MANDO_GUIDE]: 'lista',
@@ -82,6 +105,15 @@ export const MANDO_TAB_OF: Record<string, MandoTab> = {
   [MANDO_PLAN_TABLE]: 'proyectos',
   [MANDO_WORKBENCH]: 'taller',
   [MANDO_SHELF]: 'taller',
+  [MANDO_CONSOLE_LISTA]: 'lista',
+  [MANDO_CONSOLE_QUE_VIENE]: 'queViene',
+  [MANDO_CONSOLE_PROYECTOS]: 'proyectos',
+  [MANDO_CONSOLE_CONEXIONES]: 'conexiones',
+  [MANDO_CONSOLE_TALLER]: 'taller',
+  [MANDO_MAIN_CONSOLE]: 'lista',
+  [MANDO_WALL_SCREEN]: 'queViene',
+  [MANDO_SHOP_SHELF]: 'taller',
+  [MANDO_SHOP_BENCH]: 'taller',
 };
 
 /** Text under the tabs while every part is still empty. */
@@ -357,4 +389,54 @@ export const VENTANA_LETRERO = {
   day: 'Afuera: de día',
   dusk: 'Afuera: atardece',
   night: 'Afuera: de noche',
+} as const;
+
+/** Colores sueltos de la maqueta (los demás son PUENTE y TUBO). */
+export const PUENTE_MAQUETA = {
+  faceLine: '#1e5a8a',
+  glass: '#020309',
+  starHi: '#ffffff',
+  shimmer: '#c9f8ff',
+  lockPink: '#ff8fe6',
+  cable: '#1b6a86',
+  piBoard: '#1f7a3a',
+  piChip: '#c9d1d6',
+  nightShade: 'rgba(2,4,14,.58)',
+} as const;
+
+/**
+ * Cómo se dibuja cada tipo de aparato en el estante del taller (el estilo de la maqueta): medidas, colores genéricos
+ * (nunca los de un aparato real), forma y el renglón del estante donde va primero.
+ */
+export const TALLER_FORMAS: Readonly<
+  Record<
+    string,
+    {
+      w: number;
+      h: number;
+      b: string;
+      sc: string;
+      row: number;
+      forma?: 'pi' | 'cam' | 'round';
+    }
+  >
+> = {
+  telefono: { w: 4, h: 7, b: '#2a2d33', sc: '#0b1630', row: 0 },
+  computadora: { w: 7, h: 5, b: '#4a4f55', sc: '#0b1630', row: 1 },
+  placa: { w: 7, h: 4, b: '#1f7a3a', sc: '#c9d1d6', row: 1, forma: 'pi' },
+  capturadora: { w: 6, h: 3, b: '#141414', sc: '#d23b3b', row: 1 },
+  camara: { w: 4, h: 5, b: '#1b1b1b', sc: '#e07b2e', row: 1, forma: 'cam' },
+  router: { w: 5, h: 6, b: '#f2f2f2', sc: '#bfc5c9', row: 2 },
+  sensor: { w: 6, h: 5, b: '#f7f7f7', sc: '#c8ced2', row: 2, forma: 'round' },
+  audio: { w: 5, h: 3, b: '#2b4fa8', sc: '#f2c230', row: 2 },
+  otro: { w: 5, h: 3, b: '#3a4a5c', sc: '#9aa3aa', row: 2 },
+};
+/** Detalles de los aparatos: botón del teléfono, lente de la cámara, luz del router, chip y conector. */
+export const TALLER_DETALLE = {
+  boton: '#888',
+  lente: '#6aa0d8',
+  cuerpoCam: '#333',
+  luzRouter: '#4ad36b',
+  luzRedonda: '#4a90e2',
+  conector: '#111',
 } as const;

@@ -7,7 +7,10 @@ import type {
   MandoTaller,
   OtraOficina,
 } from '../../../core/src/messages.js';
+import { agendaStore } from '../../agenda/webview/agendaStore.js';
+import { connectionsStore } from '../../conexiones/webview/connectionsStore.js';
 import {
+  MANDO_CONSOLE_AGENDA,
   MANDO_DEFAULT_GUIDE_NAME,
   MANDO_DEFAULT_HELPERS,
   MANDO_GUIDE,
@@ -19,6 +22,7 @@ import {
 } from './constants.js';
 import { ayudanteDeOtraOficina } from './otraOficinaAyudante.js';
 import { clearHelperState, type HelperId, setHelperState } from './personajes/estados.js';
+import { CONSOLAS, datoConsola, type FuentesPuente, hoyLocal } from './puente/datos.js';
 import { type CieloVentana, letreroVentana } from './ventanaEspacio.js';
 
 const baseType = (type: string | undefined): string => (type ?? '').split(':')[0];
@@ -154,6 +158,12 @@ class MandoStore {
 
   /** Opens the panel for a clicked piece, on its part's tab. */
   openFor(type: string | undefined): void {
+    // The bridge's agenda console opens the agenda's own panel (its room is down the bridge's door)
+    if (baseType(type) === MANDO_CONSOLE_AGENDA) {
+      this.close();
+      agendaStore.open();
+      return;
+    }
     const tab = MANDO_TAB_OF[baseType(type)];
     // The workshop's own pieces open its list, not the last device seen
     this.set({
@@ -205,7 +215,22 @@ export const mandoStore = new MandoStore();
 export const isMandoFurniture = (type: string | undefined): boolean =>
   baseType(type) in MANDO_TAB_OF ||
   baseType(type) in MANDO_HELPER_TYPES ||
-  baseType(type) === MANDO_SPACE_WINDOW;
+  baseType(type) === MANDO_SPACE_WINDOW ||
+  baseType(type) === MANDO_CONSOLE_AGENDA;
+
+/** What the bridge's consoles count: the HQ's parts, the connections board and the agenda, as they are now. */
+export function fuentesPuente(): FuentesPuente {
+  const s = mandoStore.get();
+  return {
+    lista: s.lista,
+    queViene: s.queViene,
+    proyectos: s.proyectos,
+    taller: s.taller,
+    tablero: connectionsStore.get().tablero,
+    agenda: agendaStore.get().status,
+    hoy: hoyLocal(),
+  };
+}
 
 /** The hover sign of a device in the workshop: its name. */
 export const aparatoHint = (id: string): string =>
@@ -216,6 +241,8 @@ export function mandoHint(type: string, guia: string, cielo: CieloVentana = 'day
   const base = baseType(type);
   if (base === MANDO_GUIDE) return guia;
   if (base === MANDO_SPACE_WINDOW) return letreroVentana(cielo);
+  const consola = CONSOLAS.find((k) => k.tipo === base);
+  if (consola) return datoConsola(consola.rol, fuentesPuente()).texto;
   const helper = MANDO_HELPER_TYPES[base];
   if (helper) return mandoStore.ayudanteHint(helper);
   const tab = MANDO_TAB_OF[base];

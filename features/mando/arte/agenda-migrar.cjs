@@ -1,5 +1,6 @@
 // Muda la Agenda en planos guardados: la saca del piso Personal (layout~agenda.json, 55x21) y la pone en el cuarto de
-// abajo del HQ (layout~mando.json, 37x21). Reconoce cada archivo por su tamaño; uno de otro tamaño no se toca.
+// abajo del HQ (layout~mando.json, del tamaño de features/mando/planos/piso.json; uno
+// de antes del Puente de la maqueta se pasa primero con puente-migrar.cjs). Reconoce cada archivo por su tamaño; uno de otro tamaño no se toca.
 // - Personal: copia de features/agenda/planos/piso.json solo lo que era del cuarto de la Agenda (cols 0-17, filas 0-10,
 //   la puerta de lado en 18,6-7 y la de abajo en 10,11) y quita los muebles anclados ahí (cols 0-17, filas 0-9). Los
 //   cuadros del Directorio cuelgan en la fila 10 y se quedan. Lo demás del piso no cambia.
