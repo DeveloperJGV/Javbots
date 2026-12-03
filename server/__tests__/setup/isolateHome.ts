@@ -15,6 +15,8 @@ process.env.USERPROFILE = isolatedHome;
 // A Claude Code profile the developer's shell points at (CLAUDE_CONFIG_DIR) is a real
 // config dir outside the throwaway home: claudeProfiles.ts would read and write it.
 delete process.env.CLAUDE_CONFIG_DIR;
+// The volume wheel's folder lives under %APPDATA%, not the home: keep the real one out too.
+process.env.JAVBOTS_RUEDA_DIR = path.join(isolatedHome, 'rueda-volumen');
 
 const realHomedir = os.homedir;
 os.homedir = () => process.env.HOME || realHomedir();

@@ -3,6 +3,14 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 3 de diciembre de 2026
+
+- **Spotify se consulta solo cuando hace falta.** Con la extensión de Spotify reportando, la oficina no le pregunta
+  nada a la API web; sin ella, pregunta justo al terminar cada canción (cada 10 s como mucho), rápido unos segundos
+  después de un botón, cada 15 s en pausa, y nunca más de 600 veces por hora. Si Spotify pide esperar, espera
+  completo. En Conexiones, la fila «Spotify Web API» lleva un semáforo con lo que va de la hora y una barrita, y la
+  extensión acepta un volumen exacto.
+
 ## 2 de diciembre de 2026
 
 - **El HQ enseña lo de hoy sin avisar.** La consola de la Lista dice al pasar el cursor cuántas tareas son de hoy y

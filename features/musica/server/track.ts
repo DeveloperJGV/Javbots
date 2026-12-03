@@ -23,6 +23,8 @@ export interface TrackReport {
   volume?: number;
   /** Beats per minute, when Spotify knows it (pets on other screens move to the beat). */
   tempo?: number;
+  /** Whether the device takes a volume change (Web API `device.supports_volume`; the extension doesn't say). */
+  supportsVolume?: boolean;
 }
 
 function text(value: unknown): string | undefined {
@@ -33,7 +35,9 @@ function text(value: unknown): string | undefined {
 
 /** A finite number inside [min, max], or undefined. */
 function inRange(value: unknown, min: number, max: number): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : undefined;
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+    ? value
+    : undefined;
 }
 
 function millis(value: unknown): number {
@@ -78,5 +82,6 @@ export function parseTrackReport(body: unknown): TrackReport | null | undefined 
     device: text(t.device),
     volume: inRange(t.volume, 0, 1),
     tempo: inRange(t.tempo, MIN_TEMPO, MAX_TEMPO),
+    ...(typeof t.supportsVolume === 'boolean' ? { supportsVolume: t.supportsVolume } : {}),
   };
 }

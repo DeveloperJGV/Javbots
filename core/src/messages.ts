@@ -1591,6 +1591,17 @@ export interface ConnectionInfo {
   state: ConnectionState;
   detail?: string;
   lastUsedAt?: string;
+  usage?: ConnectionUsage;
+}
+
+export interface ConnectionUsage {
+  parts: ConnectionUsagePart[];
+  limit: number;
+}
+
+export interface ConnectionUsagePart {
+  label: string;
+  count: number;
 }
 
 export interface TableroConexiones {
@@ -1611,6 +1622,7 @@ export interface PiezaConexion {
   guia?: string;
   orden: number;
   necesita?: string[];
+  uso?: ConnectionUsage;
 }
 
 export type GrupoConexion = 'oficina' | 'otra' | 'cuentas' | 'cuartos';
@@ -2424,10 +2436,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1315;
+  action: AnonymousSchema_1319;
 }
 
-export type AnonymousSchema_1315 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1319 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

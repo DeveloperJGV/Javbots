@@ -22,6 +22,8 @@ export interface MusicConfig {
   spotifyRefreshToken?: string;
   /** Permissions Spotify granted to that session (space separated); removed with it. */
   spotifyScopes?: string;
+  /** How often to ask Spotify while paused or silent, in ms (5000-60000; absent = 15000). Set by hand. */
+  spotifyIdlePollMs?: number;
 }
 
 function validPort(value: unknown): value is number {
@@ -50,6 +52,9 @@ export function readMusicConfig(): MusicConfig {
       : {}),
     ...(typeof raw.spotifyRefreshToken === 'string' && raw.spotifyRefreshToken
       ? { spotifyRefreshToken: raw.spotifyRefreshToken }
+      : {}),
+    ...(typeof raw.spotifyIdlePollMs === 'number' && Number.isFinite(raw.spotifyIdlePollMs)
+      ? { spotifyIdlePollMs: raw.spotifyIdlePollMs }
       : {}),
     ...(typeof raw.spotifyScopes === 'string' && raw.spotifyRefreshToken
       ? { spotifyScopes: raw.spotifyScopes.trim() }

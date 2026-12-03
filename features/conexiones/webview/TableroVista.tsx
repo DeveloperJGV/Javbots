@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type {
   ClientMessage,
   ConnectionInfo,
+  ConnectionUsage,
   PiezaConexion,
   TableroConexiones,
 } from '../../../core/src/messages.js';
@@ -18,7 +19,7 @@ import {
   porQueNoOtra,
   resumenTablero,
 } from './connectionsText.js';
-import { STATE_COLORS } from './constants.js';
+import { STATE_COLORS, STATE_SHINE, USO_AVISO } from './constants.js';
 
 type Send = (msg: ClientMessage) => void;
 
@@ -55,6 +56,38 @@ export function BotonesOficinas({ tablero }: { tablero: TableroConexiones }) {
       </div>
       {no && <p className="text-xs text-text-muted">{no}</p>}
     </div>
+  );
+}
+
+/**
+ * How much of the hour's allowance is spent: one segment per who spent it (the first in the light's color, the next
+ * in its lighter shade), and a mark where the light turns amber.
+ */
+function BarraUso({ uso, estado }: { uso: ConnectionUsage; estado: PiezaConexion['estado'] }) {
+  const tope = Math.max(1, uso.limit);
+  const usado = uso.parts.reduce((s, x) => s + x.count, 0);
+  const tonos = [STATE_COLORS[estado], STATE_SHINE[estado]];
+  return (
+    <span
+      className="relative mt-6 h-12 w-full max-w-[240px] bg-bg border-2 border-border flex overflow-hidden"
+      role="img"
+      aria-label={`${usado} de ${uso.limit} esta hora`}
+      title={`${uso.parts.map((x) => `${x.label} ${x.count}`).join(' · ')} de ${uso.limit}`}
+    >
+      {uso.parts.map((x, i) => (
+        <span
+          key={x.label}
+          style={{
+            width: `${Math.min(100, (x.count / tope) * 100)}%`,
+            background: tonos[i % tonos.length],
+          }}
+        />
+      ))}
+      <span
+        className="absolute top-0 bottom-0 w-[2px]"
+        style={{ left: `${USO_AVISO * 100}%`, background: STATE_COLORS.warn, opacity: 0.6 }}
+      />
+    </span>
   );
 }
 
@@ -102,6 +135,7 @@ function Fila({
               {SEMAFORO[p.estado]}
               {p.detalle ? `: ${p.detalle}` : ''}
             </span>
+            {p.uso && <BarraUso uso={p.uso} estado={p.estado} />}
           </span>
           <span className="text-xs text-text-muted tabular-nums" title="Cuándo se revisó">
             {horaDigital(p.revisada)}

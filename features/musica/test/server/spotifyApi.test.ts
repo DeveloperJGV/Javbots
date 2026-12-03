@@ -2,7 +2,7 @@ import * as path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { FeatureClient } from '../../../../server/src/serverFeature.js';
-import { SPOTIFY_COUNT_PERIOD_MS, SPOTIFY_POLL_MS } from '../../server/constants.js';
+import { SPOTIFY_COUNT_PERIOD_MS, SPOTIFY_PLAYING_POLL_MAX_MS } from '../../server/constants.js';
 import { CoverCache } from '../../server/cover.js';
 import { readMusicConfig, writeMusicConfig } from '../../server/musicConfig.js';
 import { createMusicFeature } from '../../server/musicFeature.js';
@@ -241,7 +241,7 @@ describe('music feature with the web api', () => {
     writeMusicConfig({ token: readMusicConfig().token });
   });
 
-  it('leaves the extension alone while Spotify plays here, and takes over when it pauses or goes quiet', async () => {
+  it('leaves the API alone while the extension reports, playing or paused, and takes over when it goes quiet', async () => {
     const { feature, spotify, tick } = featureWith(({ url }) =>
       url.endsWith('/api/token') ? tokenOk : { status: 200, json: playerJson() },
     );
@@ -268,7 +268,7 @@ describe('music feature with the web api', () => {
     expect(spotify.calls.filter((c) => c.url.includes('/me/player'))).toHaveLength(0);
     expect(feature.current()?.title).toBe('Local');
 
-    // Paused on the PC while the account plays elsewhere: the API's song wins and the extension's pause is ignored.
+    // Paused here: Spotify on this computer still sees the whole account (Connect too), so nothing is asked.
     await post({
       title: 'Local',
       artist: 'PC',
@@ -277,17 +277,17 @@ describe('music feature with the web api', () => {
       durationMs: 100_000,
     });
     await feature.pollSpotify();
-    expect(feature.current()?.title).toBe('Always');
-    await post({
-      title: 'Local',
-      artist: 'PC',
-      isPaused: true,
-      positionMs: 0,
-      durationMs: 100_000,
-    });
+    expect(spotify.calls.filter((c) => c.url.includes('/me/player'))).toHaveLength(0);
+    expect(feature.current()?.isPaused).toBe(true);
+    expect(feature.spotifyRhythm()).toMatchObject({ reason: 'extension', ask: false });
+
+    // The extension goes quiet: the API takes over.
+    tick(21_000);
+    await feature.pollSpotify();
+    expect(spotify.calls.filter((c) => c.url.includes('/me/player'))).toHaveLength(1);
     expect(feature.current()?.title).toBe('Always');
 
-    // The extension speaks again with a playing song: it is the source once more.
+    // The extension speaks again: it is the source once more.
     await post({
       title: 'Local',
       artist: 'PC',
@@ -334,7 +334,7 @@ describe('music feature with the web api', () => {
     await feature.pollSpotify();
     expect(asked()).toBe(2);
     expect(feature.current()?.title).toBe('Always');
-    expect(feature.spotifyPollDelay()).toBe(SPOTIFY_POLL_MS);
+    expect(feature.spotifyPollDelay()).toBe(SPOTIFY_PLAYING_POLL_MAX_MS);
     feature.dispose?.();
     writeMusicConfig({ token: readMusicConfig().token });
   });

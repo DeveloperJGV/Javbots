@@ -4366,6 +4366,8 @@ components:
           type: array
           items:
             type: string
+        uso:
+          $ref: '#/components/schemas/ConnectionUsage'
 
     RevisarConexiones:
       description: Check the connections board's pieces again now (one by id, or all). Privileged only.
@@ -4402,6 +4404,31 @@ components:
         lastUsedAt:
           type: string
           description: ISO time of the last successful call.
+        usage:
+          $ref: '#/components/schemas/ConnectionUsage'
+
+    ConnectionUsage:
+      description: How much of an hourly quota is used, by who uses it (drawn as a bar on the board).
+      type: object
+      additionalProperties: false
+      required: [parts, limit]
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectionUsagePart'
+        limit:
+          type: integer
+
+    ConnectionUsagePart:
+      type: object
+      additionalProperties: false
+      required: [label, count]
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
 
     ConnectionState:
       description: >-
