@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **El Puente.** La sala del centro del HQ ahora es octagonal, con piso y muros azul noche y dos ventanas al espacio
+  cuyo cielo sigue el día y la noche, con estrellas que se mueven despacio. Las plantas salieron; el tablero, la
+  consola, el rack, el atril, el reloj y el guía se acomodaron sin perder su clic.
 - **Conexiones y candado en el HQ.** La pestaña «Conexiones» y la consola del piso muestran todo lo que la oficina
   necesita: un semáforo revisado de verdad, la hora de la revisión, «Revisar ahora» y una guía paso a paso para cada
   pieza. También traen la vista «Encendido» y los botones de esta oficina y la otra. El rack sale del Sótano. Lo

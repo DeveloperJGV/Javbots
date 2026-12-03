@@ -8,6 +8,9 @@
 #   MANDO_WORKBENCH       banco de trabajo 48x32 (3x2): tablero de herramientas y la cubierta libre, donde la página
 #                         pone los aparatos por probar (taller).
 #   MANDO_SHELF           estante 32x32 (2x2): tres repisas vacías; la página pone ahí el resto de los aparatos.
+#   MANDO_SPACE_WINDOW    ventana de pared 32x32 (2x2) del Puente: marco de metal y vidrio negro. La página pinta el
+#                         cielo de afuera según el día y la noche de la oficina, con estrellas que se mueven despacio
+#                         (webview/ventanaEspacio.ts; el vidrio es VENTANA_VIDRIO en webview/constants.ts).
 # Escribe features/mando/assets/furniture/<ID>/ (PNG + manifest.json) y, si se pide, una muestra x6 con todo junto.
 # Luz desde arriba a la izquierda; contorno oscuro y 2-3 tonos por material. Sin texto, sin manecillas.
 import json
@@ -53,6 +56,12 @@ HOLO_MEDIO = rgb('#4cc9e2')
 HOLO_OSC = rgb('#2a8fae')
 HOLO_OJO = rgb('#062030')
 HOLO_HALO = rgb('#2b7896')
+# Ventana del Puente (los mismos colores que PUENTE en webview/constants.ts)
+PUENTE_METAL_OSC = rgb('#3b4566')
+PUENTE_METAL = rgb('#7d8bb0')
+PUENTE_MURO_FILO = rgb('#3d5a9a')
+PUENTE_VIDRIO = rgb('#020309')
+PUENTE_ESTRELLA = rgb('#53648f')
 # Mesa de planos
 PLANO = rgb('#2a5d9f')
 PLANO_LINEA = rgb('#a9d3ff')
@@ -242,6 +251,27 @@ def estante():
     return im
 
 
+# Las estrellas que trae el PNG (la página las mueve; así se ve igual en el editor)
+VENTANA_ESTRELLAS = [(6, 7), (13, 11), (21, 6), (25, 15), (9, 18), (17, 21), (24, 22)]
+
+
+def ventana():
+    im = Image.new('RGBA', (32, 32), T)
+    px = im.load()
+    # Marco: filo claro arriba, metal oscuro alrededor; vidrio de x 3-28, y 4-24 (VENTANA_VIDRIO)
+    rect(px, 1, 2, 30, 25, PUENTE_METAL_OSC)
+    hline(px, 1, 30, 2, PUENTE_MURO_FILO)
+    rect(px, 3, 4, 26, 21, PUENTE_VIDRIO)
+    for x, y in VENTANA_ESTRELLAS:
+        px[x, y] = PUENTE_ESTRELLA
+    # Repisa abajo, con remaches
+    rect(px, 0, 26, 32, 2, PUENTE_METAL_OSC)
+    hline(px, 0, 31, 26, PUENTE_METAL)
+    for x in (2, 29):
+        px[x, 27] = PUENTE_METAL
+    return im
+
+
 def manifest(id_, nombre, im, fw, fh, bg, categoria, pared=False):
     return {
         'id': id_,
@@ -264,6 +294,7 @@ PIEZAS = [
     ('MANDO_PLAN_TABLE', 'Mesa de planos', mesa_planos, 2, 2, 1, 'desks', False),
     ('MANDO_WORKBENCH', 'Banco de trabajo', banco, 3, 2, 1, 'desks', False),
     ('MANDO_SHELF', 'Estante del taller', estante, 2, 2, 1, 'storage', False),
+    ('MANDO_SPACE_WINDOW', 'Ventana al espacio', ventana, 2, 2, 0, 'wall', True),
 ]
 
 

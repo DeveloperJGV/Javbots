@@ -12,12 +12,14 @@ import {
   MANDO_DEFAULT_HELPERS,
   MANDO_GUIDE,
   MANDO_HELPER_TYPES,
+  MANDO_SPACE_WINDOW,
   MANDO_TAB_OF,
   MANDO_TABS,
   type MandoTab,
 } from './constants.js';
 import { ayudanteDeOtraOficina } from './otraOficinaAyudante.js';
 import { clearHelperState, type HelperId, setHelperState } from './personajes/estados.js';
+import { type CieloVentana, letreroVentana } from './ventanaEspacio.js';
 
 const baseType = (type: string | undefined): string => (type ?? '').split(':')[0];
 
@@ -199,18 +201,21 @@ class MandoStore {
 
 export const mandoStore = new MandoStore();
 
-/** A piece that opens the panel: the guide, a helper or the main piece of a part of the floor. */
+/** A piece that opens the panel: the guide, a helper, the main piece of a part of the floor or a bridge window. */
 export const isMandoFurniture = (type: string | undefined): boolean =>
-  baseType(type) in MANDO_TAB_OF || baseType(type) in MANDO_HELPER_TYPES;
+  baseType(type) in MANDO_TAB_OF ||
+  baseType(type) in MANDO_HELPER_TYPES ||
+  baseType(type) === MANDO_SPACE_WINDOW;
 
 /** The hover sign of a device in the workshop: its name. */
 export const aparatoHint = (id: string): string =>
   mandoStore.get().taller?.aparatos.find((a) => a.id === id)?.nombre ?? 'Taller';
 
 /** The hover sign of a piece: the guide says its name, the others what their part is. */
-export function mandoHint(type: string, guia: string): string {
+export function mandoHint(type: string, guia: string, cielo: CieloVentana = 'day'): string {
   const base = baseType(type);
   if (base === MANDO_GUIDE) return guia;
+  if (base === MANDO_SPACE_WINDOW) return letreroVentana(cielo);
   const helper = MANDO_HELPER_TYPES[base];
   if (helper) return mandoStore.ayudanteHint(helper);
   const tab = MANDO_TAB_OF[base];

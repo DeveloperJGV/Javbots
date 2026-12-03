@@ -1,5 +1,5 @@
 // Plano del piso HQ (features/mando): cuatro cuartos en forma de T, como los del piso Personal.
-//   fila de arriba:  Proyectos (cols 0-9) | Sala del guía (cols 9-27) | Taller (cols 27-36)
+//   fila de arriba:  Proyectos (cols 0-9) | Puente, la sala del guía (cols 9-27) | Taller (cols 27-36)
 //   fila de abajo:                        | Agenda (cols 9-27)        |
 // Cada cuarto: fila 0 vacía (ahí se dibujan las cosas de pared), fila 1 pared de arriba, filas 2-9 piso, fila 10
 // vacía (la de abajo no lleva pared). Los cuartos vecinos comparten la pared de lado, con una puerta de dos losetas
@@ -8,6 +8,9 @@
 // La Agenda mide lo mismo que el cuarto de agenda del piso Personal (features/agenda/planos/agenda.json, 19x11) y se
 // deja vacía: ahí llegarán su consola y sus muebles corridos (9, 10) sin moverlos entre sí.
 // El guía queda en el centro exacto de la sala: 3 columnas sobre las 17 del piso de la sala y 4 filas sobre las 8.
+// La sala es el Puente: octagonal (sus cuatro esquinas se cortan en escalón con muro, CORTE losetas por lado), con piso y
+// muros en la paleta «Puente» (webview/constants.ts, PUENTE) y dos ventanas al espacio en el muro de arriba. Las puertas
+// de lado (filas 6-7) y la de abajo quedan donde estaban: el corte no las alcanza.
 // Uso: node features/mando/arte/plano.cjs [salida.json]   (por defecto features/mando/planos/piso.json)
 'use strict';
 const fs = require('fs');
@@ -18,8 +21,14 @@ const VOID = 255;
 const ROOM_ROWS = 11;
 // Paleta del piso (acero azul frío, distinta del Frasco y de la Agenda cálida)
 const WALL_COLOR = { h: 212, s: 22, b: -32, c: -5 };
+// Paleta «Puente» (la sala del guía): azul profundo con rayas un poco más claras cada 8 px (piso 5) y muros oscuros.
+// Los valores llevan los grises de los PNG de piso y muro a los colores de PUENTE (floor, floorLine, wall, face).
+const PUENTE_FLOOR = { h: 222, s: 55, b: -84, c: -67 };
+const PUENTE_WALL = { h: 222, s: 48, b: -77, c: -73 };
+// Losetas que se corta cada esquina del Puente (en diagonal): 2 deja libres las puertas de lado
+const CORTE = 2;
 const ROOMS = {
-  sala: { c0: 9, c1: 27, r0: 0, floor: { type: 4, color: { h: 210, s: 25, b: -30, c: 10 } } },
+  sala: { c0: 9, c1: 27, r0: 0, floor: { type: 5, color: PUENTE_FLOOR } },
   proyectos: { c0: 0, c1: 9, r0: 0, floor: { type: 3, color: { h: 222, s: 22, b: -26, c: 0 } } },
   taller: { c0: 27, c1: 36, r0: 0, floor: { type: 3, color: { h: 200, s: 10, b: -36, c: 0 } } },
   agenda: { c0: 9, c1: 27, r0: 10, floor: { type: 2, color: { h: 196, s: 20, b: -30, c: 0 } } },
@@ -35,11 +44,11 @@ const DOORMAT = {
   color: { h: 210, s: 20, b: -55, c: 0 },
   accentColor: { h: 190, s: 70, b: 0, c: 0 },
 };
-// Tapete cian bajo el guía
+// Tapete bajo el guía, en el azul del anillo del Puente (PUENTE.ring)
 const RUG = {
   variant: 0,
-  color: { h: 200, s: 55, b: -48, c: 0 },
-  accentColor: { h: 188, s: 85, b: 5, c: 0 },
+  color: { h: 216, s: 55, b: -66, c: 0 },
+  accentColor: { h: 205, s: 70, b: -30, c: 0 },
 };
 
 // Áreas (rótulos y colores): el texto que ve el usuario
@@ -83,24 +92,49 @@ for (const room of Object.values(ROOMS)) {
   set(room.c1, room.c1, room.r0 + 1, room.r0 + ROOM_ROWS - 2, WALL, WALL_COLOR);
 }
 
+// El Puente: los muros de la sala (los de lado son compartidos) en su paleta, y las cuatro esquinas del piso cortadas
+// con muro, en escalón. Lo de abajo de la sala es la pared de arriba de la Agenda: esa se queda como está.
+const SALA_FLOOR = { c0: ROOMS.sala.c0 + 1, c1: ROOMS.sala.c1 - 1, r0: 2, r1: ROOM_ROWS - 2 };
+for (let r = 1; r <= SALA_FLOOR.r1; r++)
+  for (const c of [ROOMS.sala.c0, ROOMS.sala.c1]) tileColors[at(r, c)] = PUENTE_WALL;
+for (let c = ROOMS.sala.c0; c <= ROOMS.sala.c1; c++) tileColors[at(1, c)] = PUENTE_WALL;
+const enOctagono = (c, r) => {
+  const dx = Math.min(c - SALA_FLOOR.c0, SALA_FLOOR.c1 - c);
+  const dy = Math.min(r - SALA_FLOOR.r0, SALA_FLOOR.r1 - r);
+  return dx + dy >= CORTE;
+};
+for (let r = SALA_FLOOR.r0; r <= SALA_FLOOR.r1; r++)
+  for (let c = SALA_FLOOR.c0; c <= SALA_FLOOR.c1; c++)
+    if (!enOctagono(c, r)) {
+      tiles[at(r, c)] = WALL;
+      tileColors[at(r, c)] = PUENTE_WALL;
+    }
+
 // Áreas: la sala en tres franjas (qué viene a la izquierda, el guía al centro, la lista a la derecha) y un cuarto
 // por área para lo demás
 const area = (c0, c1, r0, r1, name) => {
   for (let r = r0; r <= r1; r++)
     for (let c = c0; c <= c1; c++) areaTiles[at(r, c)] = AREAS[name].label;
 };
-area(10, 15, 2, 9, 'queViene');
-area(16, 20, 2, 9, 'mando');
-area(21, 26, 2, 9, 'lista');
+// El Puente: «qué viene» es la franja de arriba, bajo su tablero; la lista, el lado derecho; el resto, el guía
+const salaArea = (c0, c1, r0, r1, name) => {
+  for (let r = r0; r <= r1; r++)
+    for (let c = c0; c <= c1; c++)
+      if (tiles[at(r, c)] !== WALL) areaTiles[at(r, c)] = AREAS[name].label;
+};
+salaArea(10, 26, 2, 9, 'mando');
+salaArea(14, 22, 2, 3, 'queViene');
+salaArea(23, 26, 2, 9, 'lista');
 area(1, 8, 2, 9, 'proyectos');
 area(28, 35, 2, 9, 'taller');
 area(10, 26, 12, 19, 'agenda');
 
-// Puertas de lado: piso como el del cuarto de la izquierda, con tapete
+// Puertas de lado: piso como el del cuarto de afuera (Proyectos, Taller), con tapete
 for (const wallCol of [ROOMS.sala.c0, ROOMS.sala.c1]) {
+  const afuera = wallCol === ROOMS.sala.c0 ? wallCol - 1 : wallCol + 1;
   for (const r of SIDE_DOOR_ROWS) {
-    tiles[at(r, wallCol)] = tiles[at(r, wallCol - 1)];
-    tileColors[at(r, wallCol)] = tileColors[at(r, wallCol - 1)];
+    tiles[at(r, wallCol)] = tiles[at(r, afuera)];
+    tileColors[at(r, wallCol)] = tileColors[at(r, afuera)];
     carpetTiles[at(r, wallCol)] = DOORMAT;
   }
 }
@@ -118,17 +152,21 @@ const guideRow = 2 + (8 - GUIDE.h) / 2;
 for (let r = guideRow + 1; r <= guideRow + GUIDE.h; r++)
   for (let c = guideCol - 1; c <= guideCol + GUIDE.w; c++) carpetTiles[at(r, c)] = RUG;
 
+// Cada mueble del Puente hace o dice algo (no hay adorno): el muro de arriba lleva las dos ventanas al espacio (el
+// cielo de afuera sigue al día y la noche de la oficina), el reloj de puntos y, al centro, el tablero de qué viene; el
+// guía al centro del piso; a la izquierda, el tablero de conexiones (rack y consola con sus botones); a la derecha, el
+// atril de la lista. Abajo queda libre el paso de la puerta de la Agenda a la del guía.
 const furniture = [
-  // Sala del guía
+  // Puente
   ['mando-guia', 'MANDO_GUIDE', guideCol, guideRow],
-  ['mando-lista', 'MANDO_LIST_PODIUM', 21, 5],
-  ['mando-que-viene', 'MANDO_UPCOMING_BOARD', 11, 0],
-  ['mando-reloj', 'MANDO_CLOCK', 23, 1],
+  ['mando-ventana-1', 'MANDO_SPACE_WINDOW', 12, 0],
+  ['mando-reloj', 'MANDO_CLOCK', 14, 1],
+  ['mando-que-viene', 'MANDO_UPCOMING_BOARD', 17, 0],
+  ['mando-ventana-2', 'MANDO_SPACE_WINDOW', 23, 0],
   // El tablero de conexiones (features/conexiones): el rack y la consola con los contadores y las dos oficinas
-  ['mando-conexiones', 'CONNECTIONS_RACK', 26, 2],
-  ['mando-consola', 'CONNECTIONS_CONSOLE', 23, 2],
-  ['mando-planta-1', 'MANDO_PALM', 10, 8],
-  ['mando-planta-2', 'MANDO_PALM', 25, 8],
+  ['mando-conexiones', 'CONNECTIONS_RACK', 11, 3],
+  ['mando-consola', 'CONNECTIONS_CONSOLE', 12, 3],
+  ['mando-lista', 'MANDO_LIST_PODIUM', 24, 3],
   // Proyectos
   ['mando-mesa-planos', 'MANDO_PLAN_TABLE', 4, 5],
   ['mando-kanban', 'PROYECTOS_KANBAN', 3, 0],

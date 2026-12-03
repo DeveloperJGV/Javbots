@@ -4,13 +4,26 @@ Un piso propio de la oficina, arriba del piso Personal y abajo de la azotea, con
 holográfica dentro de un tubo de energía. Un clic en el guía abre el panel del HQ. Alrededor quedan los cuartos que
 el panel va a llenar por partes:
 
-| Parte     | Dónde                            | Pieza principal (abre el panel en su pestaña)           |
-| --------- | -------------------------------- | ------------------------------------------------------- |
-| Lista     | junto al guía, a la derecha      | `MANDO_LIST_PODIUM` (atril)                             |
-| Qué viene | pared de la sala, a la izquierda | `MANDO_UPCOMING_BOARD` (tablero)                        |
-| Proyectos | cuarto de la izquierda           | `MANDO_PLAN_TABLE` (mesa de planos)                     |
-| Taller    | cuarto de la derecha             | `MANDO_WORKBENCH` (banco) y `MANDO_SHELF` (estante)     |
-| Agenda    | cuarto de abajo, vacío por ahora | mide lo mismo que el cuarto de agenda del piso Personal |
+| Parte     | Dónde                             | Pieza principal (abre el panel en su pestaña)           |
+| --------- | --------------------------------- | ------------------------------------------------------- |
+| Lista     | Puente, lado derecho              | `MANDO_LIST_PODIUM` (atril)                             |
+| Qué viene | Puente, pared de arriba al centro | `MANDO_UPCOMING_BOARD` (tablero)                        |
+| Proyectos | cuarto de la izquierda            | `MANDO_PLAN_TABLE` (mesa de planos)                     |
+| Taller    | cuarto de la derecha              | `MANDO_WORKBENCH` (banco) y `MANDO_SHELF` (estante)     |
+| Agenda    | cuarto de abajo, vacío por ahora  | mide lo mismo que el cuarto de agenda del piso Personal |
+
+## El Puente
+
+La sala del centro es **el Puente**: octagonal (las esquinas se cortan con muro, de dos casillas en escalón), con piso y
+muros en la paleta «Puente». Todo lo que hay en él hace algo: el guía en su tubo, el tablero «Qué viene» al centro de
+la pared, el reloj de puntos, la consola y el rack de conexiones a la izquierda, el atril de la Lista a la derecha y
+dos **ventanas al espacio** (`MANDO_SPACE_WINDOW`) en la pared. Las ventanas dicen cómo está afuera: el cielo sigue
+el día, el atardecer y la noche de la oficina (más estrellas de noche), las estrellas se corren despacio y el letrero
+dice «Afuera: de día / atardece / de noche». Se pintan en vivo en `webview/ventanaEspacio.ts`. Sin plantas de adorno.
+
+Un plano guardado de antes (`~/.pixel-agents/layout~mando.json`) no se cambia solo. Para pasarlo al Puente:
+`node features/mando/arte/puente-migrar.cjs <ruta>/layout~mando.json`. Copia del plano nuevo solo el cuarto del medio
+y su puerta de abajo, y deja el original en `.antes-puente`.
 
 Las pestañas **Lista**, **Qué viene**, **Proyectos** y **Taller** ya funcionan (ver abajo); las demás solo dicen qué
 van a tener.
@@ -157,6 +170,7 @@ El inventario de aparatos (computadoras, placas, teléfonos, audio, red, captura
 - `arte/iconos.py`: dibuja un ícono de 8x8 por tipo de aparato en `webview/tallerIconos.ts` (sus colores están
   en `webview/constants.ts`). `python features/mando/arte/iconos.py [muestra.png]`.
 - `arte/plano.cjs`: arma el plano del piso en `planos/piso.json`. `node features/mando/arte/plano.cjs`.
+- `arte/puente-migrar.cjs`: pasa un `layout~mando.json` guardado al Puente (ver «El Puente»).
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente
   real (`tasksGoogle.ts`) o el simulado (`tasksSimulado.ts`) y guarda la caché (`mandoArchivo.ts`). «Qué viene»
