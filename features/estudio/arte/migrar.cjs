@@ -1,7 +1,7 @@
 // Pasa el Sótano de la planta baja (cols 37-42, filas 18-28) a estudio de video (features/estudio): quita el muñeco
-// (ISAAC) y la utilería de bodega (ALMACEN_*) de ese cuarto, pone el rótulo, la pantalla de edición, el aro de luz, la
+// (ISAAC), el cuadro del niño llorando de su pared (ZONE_SIGN_ERROR) y la utilería de bodega (ALMACEN_*), pone el rótulo, la pantalla de edición, el aro de luz, la
 // cámara y el micrófono donde no estorben, pinta el piso de alfombra oscura y llama «Estudio» a su área (sigue siendo
-// la zona de errores). Lo que sirve se queda: la bodega, la puerta, el letrero de la zona y cualquier mueble propio.
+// la zona de errores). Lo que sirve se queda: la bodega, la puerta y cualquier mueble propio.
 // Idempotente: si el plano ya tiene el estudio, no lo toca. Deja copia del original (.antes-estudio, sin pisar una que
 // ya exista). No se corre solo: lo corre quien decida migrar.
 // Uso: node features/estudio/arte/migrar.cjs <layout.json> [<otro.json> ...]
@@ -12,12 +12,14 @@ const C1 = 42;
 const R0 = 18;
 const R1 = 28;
 const enCuarto = (c, r) => c >= C0 && c <= C1 && r >= R0 && r <= R1;
+/** The room plus its back wall (rows 16-17), where the old crying-child picture hangs. */
+const enCuartoOPared = (c, r) => c >= C0 && c <= C1 && r >= R0 - 2 && r <= R1;
 /** The studio's floor: a dark, slightly blue carpet. */
 const PISO = { h: 225, s: 25, b: -45, c: -30 };
 const VIEJO = 'Sótano';
 const NUEVO = 'Estudio';
-// What leaves: the old doll and the decorative storage props
-const SALE = (f) => f.type === 'ISAAC' || /^ALMACEN_/.test(f.type);
+// What leaves: the old doll, the crying-child picture on the wall (it was the error zone's sign) and the storage props
+const SALE = (f) => f.type === 'ISAAC' || f.type === 'ZONE_SIGN_ERROR' || /^ALMACEN_/.test(f.type);
 // The studio, out of the corridor (cols 39-40) and clear of the storage shelf (41-42, 22-23) and of 37, 22-23
 const ESTUDIO = [
   { uid: 'estudio-rotulo', type: 'ESTUDIO_ROTULO', col: 37, row: 18, w: 2, h: 2 },
@@ -41,8 +43,8 @@ function migrar(layout) {
     const t = layout.tiles?.[r * layout.cols + c];
     return typeof t === 'number' && t > 0 && t !== 255;
   };
-  const sale = layout.furniture.filter((f) => enCuarto(f.col, f.row) && SALE(f));
-  layout.furniture = layout.furniture.filter((f) => !(enCuarto(f.col, f.row) && SALE(f)));
+  const sale = layout.furniture.filter((f) => enCuartoOPared(f.col, f.row) && SALE(f));
+  layout.furniture = layout.furniture.filter((f) => !(enCuartoOPared(f.col, f.row) && SALE(f)));
   const ocupado = new Set();
   for (const f of layout.furniture) {
     if (!enCuarto(f.col, f.row)) continue;

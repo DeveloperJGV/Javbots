@@ -7,6 +7,7 @@ import { guiaDe, GUIAS } from '../../../conexiones/guia/guias.js';
 import { abrirAgenda } from '../../webview/abrirAgenda.js';
 import { MANDO_AGENDA_BUTTON } from '../../webview/constants.js';
 import { mandoStore } from '../../webview/mandoStore.js';
+import { PROHIBIDO } from '../nadaPersonal.js';
 
 // The agenda moves to the HQ (fase 5): its console is on the HQ floor and still opens its panel; the HQ panel has a
 // button into it; the connections board's agenda row sends you to the new room.
@@ -64,14 +65,10 @@ describe('nada personal en la mudanza', () => {
       'features/conexiones/guia/guias.ts',
     ];
     const nombres = /\bPIXEL\b|\bPIX\b/;
-    // Igual que en personajes.test.ts: la lista va en base64 para no escribir los nombres en el repo
-    const prohibido = new RegExp(
-      atob('em9yZG9ufGphdmllcnxlc3Bvc2F8Z2FsYXh5fFxiczI0XGJ8aXBob25lfG1hY2Jvb2s='),
-      'i',
-    );
+    // La lista compartida de «nada personal» (en base64, en ../nadaPersonal.ts)
     for (const f of archivos) {
       const texto = fs.readFileSync(path.join(REPO, f), 'utf8');
-      const linea = texto.split('\n').find((l) => nombres.test(l) || prohibido.test(l));
+      const linea = texto.split('\n').find((l) => nombres.test(l) || PROHIBIDO.test(l));
       expect(linea, f).toBeUndefined();
     }
   });

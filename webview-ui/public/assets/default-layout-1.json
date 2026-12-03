@@ -16083,12 +16083,6 @@
       "row": 26
     },
     {
-      "uid": "of-127",
-      "type": "ZONE_SIGN_ERROR",
-      "col": 38,
-      "row": 16
-    },
-    {
       "uid": "taller-delorean",
       "type": "DELOREAN",
       "col": 5,

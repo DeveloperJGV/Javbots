@@ -43,6 +43,7 @@ import {
 import { F3 } from '../../webview/personajes/lienzo.js';
 import { hhmm, RELOJ_H, RELOJ_W, relojSprite } from '../../webview/personajes/reloj.js';
 import { mandoVivos } from '../../webview/personajes/vivo.js';
+import { PROHIBIDO } from '../nadaPersonal.js';
 
 /** Huella de un sprite (FNV-1a de todos sus pixeles): cambia con un solo pixel distinto. */
 function huella(s: SpriteData): string {
@@ -288,14 +289,10 @@ describe('nada personal en el código público', () => {
         .map((f) => `webview/personajes/${f}`),
     ];
     const nombres = /\bPIXEL\b|\bPIX\b/;
-    // La lista va en base64 para que los nombres que busca no queden escritos en el repo
-    const prohibido = new RegExp(
-      atob('em9yZG9ufGphdmllcnxlc3Bvc2F8Z2FsYXh5fFxiczI0XGJ8aXBob25lfG1hY2Jvb2s='),
-      'i',
-    );
+    // La lista compartida de «nada personal» (en base64, en ../nadaPersonal.ts)
     for (const f of archivos) {
       const texto = fs.readFileSync(path.join(raiz, f), 'utf8');
-      const linea = texto.split('\n').find((l) => nombres.test(l) || prohibido.test(l));
+      const linea = texto.split('\n').find((l) => nombres.test(l) || PROHIBIDO.test(l));
       expect(linea, f).toBeUndefined();
     }
   });

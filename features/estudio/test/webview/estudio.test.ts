@@ -383,7 +383,14 @@ describe('el plano de la planta baja', () => {
     expect(piezas.map((p) => p.type).sort()).toEqual(
       [ESTUDIO_CAMARA, ESTUDIO_EDICION, ESTUDIO_LUZ_APAGADA, ESTUDIO_MICRO, ESTUDIO_ROTULO].sort(),
     );
-    expect(plano.furniture.some((f) => f.type === 'ISAAC')).toBe(false);
+    // No child in the room: neither the old doll nor the crying-child picture on its wall
+    expect(plano.furniture.some((f) => f.type === 'ISAAC' || f.type === 'ZONE_SIGN_ERROR')).toBe(
+      false,
+    );
+    const pared = plano.furniture.filter(
+      (f) => f.col >= 37 && f.col <= 42 && f.row >= 16 && f.row <= 17,
+    );
+    expect(pared.map((f) => f.type)).toEqual(['BASEMENT_DOOR']);
     // The other pieces in the room: the storage shelf (2x2)
     const otras = plano.furniture.filter(
       (f) => !m.has(f.type) && f.col >= 37 && f.col <= 42 && f.row >= 18 && f.row <= 28,

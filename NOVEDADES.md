@@ -9,7 +9,7 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   edición con las etapas, una cámara que cuenta las grabaciones sin usar, un micrófono con las preguntas abiertas y
   un aro de luz que se prende cuando hay trabajo. Todo sale de un proyecto de videos de tu computadora, que pones en
   `estudio.json`. El panel «Estudio» lista los videos por etapa, y las preguntas y el plan se pueden subir a la Lista
-  del HQ. El muñeco que bailaba se retiró. En Conexiones hay una fila nueva, «Carpeta del estudio».
+  del HQ. El muñeco que bailaba y el cuadro del niño llorando se retiraron. En Conexiones hay una fila nueva, «Carpeta del estudio».
 - **La Agenda se mudó al HQ.** Ahora es el cuarto de abajo del Puente, con su consola, el mapa de la semana, la
   lista de tareas, el reloj y la rockola; lo que era adorno se quedó fuera. El panel es el mismo y también se abre
   con el botón «Agenda» del panel del HQ. El piso Personal queda con cinco cuartos. «Qué viene» y la Agenda

@@ -16,8 +16,8 @@ import {
   mesaSprite,
   proyectosConPendientes,
 } from '../../webview/mandoFurniture.js';
-import { etiquetaOrigen } from '../../webview/mandoTexto.js';
 import { MandoProyectosVista } from '../../webview/MandoProyectosVista.js';
+import { etiquetaOrigen } from '../../webview/mandoTexto.js';
 import { nombreNota, textoCambio } from '../../webview/proyectosTexto.js';
 
 const HOY = '2026-12-02';

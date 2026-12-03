@@ -8,6 +8,7 @@ import type { EstudioStatus } from '../../../../core/src/messages.js';
 import type { FeatureClient } from '../../../../server/src/serverFeature.js';
 import { createMandoLista } from '../../../mando/server/mandoLista.js';
 import { createMandoTasksSimulado } from '../../../mando/server/tasksSimulado.js';
+import { PROHIBIDO } from '../../../mando/test/nadaPersonal.js';
 import {
   etapaDeTrabajo,
   grabacionesNombradas,
@@ -410,6 +411,7 @@ describe('migración del plano', () => {
     l.furniture = l.furniture.filter((f) => !f.type.startsWith('ESTUDIO_'));
     l.furniture.push(
       { uid: 'sotano-isaac', type: 'ISAAC', col: 39, row: 23 },
+      { uid: 'of-127', type: 'ZONE_SIGN_ERROR', col: 38, row: 16 },
       { uid: 'almacen-estante-1', type: 'ALMACEN_SHELF', col: 37, row: 18 },
       { uid: 'almacen-rack-1', type: 'ALMACEN_RACK', col: 37, row: 25 },
       { uid: 'sotano-conexiones', type: 'CONNECTIONS_RACK', col: 37, row: 22 },
@@ -424,10 +426,12 @@ describe('migración del plano', () => {
     const l = planoViejo();
     const r = migrar(l);
     expect(r.cambio).toBe(true);
-    expect(r.sale).toEqual(['ISAAC', 'ALMACEN_SHELF', 'ALMACEN_RACK']);
+    expect(r.sale).toEqual(['ISAAC', 'ZONE_SIGN_ERROR', 'ALMACEN_SHELF', 'ALMACEN_RACK']);
     expect(r.puestos).toHaveLength(5);
     const tipos = l.furniture.map((f) => f.type);
     expect(tipos).not.toContain('ISAAC');
+    expect(tipos).not.toContain('ZONE_SIGN_ERROR');
+    expect(tipos).toContain('BASEMENT_DOOR');
     expect(tipos).toContain('STORAGE_SHELF');
     expect(tipos).toContain('CONNECTIONS_RACK');
     expect(l.furniture.find((f) => f.uid === 'otro')).toBeTruthy();
@@ -484,7 +488,7 @@ describe('nada personal', () => {
       const t = fs.readFileSync(a, 'utf8');
       // ISAAC (upper case) is the old doll's furniture type, which the migration takes out
       expect(t, a).not.toMatch(/[Ii]saac/);
-      expect(t, a).not.toMatch(/frikiverso|guardianes|javier|zordon|polli/i);
+      expect(t, a).not.toMatch(PROHIBIDO);
       expect(t, a).not.toMatch(/[A-Z]:\\(dev|Users)|\/Users\/|\/home\//);
     }
   });
