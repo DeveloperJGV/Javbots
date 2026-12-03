@@ -18,6 +18,7 @@ import {
 import { applyMandoFurniture } from '../../webview/mandoFurniture.js';
 import { isMandoFurniture, mandoHint } from '../../webview/mandoStore.js';
 import { ventanaSprite } from '../../webview/ventanaEspacio.js';
+import { PROHIBIDO } from '../nadaPersonal.js';
 
 const RAIZ = path.resolve(__dirname, '..', '..');
 const PLAN = JSON.parse(fs.readFileSync(path.join(RAIZ, 'planos', 'piso.json'), 'utf8')) as {
@@ -155,14 +156,10 @@ describe('nada personal en el Puente', () => {
       'README.md',
     ];
     const nombres = /\bPIXEL\b|\bPIX\b/;
-    // Igual que en personajes.test.ts: la lista va en base64 para no escribir los nombres en el repo
-    const prohibido = new RegExp(
-      atob('em9yZG9ufGphdmllcnxlc3Bvc2F8Z2FsYXh5fFxiczI0XGJ8aXBob25lfG1hY2Jvb2s='),
-      'i',
-    );
+    // La lista compartida de «nada personal» (en base64, en ../nadaPersonal.ts)
     for (const f of archivos) {
       const texto = fs.readFileSync(path.join(RAIZ, f), 'utf8');
-      const linea = texto.split('\n').find((l) => nombres.test(l) || prohibido.test(l));
+      const linea = texto.split('\n').find((l) => nombres.test(l) || PROHIBIDO.test(l));
       expect(linea, f).toBeUndefined();
     }
   });

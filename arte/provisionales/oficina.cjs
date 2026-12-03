@@ -3,7 +3,7 @@
 //
 //   Arriba:  Archivo Jedi | Código | Light Labs (Mega Man) | Lab. de Senku
 //   Medio:   pasillo-galería (cuadros en memoria + pedestal del Anillo)
-//   Abajo:   Taller DeLorean | Lab. Aperture | Becarios | Sótano
+//   Abajo:   Taller DeLorean | Lab. Aperture | Becarios | Estudio
 //
 // Uso:  node arte/provisionales/oficina.cjs <layout.json> [<otro.json> ...]
 // Reescribe tiles, colores, muebles y zonas; conserva mascotas y layoutRevision.
@@ -26,7 +26,7 @@ const C = {
   garage: { h: 205, s: 14, b: -42, c: -20 },
   aperture: { h: 200, s: 6, b: 8, c: -45 },
   interns: { h: 209, s: 39, b: -25, c: -80 },
-  basement: { h: 35, s: 35, b: 5, c: -45 },
+  studio: { h: 225, s: 25, b: -45, c: -30 },
 };
 
 const tiles = new Array(COLS * ROWS).fill(VOID);
@@ -53,21 +53,37 @@ floor(1, 42, 12, 16, 6, C.hall); // Pasillo-galería
 floor(1, 13, 18, 28, 10, C.garage); // Taller DeLorean (piso epóxico, patrón nuevo floor_9)
 floor(15, 24, 18, 28, 2, C.aperture); // Aperture
 floor(26, 35, 18, 28, 1, C.interns); // Becarios
-floor(37, 42, 18, 28, 7, C.basement); // Sótano: bodega ordenada, duela clara (bodega-ordenada.cjs)
+floor(37, 42, 18, 28, 7, C.studio); // Estudio de video: alfombra oscura (features/estudio)
 
 // ── Floor paint (carpets: walkable, drawn under furniture) ───
 /** carpet_3 = yellow painted line around a rectangle (garage bays). */
-const BAY_LINE = { variant: 3, color: { h: 46, s: 85, b: 10, c: 0 }, accentColor: { h: 46, s: 85, b: 10, c: 0 } };
+const BAY_LINE = {
+  variant: 3,
+  color: { h: 46, s: 85, b: 10, c: 0 },
+  accentColor: { h: 46, s: 85, b: 10, c: 0 },
+};
 const carpet = (c0, c1, r0, r1, tile) => {
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) carpetTiles[idx(c, r)] = tile;
 };
 carpet(4, 10, 20, 23, BAY_LINE); // Taller: bahía del AE86
 carpet(4, 10, 25, 28, BAY_LINE); // Taller: bahía del DeLorean
 // Código: línea de neón de Tron alrededor de la mesa grande
-carpet(17, 23, 5, 9, { variant: 3, color: { h: 186, s: 100, b: 20, c: 0 }, accentColor: { h: 186, s: 100, b: 20, c: 0 } });
+carpet(17, 23, 5, 9, {
+  variant: 3,
+  color: { h: 186, s: 100, b: 20, c: 0 },
+  accentColor: { h: 186, s: 100, b: 20, c: 0 },
+});
 // Becarios: tapetes (carpet_0 = relleno + orilla clara)
-carpet(26, 29, 20, 27, { variant: 0, color: { h: 28, s: 55, b: -20, c: 0 }, accentColor: { h: 40, s: 70, b: 20, c: 0 } });
-carpet(31, 35, 22, 26, { variant: 0, color: { h: 350, s: 45, b: -25, c: 0 }, accentColor: { h: 20, s: 60, b: 15, c: 0 } });
+carpet(26, 29, 20, 27, {
+  variant: 0,
+  color: { h: 28, s: 55, b: -20, c: 0 },
+  accentColor: { h: 40, s: 70, b: 20, c: 0 },
+});
+carpet(31, 35, 22, 26, {
+  variant: 0,
+  color: { h: 350, s: 45, b: -25, c: 0 },
+  accentColor: { h: 20, s: 60, b: 15, c: 0 },
+});
 
 // ── Walls (doors are floor gaps) ─────────────────────────
 wall(0, 43, 1, 1); // top
@@ -154,7 +170,8 @@ put('ZONE_POST_CODE', 26, 5);
 
 // Light Labs (Mega Man)
 for (const c of [29, 30, 31, 33, 34, 35]) {
-  if (c === 33 || c === 34) quitar(); // ahí va el monitor de jefes
+  if (c === 33 || c === 34)
+    quitar(); // ahí va el monitor de jefes
   else put('WINDOW', c, 0);
 }
 quitar(); // put('SMALL_PAINTING_2', 32, 0);
@@ -246,8 +263,8 @@ quitar(); // put('LAMP', 26, 26);
 quitar(); // put('LARGE_PLANT', 33, 26);
 put('ZONE_POST_INTERNS', 29, 26);
 
-// Sótano
-put('ZONE_SIGN_ERROR', 38, 16);
+// Estudio (antes Sótano): sin el cuadro del niño llorando (era el letrero de la zona de errores)
+quitar(); // put('ZONE_SIGN_ERROR', 38, 16);
 quitar(); // put('LAMP', 42, 19);
 quitar(); // put('POT', 37, 27);
 quitar(); // put('BIN', 42, 28);
@@ -289,17 +306,13 @@ putFijo('senku-bandera', 'SCIENCE_FLAG', 39, 0);
 putFijo('anillo-pedestal', 'RING_PEDESTAL', 26, 12);
 // Archivo Jedi (las piezas privadas solo están en el plano local ~/.pixel-agents/layout.json)
 for (const c of [1, 3, 8, 10]) putFijo(`jedi-holocrones-${c}`, 'HOLOCRON_SHELF', c, 0); // en (6,0): los sables
-// Sótano: bodega ordenada (2026-11-03, bodega-ordenada.cjs). De Isaac solo queda el muñeco.
-putFijo('sotano-isaac', 'ISAAC', 39, 23);
-putFijo('almacen-estante-1', 'ALMACEN_SHELF', 37, 18);
-putFijo('almacen-estante-2', 'ALMACEN_SHELF', 41, 18);
-putFijo('almacen-cajas-1', 'ALMACEN_BOXES', 37, 20);
-putFijo('almacen-cajas-2', 'ALMACEN_BOXES', 38, 20);
-putFijo('almacen-diablito', 'ALMACEN_DOLLY', 41, 20);
-putFijo('almacen-rack-1', 'ALMACEN_RACK', 37, 25);
-putFijo('almacen-rack-2', 'ALMACEN_RACK', 41, 25);
-putFijo('almacen-escalera', 'ALMACEN_LADDER', 37, 27);
-putFijo('almacen-tarima', 'ALMACEN_PALLET', 41, 27);
+// Estudio de video (antes Sótano; features/estudio/arte/migrar.cjs): rótulo, pantalla de edición, aro de luz,
+// cámara y micrófono, todos con su dato. La bodega se queda.
+putFijo('estudio-rotulo', 'ESTUDIO_ROTULO', 37, 18);
+putFijo('estudio-edicion', 'ESTUDIO_EDICION', 41, 18);
+putFijo('estudio-luz', 'ESTUDIO_LUZ_APAGADA', 37, 25);
+putFijo('estudio-camara', 'ESTUDIO_CAMARA', 38, 26);
+putFijo('estudio-micro', 'ESTUDIO_MICRO', 42, 26);
 // Código: rincón del perrito (genérico) donde estaba el servidor
 putFijo('codigo-perrito-cama', 'DOG_BED', 14, 7);
 putFijo('codigo-perrito-cama-2', 'DOG_BED_2', 16, 7); // "son dos amigos" (perrito-amigo.cjs)
@@ -401,7 +414,7 @@ const areas = [
   { label: 'DeLorean', color: '#ff6b6b', zoneKind: 'commands' },
   { label: 'Aperture', color: '#ffa502', zoneKind: 'tests' },
   { label: 'Becarios', color: '#ff9ff3', zoneKind: 'interns' },
-  { label: 'Sótano', color: '#8395a7', zoneKind: 'error' },
+  { label: 'Estudio', color: '#8395a7', zoneKind: 'error' },
 ];
 const zone = (label, c0, c1, r0, r1) => {
   for (let r = r0; r <= r1; r++)
@@ -416,7 +429,7 @@ zone('Anillo', 24, 28, 12, 15);
 zone('DeLorean', 1, 13, 18, 28);
 zone('Aperture', 15, 24, 18, 28);
 zone('Becarios', 26, 35, 18, 28);
-zone('Sótano', 37, 42, 18, 28);
+zone('Estudio', 37, 42, 18, 28);
 
 // ── Write ────────────────────────────────────────────────
 for (const file of process.argv.slice(2)) {

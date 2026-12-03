@@ -18,6 +18,8 @@ import { DecksPanel } from '../../features/decks/webview/DecksPanel.js';
 import { useDecks } from '../../features/decks/webview/useDecks.js';
 import { DirectorioPanel } from '../../features/directorio/webview/DirectorioPanel.js';
 import { directorioStore } from '../../features/directorio/webview/directorioStore.js';
+import { EstudioPanel } from '../../features/estudio/webview/EstudioPanel.js';
+import { useEstudio } from '../../features/estudio/webview/useEstudio.js';
 import { FrascoPanel } from '../../features/frasco/webview/FrascoPanel.js';
 import { useFrasco } from '../../features/frasco/webview/useFrasco.js';
 import { FreelancePanel } from '../../features/freelance/webview/FreelancePanel.js';
@@ -127,6 +129,8 @@ function App() {
   usePomodoro(transport);
   // Optional feature (features/frasco): the date jar, sent when the page opens (the jar and the countdown need it)
   useFrasco(transport);
+  // Optional feature (features/estudio): the video studio, sent when the page opens (its furniture needs it)
+  useEstudio(transport);
   // Optional feature (features/mando): the HQ floor's guide, its name sent when the page opens
   useMando(transport, getOfficeState());
   // Optional feature (features/ofertas): the deals finder, sent when the page opens (the kiosk lights with alerts)
@@ -756,6 +760,8 @@ function App() {
         <PomodoroPanel transport={transport} />
         {/* Optional feature (features/frasco): the date jar, from the jar, the cork board or the countdown */}
         <FrascoPanel transport={transport} />
+        {/* Optional feature (features/estudio): the video studio, from any of its pieces */}
+        <EstudioPanel />
         {/* Optional feature (features/mando): the HQ panel, from the guide or a part's main piece */}
         <MandoPanel transport={transport} />
         {/* Optional feature (features/ofertas): the deals finder, from the kiosk (or the page's #ofertas hash) */}

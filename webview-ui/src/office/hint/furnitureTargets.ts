@@ -9,6 +9,8 @@ import { connectionsStore } from '../../../../features/conexiones/webview/connec
 import { resumenTablero } from '../../../../features/conexiones/webview/connectionsText.js';
 import { decksStore } from '../../../../features/decks/webview/decksStore.js';
 import { directorioStore } from '../../../../features/directorio/webview/directorioStore.js';
+import { estudioStore } from '../../../../features/estudio/webview/estudioStore.js';
+import { hintEstudio } from '../../../../features/estudio/webview/estudioText.js';
 import { FRASCO_CORCHO, FRASCO_CUENTA } from '../../../../features/frasco/webview/constants.js';
 import { frascoStore } from '../../../../features/frasco/webview/frascoStore.js';
 import { freelanceStore } from '../../../../features/freelance/webview/freelanceStore.js';
@@ -37,7 +39,7 @@ import { HINT_LABELS } from './constants.js';
 
 /** A piece of furniture a click does something with. */
 export interface FurnitureTarget {
-  /** What the hover sign says; null = no sign (a pack that gave none, Isaac's secret). */
+  /** What the hover sign says; null = no sign (a pack that gave none). */
   hint: string | null;
   /** Whether the pointer turns into a hand over it (false only for the secret). */
   hand: boolean;
@@ -49,8 +51,6 @@ export interface FurnitureTarget {
 export interface FurnitureTargetActions {
   /** The activity whiteboard's panel. */
   openBoard: () => void;
-  /** Isaac started his dance (its music). */
-  onIsaacDance: () => void;
 }
 
 const target = (hint: string | null, open: () => void): FurnitureTarget => ({
@@ -108,6 +108,14 @@ export function furnitureTargetAt(
   // Date jar room (features/frasco): the jar opens the ideas, the cork board the memories, the countdown the dates.
   const frasco = os.frascoFurnitureAt(worldX, worldY);
   if (frasco !== null) return target(frascoHint(frasco), () => frascoStore.openFor(frasco));
+
+  // Video studio of the ground floor (features/estudio): each piece says its number; the microphone opens the
+  // open questions, the rest the work.
+  const estudio = os.estudioFurnitureAt(worldX, worldY);
+  if (estudio !== null)
+    return target(hintEstudio(estudio.split(':')[0], estudioStore.get().status), () =>
+      estudioStore.openFor(estudio),
+    );
 
   // HQ floor (features/mando): a device on the workshop's bench or shelf opens its page; the guide opens the panel,
   // each part's main piece opens it on its tab.
@@ -190,16 +198,6 @@ export function furnitureTargetAt(
 
   // Activity whiteboard.
   if (os.isBoardAt(worldX, worldY)) return target(HINT_LABELS.board, actions.openBoard);
-
-  // Easter egg: Isaac dances after enough clicks in a row (no hand, no sign: it is a secret).
-  if (os.isIsaacAt(worldX, worldY))
-    return {
-      hint: null,
-      hand: false,
-      open: () => {
-        if (os.pokeIsaac() === 'dance') actions.onIsaacDance();
-      },
-    };
 
   return null;
 }

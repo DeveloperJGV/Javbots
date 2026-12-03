@@ -343,7 +343,6 @@ try {
   const eventos = [];
   const ctx = {
     Agente,
-    version: VERSION,
     espera,
     seg,
     marca: (nombre) => {
@@ -354,8 +353,6 @@ try {
     abrirPizarron: () => clicBoton(pagina, 'Pizarrón'),
     // Clic en el fondo oscuro del panel (Escape no lo cierra).
     cerrarPizarron: () => pagina.mouse.click(20, 20),
-    /** Clic en un punto del mundo (px del juego) sobre la oficina a zoom 2. */
-    clicMundo: (x, y) => pagina.mouse.click(256 + x * 2, 60 + y * 2),
   };
   await correr(ctx);
   const resto = SEGUNDOS * 1000 - (Date.now() - t0);

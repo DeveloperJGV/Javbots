@@ -81,7 +81,7 @@ _De noche se prenden las lámparas, las pantallas y la luz de la luna por las ve
   | Taller               | Volver al Futuro, Akira, Initial D | Correr comandos                                |
   | Aperture             | Portal                             | Correr pruebas                                 |
   | Becarios             | Los Simpson, Friends, arcades      | Sub-agentes y descanso                         |
-  | Sótano               | The Binding of Isaac               | Cuando algo falla (llorando)                   |
+  | Estudio              | Estudio de video                   | Cuando algo falla                              |
 
 - **Personajes nuevos**: 6 jefes y 9 becarios. Cada jefe manda a sus propios becarios (los sub-agentes),
   que llegan junto a él, trabajan en su sala y al terminar regresan con él.

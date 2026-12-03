@@ -62,7 +62,7 @@ export function leerAjustesProyectos(archivo: string): AjustesProyectos {
 }
 
 /** A folder named in the settings, as its real path; null if it isn't a folder. */
-async function carpetaReal(ruta: string): Promise<string | null> {
+export async function carpetaReal(ruta: string): Promise<string | null> {
   try {
     const real = await fs.promises.realpath(expandirRuta(ruta));
     return (await fs.promises.stat(real)).isDirectory() ? real : null;
@@ -71,7 +71,7 @@ async function carpetaReal(ruta: string): Promise<string | null> {
   }
 }
 
-const dentroDe = (base: string, p: string): boolean => {
+export const dentroDe = (base: string, p: string): boolean => {
   const rel = path.relative(base, p);
   return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
 };
@@ -80,7 +80,7 @@ const dentroDe = (base: string, p: string): boolean => {
  * A file under `base` reached without any link on the way (every step is checked with lstat, and its real path must
  * still be inside `base`); null when it isn't there, or isn't a plain file.
  */
-async function archivoSinEnlaces(base: string, rel: string): Promise<fs.Stats | null> {
+export async function archivoSinEnlaces(base: string, rel: string): Promise<fs.Stats | null> {
   let actual = base;
   const partes = rel.split('/');
   for (let i = 0; i < partes.length; i++) {
@@ -107,7 +107,7 @@ async function archivoSinEnlaces(base: string, rel: string): Promise<fs.Stats | 
 }
 
 /** Up to `max` bytes of a file, as text (a line cut at the end is dropped). */
-async function leerInicio(
+export async function leerInicio(
   ruta: string,
   tam: number,
   max: number,
@@ -125,7 +125,8 @@ async function leerInicio(
   }
 }
 
-const huella = (s: string): string => createHash('sha1').update(s).digest('hex').slice(0, 12);
+export const huella = (s: string): string =>
+  createHash('sha1').update(s).digest('hex').slice(0, 12);
 
 /** One project as read: every pending item (the page gets the first MANDO_PLAN_ITEMS_MAX). */
 interface ProyectoLeido {
