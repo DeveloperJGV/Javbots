@@ -137,6 +137,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   runControl(action: string): Promise<ControlOutcome> | undefined;
   /** One round of asking Spotify's Web API what's playing (exposed for tests; the timer calls it). */
   pollSpotify(): Promise<void>;
+  /** How long until the next question to Spotify, in ms (exposed for tests; the timer uses it). */
+  spotifyPollDelay(): number;
   /** "Playlist del día" (exposed for tests). */
   playlists: Playlists;
   /** The volume wheel program (exposed for tests). */
@@ -555,12 +557,18 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     await report(playback, 'spotify');
   }
 
+  /** When to ask again: every few seconds, and never before the wait Spotify asked for (a 429) is over. */
+  function spotifyPollDelay(): number {
+    const blocked = spotify?.blockedMs() ?? 0;
+    return blocked > 0 ? Math.max(SPOTIFY_POLL_MS, blocked + 500) : SPOTIFY_POLL_MS;
+  }
+
   function scheduleSpotify(): void {
     if (opts.pollSpotify === false || !spotify?.connected()) return;
     if (spotifyTimer) clearTimeout(spotifyTimer);
     spotifyTimer = setTimeout(() => {
       void pollSpotify().finally(scheduleSpotify);
-    }, SPOTIFY_POLL_MS);
+    }, spotifyPollDelay());
     spotifyTimer.unref?.();
   }
   if (spotify?.connected() && opts.pollSpotify !== false) {
@@ -857,6 +865,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     sendControl,
     runControl,
     pollSpotify,
+    spotifyPollDelay,
     playlists,
     rueda,
   };

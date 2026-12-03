@@ -203,6 +203,10 @@ export const SPOTIFY_LOGIN_PATH = '/api/music/spotify/login';
 export const SPOTIFY_CALLBACK_PATH = '/api/music/spotify/callback';
 /** How often the account is asked what's playing (only while the extension isn't reporting a playing song). */
 export const SPOTIFY_POLL_MS = 4_000;
+/** A Retry-After is respected whole, up to this (a broken header must not silence the office for good). */
+export const SPOTIFY_BLOCK_MAX_SEC = 24 * 60 * 60;
+/** How often the count of Web API calls goes to the log. */
+export const SPOTIFY_COUNT_PERIOD_MS = 60 * 60_000;
 /** A report from the extension newer than this means Spotify runs on this computer: it stays the source. */
 export const SPOTIFY_EXTENSION_FRESH_MS = 20_000;
 export const SPOTIFY_FETCH_TIMEOUT_MS = 8_000;
