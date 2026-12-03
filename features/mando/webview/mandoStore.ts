@@ -16,6 +16,8 @@ import {
   MANDO_TABS,
   type MandoTab,
 } from './constants.js';
+import { ayudanteDeOtraOficina } from './otraOficinaAyudante.js';
+import { clearHelperState, type HelperId, setHelperState } from './personajes/estados.js';
 
 const baseType = (type: string | undefined): string => (type ?? '').split(':')[0];
 
@@ -99,6 +101,8 @@ class MandoStore {
       ...(status.candado
         ? {
             candado: status.candado,
+            // The guide's open face follows the lock as the server sees it for this page
+            abierto: status.candado.abierto,
             candadoHasta:
               status.candado.abierto && status.candado.restante !== undefined
                 ? Date.now() + status.candado.restante * 1000
@@ -115,12 +119,26 @@ class MandoStore {
           : {},
       enviando: false,
     });
+    if (status.ayudantes) this.alimentarOtra();
   }
 
   /** The other office, as the connections board last checked it. */
   setOtraOficina(otraOficina: OtraOficina | undefined): void {
     if (JSON.stringify(otraOficina) === JSON.stringify(this.state.otraOficina)) return;
     this.set({ otraOficina });
+    this.alimentarOtra();
+  }
+
+  /** The helper that isn't this office's: fed by the board's check of the other office, once there is one. */
+  private ayudanteOtra: HelperId | null = null;
+  private alimentarOtra(): void {
+    const o = this.state.otraOficina;
+    if (!o) return;
+    const id: HelperId = this.state.ayudantes.local === 'a' ? 'b' : 'a';
+    if (this.ayudanteOtra && this.ayudanteOtra !== id) clearHelperState(this.ayudanteOtra);
+    this.ayudanteOtra = id;
+    const { estado, detalle } = ayudanteDeOtraOficina(o);
+    setHelperState(id, estado, detalle);
   }
 
   /** A change went to the server: the panel waits for the list again. */

@@ -95,13 +95,14 @@ El guía y sus dos ayudantes se dibujan en vivo, cuadro por cuadro (uno cada 80 
 dónde está el guía; los ayudantes se acomodan a sus lados.
 
 - **El guía**, en su tubo y su plataforma: discreto (cian, lentes puestos), abierto (magenta, lentes abajo) y
-  hablando (un momento al abrir el panel). «Abierto» sale de `mandoStore.abierto` (por ahora siempre falso;
-  `mandoStore.setAbierto`).
+  hablando (un momento al abrir el panel). «Abierto» sale de `mandoStore.abierto`, que sigue al candado: se prende
+  cuando el candado se abre en esta página y se apaga al cerrarse.
 - **Los dos ayudantes**, uno por máquina: el alto que flota (`MANDO_HELPER_A`) y el bajito con ruedas
   (`MANDO_HELPER_B`). Cada uno está _trabajando_, _esperando_ o _avisando_. El de esta oficina sigue a sus agentes:
   avisa si alguno espera permiso o si la Lista tiene tareas vencidas, trabaja si hay agentes activos y espera si no.
-  El de la otra máquina espera «sin conexión con la otra oficina» hasta que alguien llame a
-  `setHelperState(id, estado, detalle)` (`webview/personajes/estados.ts`). Al pasar el mouse dicen su estado; un
+  El de la otra máquina sigue al tablero de conexiones: trabaja si la otra oficina contesta, avisa si no responde
+  o hay algo que revisar y espera si no está configurada (`webview/otraOficinaAyudante.ts`, que llama a
+  `setHelperState` de `webview/personajes/estados.ts`). Antes de la primera revisión dice «sin conexión». Al pasar el mouse dicen su estado; un
   clic abre el panel.
   Como la página solo dibuja agentes en la planta baja, el HQ los sigue con los mismos mensajes del servidor
   (`webview/personajes/agentesOficina.ts`, alimentado desde `useMando`).
