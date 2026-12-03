@@ -1,10 +1,13 @@
 import * as crypto from 'crypto';
 
 import {
+  LOG_PREFIX,
   SPOTIFY_ACCOUNTS_URL,
   SPOTIFY_ACCOUNTS_URL_ENV,
   SPOTIFY_API_URL,
   SPOTIFY_API_URL_ENV,
+  SPOTIFY_BLOCK_MAX_SEC,
+  SPOTIFY_COUNT_PERIOD_MS,
   SPOTIFY_FETCH_TIMEOUT_MS,
   SPOTIFY_MAX_RETRIES,
   SPOTIFY_RETRY_MAX_WAIT_SEC,
@@ -199,10 +202,63 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     return accessToken;
   }
 
+  /** Until when Spotify asked this app to stay quiet (a 429 with a long Retry-After), in `now()` time. */
+  let blockedUntil = 0;
+  /** Web API calls of the current hour, to measure when a 429 comes: all, the "what's playing" ones and the 429s. */
+  let hourStart = now();
+  let hourCalls = 0;
+  let hourPlayback = 0;
+  let hour429 = 0;
+
+  /** How long Spotify still asks to wait, in ms (0 when it doesn't). */
+  const blockedMs = (): number => Math.max(0, blockedUntil - now());
+
+  function countCall(url: string): void {
+    if (now() - hourStart >= SPOTIFY_COUNT_PERIOD_MS) {
+      console.log(
+        `${LOG_PREFIX} Peticiones a Spotify en la última hora: ${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`,
+      );
+      hourStart +=
+        Math.floor((now() - hourStart) / SPOTIFY_COUNT_PERIOD_MS) * SPOTIFY_COUNT_PERIOD_MS;
+      hourCalls = hourPlayback = hour429 = 0;
+    }
+    hourCalls++;
+    if (url.includes('/me/player?')) hourPlayback++;
+  }
+
+  /**
+   * One Web API call. While Spotify asked to wait, nothing goes out: the caller gets the same 429 with the time
+   * left, so every route (what's playing, the buttons, the lists) respects the whole Retry-After.
+   */
+  async function apiCall(
+    url: string,
+    init: { method?: string; headers?: Record<string, string>; body?: string },
+  ): Promise<Response> {
+    const left = blockedMs();
+    if (left > 0)
+      return new Response(null, {
+        status: 429,
+        headers: { 'Retry-After': String(Math.ceil(left / 1000)) },
+      });
+    countCall(url);
+    const res = await call(url, init);
+    if (res.status === 429) {
+      hour429++;
+      const wait = Number(res.headers.get('Retry-After') ?? '1');
+      if (Number.isFinite(wait) && wait > SPOTIFY_RETRY_MAX_WAIT_SEC) {
+        blockedUntil = now() + Math.min(wait, SPOTIFY_BLOCK_MAX_SEC) * 1000;
+        console.warn(
+          `${LOG_PREFIX} Spotify pidió esperar ${Math.round(wait)} s: no le pregunto nada hasta entonces.`,
+        );
+      }
+    }
+    return res;
+  }
+
   async function api(path: string, method = 'GET'): Promise<Response | undefined> {
     const t = await token();
     if (!t) return undefined;
-    const res = await call(`${apiUrl}${path}`, {
+    const res = await apiCall(`${apiUrl}${path}`, {
       method,
       headers: { Authorization: `Bearer ${t}` },
     });
@@ -246,7 +302,7 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
       if (options.body !== undefined) headers['Content-Type'] = 'application/json';
       let res: Response;
       try {
-        res = await call(url, {
+        res = await apiCall(url, {
           method,
           headers,
           ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
@@ -370,6 +426,7 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     scopes: (): string[] | undefined =>
       grantedScopes === undefined ? undefined : grantedScopes.split(/\s+/).filter(Boolean),
     playback,
+    blockedMs,
     control,
     topArtists,
     /** There is a session (a refresh token) to poll with. */

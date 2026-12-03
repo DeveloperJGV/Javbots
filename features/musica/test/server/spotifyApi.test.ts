@@ -1,12 +1,13 @@
 import * as path from 'path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { FeatureClient } from '../../../../server/src/serverFeature.js';
+import { SPOTIFY_COUNT_PERIOD_MS, SPOTIFY_POLL_MS } from '../../server/constants.js';
 import { CoverCache } from '../../server/cover.js';
 import { readMusicConfig, writeMusicConfig } from '../../server/musicConfig.js';
 import { createMusicFeature } from '../../server/musicFeature.js';
-import { createSpotifyApi, toPlayback } from '../../server/spotifyApi.js';
 import type { SpicetifyRunner } from '../../server/spicetify.js';
+import { createSpotifyApi, toPlayback } from '../../server/spotifyApi.js';
 
 const TEMPLATE = path.join(__dirname, '..', '..', 'spicetify', 'javbots-musica.js');
 const COVER_ID = 'ab67616d0000b273' + '1'.repeat(24);
@@ -34,7 +35,9 @@ function playerJson(overrides: Record<string, unknown> = {}) {
 type Call = { url: string; method: string; body?: string };
 
 /** A Spotify double: records calls and answers by URL. */
-function fakeSpotify(answers: (call: Call) => { status: number; json?: unknown }) {
+function fakeSpotify(
+  answers: (call: Call) => { status: number; json?: unknown; headers?: Record<string, string> },
+) {
   const calls: Call[] = [];
   const fetcher = async (url: string, init: { method?: string; body?: string }) => {
     const call = { url, method: init.method ?? 'GET', body: init.body };
@@ -42,7 +45,7 @@ function fakeSpotify(answers: (call: Call) => { status: number; json?: unknown }
     const a = answers(call);
     return new Response(a.json === undefined ? null : JSON.stringify(a.json), {
       status: a.status,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...a.headers },
     });
   };
   return { calls, fetcher };
@@ -306,6 +309,59 @@ describe('music feature with the web api', () => {
     feature.dispose?.();
     await app.close();
     writeMusicConfig({ token: readMusicConfig().token });
+  });
+
+  it('respects the whole Retry-After of a 429: nothing goes out until it is over', async () => {
+    let limited = true;
+    const { feature, spotify, tick } = featureWith(({ url }) =>
+      url.endsWith('/api/token')
+        ? tokenOk
+        : limited
+          ? { status: 429, headers: { 'Retry-After': '1788' } }
+          : { status: 200, json: playerJson() },
+    );
+    const asked = () => spotify.calls.filter((c) => c.url.includes('/v1/')).length;
+    await feature.pollSpotify();
+    expect(asked()).toBe(1);
+    expect(feature.spotifyPollDelay()).toBe(1_788_000 + 500);
+    limited = false; // even if Spotify would answer again, the office keeps its word
+    tick(60_000);
+    await feature.pollSpotify();
+    await feature.runControl('next');
+    expect(asked()).toBe(1);
+    expect(feature.spotifyPollDelay()).toBe(1_728_000 + 500);
+    tick(1_728_000);
+    await feature.pollSpotify();
+    expect(asked()).toBe(2);
+    expect(feature.current()?.title).toBe('Always');
+    expect(feature.spotifyPollDelay()).toBe(SPOTIFY_POLL_MS);
+    feature.dispose?.();
+    writeMusicConfig({ token: readMusicConfig().token });
+  });
+
+  it('writes the count of calls of each hour to the log', async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    try {
+      const { feature, tick } = featureWith(({ url }) =>
+        url.endsWith('/api/token') ? tokenOk : { status: 204 },
+      );
+      await feature.pollSpotify();
+      await feature.pollSpotify();
+      await feature.pollSpotify();
+      expect(lines.filter((l) => l.includes('Peticiones a Spotify'))).toEqual([]);
+      tick(SPOTIFY_COUNT_PERIOD_MS);
+      await feature.pollSpotify();
+      expect(lines.filter((l) => l.includes('Peticiones a Spotify'))).toEqual([
+        '[Musica] Peticiones a Spotify en la última hora: 3 (qué suena 3, 429 0)',
+      ]);
+      feature.dispose?.();
+    } finally {
+      spy.mockRestore();
+      writeMusicConfig({ token: readMusicConfig().token });
+    }
   });
 
   it('disconnects on request and drops the track that came from the API', async () => {
