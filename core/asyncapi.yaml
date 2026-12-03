@@ -150,6 +150,8 @@ components:
         - $ref: '#/components/schemas/PerfilStatus'
         # HQ floor (feature: features/mando)
         - $ref: '#/components/schemas/MandoStatus'
+        # Video studio on the ground floor (feature: features/estudio)
+        - $ref: '#/components/schemas/EstudioStatus'
         # Agent searches with criteria (features/busquedas; rooms: features/directorio, features/freelance)
         - $ref: '#/components/schemas/SearchRoomStatus'
         # Freelance room: the owner's offer (feature: features/freelance)
@@ -261,6 +263,9 @@ components:
         - $ref: '#/components/schemas/PonerClaveMando'
         - $ref: '#/components/schemas/AbrirCandadoMando'
         - $ref: '#/components/schemas/CerrarCandadoMando'
+        # Video studio on the ground floor (feature: features/estudio)
+        - $ref: '#/components/schemas/RefreshEstudio'
+        - $ref: '#/components/schemas/SubirEstudioPendiente'
         - $ref: '#/components/schemas/RevisarConexiones'
         # Date jar (feature: features/frasco)
         - $ref: '#/components/schemas/RefreshFrasco'
@@ -3514,6 +3519,177 @@ components:
       properties:
         type:
           const: subirMandoPendiente
+        clave:
+          type: string
+
+    EstudioStatus:
+      description: >-
+        The video studio: a local video project read only from its files (work orders and their stage, exported
+        videos, open questions, plan items and recordings not used yet), for its panel and the room's furniture.
+        Folders live only in estudio.json (ajustes). Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, estado, rotulo, trabajos, salidas, videos]
+      properties:
+        type:
+          const: estudioStatus
+        estado:
+          $ref: '#/components/schemas/EstudioEstado'
+        carpeta:
+          type: string
+          description: The project folder as set in estudio.json.
+        rotulo:
+          type: string
+          description: What the room's neon sign says.
+        canal:
+          type: string
+          description: The channel's name, if set (shown only in the panel).
+        trabajos:
+          type: array
+          description: Work orders, the newest first.
+          items:
+            $ref: '#/components/schemas/EstudioTrabajo'
+        salidas:
+          type: array
+          description: Output folders with videos, the newest first.
+          items:
+            $ref: '#/components/schemas/EstudioSalida'
+        videos:
+          type: integer
+          description: How many exported videos there are in all.
+        enCurso:
+          type: string
+          description: The clave of the work order the editing screen shows (the newest one not finished).
+        grabaciones:
+          $ref: '#/components/schemas/EstudioGrabaciones'
+        plan:
+          $ref: '#/components/schemas/EstudioPlan'
+        recortado:
+          type: boolean
+          description: The project is bigger than what is read; only a part is shown.
+        leida:
+          type: string
+          description: ISO time of the last read.
+        aviso:
+          type: string
+          description: What happened with the last upload to the HQ list.
+
+    EstudioEstado:
+      description: >-
+        sinAjustes - no project folder is set; falta - it isn't there or can't be read; cargando - not read yet;
+        ok - read.
+      type: string
+      enum: [sinAjustes, falta, cargando, ok]
+
+    EstudioEtapa:
+      description: A work order asked for (no report), in progress (reported, not finished) or finished (LISTO).
+      type: string
+      enum: [pedido, enCurso, listo]
+
+    EstudioGrabacionesEstado:
+      description: sinAjustes - no recordings folder is set; falta - it isn't there; ok - read.
+      type: string
+      enum: [sinAjustes, falta, ok]
+
+    EstudioTrabajo:
+      description: One work order folder.
+      type: object
+      additionalProperties: false
+      required: [clave, carpeta, etapa, modificado, totalPreguntas, preguntas]
+      properties:
+        clave:
+          type: string
+        carpeta:
+          type: string
+        etapa:
+          $ref: '#/components/schemas/EstudioEtapa'
+        modificado:
+          type: string
+        videos:
+          type: integer
+          description: Videos in the output folder of the same name.
+        totalPreguntas:
+          type: integer
+        preguntas:
+          type: array
+          description: Its open questions (the first few).
+          items:
+            $ref: '#/components/schemas/EstudioPendiente'
+
+    EstudioSalida:
+      description: One output folder and how many videos it has.
+      type: object
+      additionalProperties: false
+      required: [carpeta, videos]
+      properties:
+        carpeta:
+          type: string
+        videos:
+          type: integer
+
+    EstudioGrabaciones:
+      description: The recordings folder, if set, and how many of its videos no cut uses yet.
+      type: object
+      additionalProperties: false
+      required: [estado]
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstudioGrabacionesEstado'
+        total:
+          type: integer
+        pendientes:
+          type: integer
+        recortada:
+          type: boolean
+
+    EstudioPlan:
+      description: The project's plan (PLAN.md, docs/PLAN.md or ia/PLAN.md) and its pending items.
+      type: object
+      additionalProperties: false
+      required: [archivo, total, pendientes]
+      properties:
+        archivo:
+          type: string
+        total:
+          type: integer
+        pendientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstudioPendiente'
+
+    EstudioPendiente:
+      description: A plan item or an open question that can go up to the HQ list.
+      type: object
+      additionalProperties: false
+      required: [clave, texto]
+      properties:
+        clave:
+          type: string
+        texto:
+          type: string
+        subido:
+          type: boolean
+          description: The HQ list already has it (same origin and title).
+
+    RefreshEstudio:
+      description: Read the video project again now (its panel opened, or Actualizar). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshEstudio
+
+    SubirEstudioPendiente:
+      description: >-
+        Add a plan item or an open question of the studio (by its clave in the last read) to the HQ list, unless it
+        is there already. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, clave]
+      properties:
+        type:
+          const: subirEstudioPendiente
         clave:
           type: string
 

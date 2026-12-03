@@ -26,6 +26,11 @@ import {
 } from '../../../../features/conexiones/webview/rackFurniture.js';
 import { isDecksFurniture } from '../../../../features/decks/webview/decksStore.js';
 import { isDirectorioFurniture } from '../../../../features/directorio/webview/directorioStore.js';
+import { applyEstudioFurniture } from '../../../../features/estudio/webview/estudioFurniture.js';
+import {
+  estudioStore,
+  isEstudioFurniture,
+} from '../../../../features/estudio/webview/estudioStore.js';
 import { applyFrascoFurniture } from '../../../../features/frasco/webview/frascoFurniture.js';
 import { frascoStore, isFrascoFurniture } from '../../../../features/frasco/webview/frascoStore.js';
 import { applyFreelanceFurniture } from '../../../../features/freelance/webview/freelanceFurniture.js';
@@ -98,10 +103,6 @@ import {
   INTERN_LEAVE_MAX_SEC,
   INTERN_REST_MAX_SEC,
   INTERN_REST_MIN_SEC,
-  ISAAC_AFRO_ROWS,
-  ISAAC_AFRO_SIDE,
-  ISAAC_CONFETTI_EVERY_STEPS,
-  ISAAC_FURNITURE_TYPE,
   LEISURE_ACTIVITY_MAX_SEC,
   LEISURE_ACTIVITY_MIN_SEC,
   LEISURE_NIGHT_LIGHTS_MIN,
@@ -144,14 +145,6 @@ import { applyAmbientAnimation, skyPhase } from '../effects/ambientFurniture.js'
 import { areParticlesEnabled, getDayNightMode } from '../effects/effectsSettings.js';
 import { currentAmbient } from '../effects/lighting.js';
 import { ParticleSystem } from '../effects/particles.js';
-import {
-  createIsaacDance,
-  isaacDanceFrame,
-  isaacDancePose,
-  isaacDanceSprite,
-  type IsaacPoke,
-  pokeIsaac,
-} from '../isaac/isaacDance.js';
 import { getAnimationFrames, getCatalogEntry, getOnStateType } from '../layout/furnitureCatalog.js';
 import {
   createDefaultLayout,
@@ -213,11 +206,6 @@ function isBoard(f: FurnitureInstance): boolean {
   return f.type?.split(':')[0] === BOARD_FURNITURE_TYPE;
 }
 
-/** The crying Isaac of the basement (easter egg: click him eleven times). */
-function isIsaac(f: FurnitureInstance): boolean {
-  return f.type?.split(':')[0] === ISAAC_FURNITURE_TYPE;
-}
-
 /** Whether a world point lands on a painted pixel of the instance. */
 function hitsPaintedPixel(f: FurnitureInstance, worldX: number, worldY: number): boolean {
   const px = Math.floor(worldX - f.x);
@@ -269,9 +257,6 @@ export class OfficeState {
   private zoneKinds = new Set<string>();
   /** Notes off the turntable while music plays (features/musica). */
   private musicNotes = new MusicNotes();
-  /** Easter egg: Isaac's click streak and dance (clock = furnitureAnimTimer). */
-  isaacDance = createIsaacDance();
-  private isaacStep: number | null = null;
   /** What each agent did since the page opened: the hallway whiteboard and its panel. */
   activity = new ActivityLog();
   /** Claude Code profile of each agent outside the default one (agentCreated.profile), shown beside its folder. Kept
@@ -1341,9 +1326,15 @@ export class OfficeState {
       frascoStore.get().status,
       this.furnitureAnimTimer,
     );
+    // Optional feature: the video studio of the ground floor (features/estudio): sign, timeline, counters, ring light
+    const withEstudio = applyEstudioFurniture(
+      withFrasco,
+      estudioStore.get().status,
+      this.furnitureAnimTimer,
+    );
     // Optional feature: the personality screen of the freelance room (features/perfil): code, trait bars, cursor
     const withPerfil = applyPerfilFurniture(
-      withFrasco,
+      withEstudio,
       perfilStore.get().profile,
       this.furnitureAnimTimer,
     );
@@ -1468,25 +1459,9 @@ export class OfficeState {
     );
     // The whiteboard shows a marker line per agent that has been working
     const marks = this.activity.marks();
-    const marked =
-      marks.length === 0
-        ? animated
-        : animated.map((f) => (isBoard(f) ? { ...f, sprite: boardSprite(f.sprite, marks) } : f));
-    // Isaac, while his dance lasts: afro, glasses, a hop and a turn per step
-    const step = isaacDanceFrame(this.isaacDance, this.furnitureAnimTimer);
-    if (step === null) return marked;
-    const pose = isaacDancePose(step);
-    return marked.map((f) =>
-      isIsaac(f)
-        ? {
-            ...f,
-            sprite: isaacDanceSprite(f.sprite, step),
-            x: f.x - ISAAC_AFRO_SIDE,
-            y: f.y - ISAAC_AFRO_ROWS + pose.dy,
-            mirrored: pose.mirrored,
-          }
-        : f,
-    );
+    return marks.length === 0
+      ? animated
+      : animated.map((f) => (isBoard(f) ? { ...f, sprite: boardSprite(f.sprite, marks) } : f));
   }
 
   /** Whether a world point lands on a painted pixel of the activity whiteboard. */
@@ -1565,6 +1540,14 @@ export class OfficeState {
   frascoFurnitureAt(worldX: number, worldY: number): string | null {
     const hit = this.furniture.find(
       (f) => isFrascoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
+    );
+    return hit?.type ?? null;
+  }
+
+  /** The video studio's piece under a world point (its type), or null (features/estudio). */
+  estudioFurnitureAt(worldX: number, worldY: number): string | null {
+    const hit = this.furniture.find(
+      (f) => isEstudioFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
     return hit?.type ?? null;
   }
@@ -1692,23 +1675,6 @@ export class OfficeState {
     if (isGraph(hit)) return { label: 'Contribuciones de las últimas semanas' };
     const repo = repoForCabinet(this.furniture, hit, githubStore.get().status);
     return repo ? { label: `${repo.name} · ${repo.commits} commits`, repo: repo.name } : null;
-  }
-
-  /** Whether a world point lands on Isaac (the basement easter egg). */
-  isIsaacAt(worldX: number, worldY: number): boolean {
-    return this.furniture.some((f) => isIsaac(f) && hitsPaintedPixel(f, worldX, worldY));
-  }
-
-  /** One click on Isaac. The eleventh in a row starts his dance (with confetti). */
-  pokeIsaac(): IsaacPoke {
-    const result = pokeIsaac(this.isaacDance, this.furnitureAnimTimer);
-    if (result === 'dance') this.isaacConfetti();
-    return result;
-  }
-
-  private isaacConfetti(): void {
-    const isaac = this.furniture.find(isIsaac);
-    if (isaac) this.particles.burstConfetti(isaac.x + isaac.sprite[0].length / 2, isaac.y);
   }
 
   /** Record the zone of the tool an agent just started (fork, Fase 3). */
@@ -2436,15 +2402,6 @@ export class OfficeState {
     const newFrame = Math.floor(this.furnitureAnimTimer / FURNITURE_ANIM_INTERVAL_SEC);
     if (newFrame !== prevFrame) {
       this.rebuildFurnitureInstances();
-    }
-    // Isaac's dance steps faster than the furniture clock: rebuild on each step (and once when it ends)
-    const isaacStep = isaacDanceFrame(this.isaacDance, this.furnitureAnimTimer);
-    if (isaacStep !== this.isaacStep) {
-      this.isaacStep = isaacStep;
-      this.rebuildFurnitureInstances();
-      if (isaacStep !== null && isaacStep > 0 && isaacStep % ISAAC_CONFETTI_EVERY_STEPS === 0) {
-        this.isaacConfetti();
-      }
     }
 
     // The greeter materializes and dematerializes like anyone else, but runs

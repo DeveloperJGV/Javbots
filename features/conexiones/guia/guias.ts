@@ -174,6 +174,23 @@ export const GUIAS: Readonly<Record<string, Guia>> = {
     siAmarillo:
       'Google falló al leerlas: abre la Agenda en el HQ (paso 2); si sigue, vuelve a conectar Google.',
   },
+  // The video studio of the ground floor (features/estudio): a local folder, read only
+  estudio: {
+    que: 'La carpeta del proyecto de videos que lee el estudio de la planta baja (solo la lee, nunca escribe).',
+    pasos: [
+      {
+        texto:
+          'Abre ~/.pixel-agents/estudio.json y pon en "ajustes" la ruta del proyecto en "carpeta" (y, si quieres, la de tus grabaciones en "grabaciones").',
+      },
+      {
+        texto:
+          'Ve a la planta baja, al estudio, y da clic en la pantalla de edición o en el rótulo: lee la carpeta de nuevo al abrirse.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Falta poner la carpeta o ya no está en esa ruta: haz el paso 1.',
+    siAmarillo: 'Todavía no se lee: abre el estudio (paso 2).',
+  },
   'mando-lista': {
     que: 'Los pendientes del HQ, guardados en tu lista de Google Tasks.',
     pasos: [

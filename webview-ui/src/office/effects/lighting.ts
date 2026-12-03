@@ -1,4 +1,5 @@
 import type { DayNightMode } from '../../../../core/src/messages.js';
+import { NEON as ESTUDIO_NEON } from '../../../../features/estudio/webview/constants.js';
 import {
   DAY_NIGHT_REFRESH_SEC,
   FIRE_LIGHT_COLOR,
@@ -215,6 +216,9 @@ const ROOM_GLOWS: Record<string, Glow> = {
   MANDO_UPCOMING_BOARD: at(SCREEN, 16),
   MANDO_WORKBENCH: at(SCREEN, 11),
   FRASCO_MESITA: { ...at(STRING, 6), x: 24 },
+  // Video studio of the ground floor (features/estudio): the ring light, only while it is on
+  ESTUDIO_LUZ: at(WARM, 8),
+  ESTUDIO_ROTULO: { ...at(HACKER, 6), color: hexToRgb(ESTUDIO_NEON) },
   ROCKBAND_PRACTICE_AMP: at(HACKER, 8),
   // Video game room, "Medianoche 360"
   XBOX_WALL_SCREEN: at(XBOX, 16),

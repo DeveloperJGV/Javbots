@@ -57,6 +57,7 @@ export type ServerMessage =
   | FrascoStatus
   | PerfilStatus
   | MandoStatus
+  | EstudioStatus
   | SearchRoomStatus
   | FreelanceStatus
   | ConnectionsStatus
@@ -150,6 +151,8 @@ export type ClientMessage =
   | PonerClaveMando
   | AbrirCandadoMando
   | CerrarCandadoMando
+  | RefreshEstudio
+  | SubirEstudioPendiente
   | RevisarConexiones
   | RefreshFrasco
   | SaveFrascoIdea
@@ -1433,6 +1436,63 @@ export interface MandoRevelado {
   titulo: string;
 }
 
+export interface EstudioStatus {
+  type: 'estudioStatus';
+  estado: EstudioEstado;
+  carpeta?: string;
+  rotulo: string;
+  canal?: string;
+  trabajos: EstudioTrabajo[];
+  salidas: EstudioSalida[];
+  videos: number;
+  enCurso?: string;
+  grabaciones?: EstudioGrabaciones;
+  plan?: EstudioPlan;
+  recortado?: boolean;
+  leida?: string;
+  aviso?: string;
+}
+
+export type EstudioEstado = 'sinAjustes' | 'falta' | 'cargando' | 'ok';
+
+export interface EstudioTrabajo {
+  clave: string;
+  carpeta: string;
+  etapa: EstudioEtapa;
+  modificado: string;
+  videos?: number;
+  totalPreguntas: number;
+  preguntas: EstudioPendiente[];
+}
+
+export type EstudioEtapa = 'pedido' | 'enCurso' | 'listo';
+
+export interface EstudioPendiente {
+  clave: string;
+  texto: string;
+  subido?: boolean;
+}
+
+export interface EstudioSalida {
+  carpeta: string;
+  videos: number;
+}
+
+export interface EstudioGrabaciones {
+  estado: EstudioGrabacionesEstado;
+  total?: number;
+  pendientes?: number;
+  recortada?: boolean;
+}
+
+export type EstudioGrabacionesEstado = 'sinAjustes' | 'falta' | 'ok';
+
+export interface EstudioPlan {
+  archivo: string;
+  total: number;
+  pendientes: EstudioPendiente[];
+}
+
 export interface SearchRoomStatus {
   type: 'searchRoomStatus';
   room: string;
@@ -2364,10 +2424,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1287;
+  action: AnonymousSchema_1315;
 }
 
-export type AnonymousSchema_1287 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1315 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2676,6 +2736,15 @@ export interface AbrirCandadoMando {
 
 export interface CerrarCandadoMando {
   type: 'cerrarCandadoMando';
+}
+
+export interface RefreshEstudio {
+  type: 'refreshEstudio';
+}
+
+export interface SubirEstudioPendiente {
+  type: 'subirEstudioPendiente';
+  clave: string;
 }
 
 export interface RevisarConexiones {

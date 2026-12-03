@@ -24,6 +24,7 @@ import {
   DIRECTORIO_SKILL_FILE,
 } from '../../features/directorio/server/constants.js';
 import { createDirectorioFeature } from '../../features/directorio/server/directorioFeature.js';
+import { createEstudioFeature } from '../../features/estudio/server/estudioFeature.js';
 import { createFrascoFeature } from '../../features/frasco/server/frascoFeature.js';
 import { FREELANCE_ROOM, FREELANCE_SKILL_FILE } from '../../features/freelance/server/constants.js';
 import { createFreelanceFeature } from '../../features/freelance/server/freelanceFeature.js';
@@ -337,6 +338,18 @@ async function main(): Promise<void> {
     // The agenda and the HQ's "what's coming" read the same calendars and lists: one read for both
     const googleCompartido = conLecturaCompartida(google);
 
+    // Optional feature: the HQ floor, with the guide in the middle (features/mando).
+    const mando = createMandoFeature({
+      google: googleCompartido,
+      // Unset: the real Google session. A file path (or "1"): a simulated Google Tasks, never an account.
+      simulado: process.env[MANDO_SIMULATED_ENV],
+      // A seed file for the workshop, imported at start without repeating devices (TALLER_SEED_ENV); unset: none.
+      tallerSemilla: process.env[TALLER_SEED_ENV],
+      officeToken: () => currentConfig?.token ?? null,
+      floorLayout: () =>
+        readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),
+    });
+
     const features: ServerFeature[] = [
       music,
       google,
@@ -347,17 +360,10 @@ async function main(): Promise<void> {
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'agenda', 'planos', AGENDA_FLOOR_LAYOUT_FILE)),
       }),
-      // Optional feature: the HQ floor, with the guide in the middle (features/mando).
-      createMandoFeature({
-        google: googleCompartido,
-        // Unset: the real Google session. A file path (or "1"): a simulated Google Tasks, never an account.
-        simulado: process.env[MANDO_SIMULATED_ENV],
-        // A seed file for the workshop, imported at start without repeating devices (TALLER_SEED_ENV); unset: none.
-        tallerSemilla: process.env[TALLER_SEED_ENV],
-        officeToken: () => currentConfig?.token ?? null,
-        floorLayout: () =>
-          readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),
-      }),
+      mando,
+      // Optional feature: the video studio of the ground floor, read from a local project folder; its items go up
+      // to the HQ list (features/estudio).
+      createEstudioFeature({ lista: mando.lista }),
       // Optional feature: a room of the personal floor where a Claude Code agent (opened in herdr) searches the web
       // with criteria and leaves its results for the panel (features/directorio, on features/busquedas).
       createDirectorioFeature({
