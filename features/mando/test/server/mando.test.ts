@@ -233,3 +233,84 @@ describe('mando floor plan (planos/piso.json)', () => {
     }
   });
 });
+
+describe('the bridge (Puente, the middle room)', () => {
+  it('keeps every piece inside the map, with no two pieces on the same tile', () => {
+    const floor = new Map<number, string>();
+    const wall = new Map<number, string>();
+    for (const f of PLAN.furniture) {
+      const m = manifestOf(f.type)!;
+      expect(f.col, f.uid).toBeGreaterThanOrEqual(0);
+      expect(f.row, f.uid).toBeGreaterThanOrEqual(0);
+      expect(f.col + m.footprintW, f.uid).toBeLessThanOrEqual(PLAN.cols);
+      expect(f.row + m.footprintH, f.uid).toBeLessThanOrEqual(PLAN.rows);
+      // Rugs lie under the rest; wall pieces only clash with other wall pieces
+      if (f.type.startsWith('RUG')) continue;
+      const usados = m.canPlaceOnWalls ? wall : floor;
+      for (
+        let r = f.row + (m.canPlaceOnWalls ? 0 : (m.backgroundTiles ?? 0));
+        r < f.row + m.footprintH;
+        r++
+      )
+        for (let c = f.col; c < f.col + m.footprintW; c++) {
+          const i = r * PLAN.cols + c;
+          expect(usados.get(i), `${f.uid} on ${usados.get(i)} at ${c},${r}`).toBeUndefined();
+          usados.set(i, f.uid);
+        }
+    }
+  });
+
+  it('can reach every room and area on foot from the bridge', () => {
+    const blocked = blockedTiles();
+    const free = (i: number) => isFloor(PLAN.tiles[i]) && !blocked.has(i);
+    const start = 9 * PLAN.cols + 18;
+    const seen = new Set([start]);
+    const queue = [start];
+    while (queue.length) {
+      const i = queue.shift()!;
+      const c = i % PLAN.cols;
+      for (const n of [
+        i - PLAN.cols,
+        i + PLAN.cols,
+        c > 0 ? i - 1 : -1,
+        c < PLAN.cols - 1 ? i + 1 : -1,
+      ])
+        if (n >= 0 && n < PLAN.tiles.length && !seen.has(n) && free(n)) {
+          seen.add(n);
+          queue.push(n);
+        }
+    }
+    for (const { label } of PLAN.areas) {
+      const pisadas = PLAN.areaTiles
+        .map((a, i) => (a === label && seen.has(i) ? i : -1))
+        .filter((i) => i >= 0);
+      expect(pisadas.length, label).toBeGreaterThan(0);
+    }
+  });
+
+  it('cuts the corners into an octagon and keeps the doors open', () => {
+    // The floor runs cols 10-26, rows 2-9; two tiles of each corner are wall
+    for (const [c, r] of [
+      [10, 2],
+      [11, 2],
+      [10, 3],
+      [26, 2],
+      [25, 2],
+      [26, 3],
+      [10, 9],
+      [11, 9],
+      [10, 8],
+      [26, 9],
+      [25, 9],
+      [26, 8],
+    ])
+      expect(tileAt(c, r), `${c},${r}`).toBe(WALL);
+    // Side doors (rows 6-7) and the door down to the Agenda (col 19) stay floor
+    for (const [c, r] of [
+      [9, 6],
+      [27, 6],
+      [19, 10],
+    ])
+      expect(isFloor(tileAt(c, r)), `${c},${r}`).toBe(true);
+  });
+});

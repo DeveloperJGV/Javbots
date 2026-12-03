@@ -29,6 +29,9 @@ import { perfilStore } from '../../../../features/perfil/webview/perfilStore.js'
 import { pomodoroStore } from '../../../../features/pomodoro/webview/pomodoroStore.js';
 import { usageStore } from '../../../../features/usage/webview/usageStore.js';
 import { packClick, packHint, packHover } from '../../packs/registry.js';
+import { skyPhase } from '../effects/ambientFurniture.js';
+import { getDayNightMode } from '../effects/effectsSettings.js';
+import { currentAmbient } from '../effects/lighting.js';
 import type { OfficeState } from '../engine/officeState.js';
 import { HINT_LABELS } from './constants.js';
 
@@ -112,7 +115,10 @@ export function furnitureTargetAt(
   if (aparato !== null) return target(aparatoHint(aparato), () => mandoStore.abrirAparato(aparato));
   const mando = os.mandoFurnitureAt(worldX, worldY);
   if (mando !== null)
-    return target(mandoHint(mando, mandoStore.get().guia), () => mandoStore.openFor(mando));
+    return target(
+      mandoHint(mando, mandoStore.get().guia, skyPhase(currentAmbient(getDayNightMode()))),
+      () => mandoStore.openFor(mando),
+    );
 
   // Deals kiosk (features/ofertas): search, watch and alerts.
   if (os.isOfertasAt(worldX, worldY)) return target(HINT_LABELS.ofertas, () => ofertasStore.open());

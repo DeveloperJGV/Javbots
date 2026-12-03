@@ -140,7 +140,7 @@ import {
 } from '../../packs/registry.js';
 import { ActivityLog } from '../board/activityLog.js';
 import { boardSprite } from '../board/boardSprite.js';
-import { applyAmbientAnimation } from '../effects/ambientFurniture.js';
+import { applyAmbientAnimation, skyPhase } from '../effects/ambientFurniture.js';
 import { areParticlesEnabled, getDayNightMode } from '../effects/effectsSettings.js';
 import { currentAmbient } from '../effects/lighting.js';
 import { ParticleSystem } from '../effects/particles.js';
@@ -1374,7 +1374,11 @@ export class OfficeState {
       mando.queViene,
       mando.proyectos,
       mando.taller,
-      { abierto: mando.abierto },
+      {
+        abierto: mando.abierto,
+        t: this.furnitureAnimTimer,
+        cielo: skyPhase(currentAmbient(getDayNightMode())),
+      },
     );
     // Private packs (webview-ui/src/packs/registry.ts)
     const withPacks = applyPackFurniture(withMando, {

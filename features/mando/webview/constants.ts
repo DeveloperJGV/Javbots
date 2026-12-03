@@ -16,6 +16,10 @@ export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
 /** The room's wall clock: on the HQ floor it shows the time as a dot matrix (personajes/reloj.ts). */
 export const MANDO_CLOCK = 'MANDO_CLOCK';
 
+/** The bridge's windows to space (features/mando/arte/armar.py): the sky outside follows the office's day and night,
+ *  with stars drifting slowly (ventanaEspacio.ts). Hovering one says what time of day it is outside. */
+export const MANDO_SPACE_WINDOW = 'MANDO_SPACE_WINDOW';
+
 /** The two helpers by the guide, one per machine (drawn live, not in the plan): the tall floating one and the short one
  *  on wheels. Their names come from mando.json (ajustes.ayudantes); these until the server says. */
 export const MANDO_HELPER_A = 'MANDO_HELPER_A';
@@ -331,3 +335,23 @@ export const TALLER_ICON_PALETTE: Readonly<Record<string, string>> = {
   A: '#FF8A3D', // aviso
   T: '#7A4F2A', // tierra
 };
+
+/* ============================ ventanas del Puente ============================ */
+/** El vidrio de la ventana en su PNG (x, y, ancho, alto): ahí la página pinta el cielo de afuera. */
+export const VENTANA_VIDRIO = { x: 3, y: 4, w: 26, h: 21 } as const;
+/** Cada cuánto se corre una estrella un pixel a la izquierda (despacio: la nave avanza). */
+export const VENTANA_PASO_SEC = 1.6;
+/** Cielo de arriba y de abajo del vidrio, según la hora de la oficina (día, atardecer, noche). */
+export const VENTANA_CIELO = {
+  day: { arriba: '#0b2350', abajo: '#123a78', estrellas: 3 },
+  dusk: { arriba: '#1c0f3a', abajo: '#4a1f5e', estrellas: 6 },
+  night: { arriba: '#020309', abajo: '#05081a', estrellas: 11 },
+} as const;
+/** Las estrellas: tenue, normal y la que brilla (a veces titila). */
+export const VENTANA_ESTRELLA = ['#53648f', '#9fb4e6', '#e6f4ff'] as const;
+/** El texto al pasar el mouse por una ventana, según el cielo de afuera. */
+export const VENTANA_LETRERO = {
+  day: 'Afuera: de día',
+  dusk: 'Afuera: atardece',
+  night: 'Afuera: de noche',
+} as const;
