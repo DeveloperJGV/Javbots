@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import type { ConnectionInfo, MandoStatus } from '../../../core/src/messages.js';
+import type { ConnectionInfo, MandoAyudantes, MandoStatus } from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { GoogleSession } from '../../google/server/googleFeature.js';
 import { mismoTitulo } from '../core/proyectos.js';
@@ -15,6 +15,8 @@ import {
   LOG_PREFIX,
   MANDO_DATA_FILE,
   MANDO_DEFAULT_GUIDE_NAME,
+  MANDO_DEFAULT_HELPER_A,
+  MANDO_DEFAULT_HELPER_B,
   MANDO_FIRST_SYNC_MS,
   MANDO_FLOOR_BUTTON,
   MANDO_FLOOR_ID,
@@ -123,6 +125,32 @@ export function readGuideName(dataFile: string): string {
   return MANDO_DEFAULT_GUIDE_NAME;
 }
 
+/**
+ * The helpers' names and which one is this machine's, from mando.json (ajustes.ayudantes: { a, b, local }). Without
+ * `local`, the floating one (a) stands for a Mac and the one on wheels (b) for any other machine.
+ */
+export function readHelpers(dataFile: string, platform: string = process.platform): MandoAyudantes {
+  const out: MandoAyudantes = {
+    a: MANDO_DEFAULT_HELPER_A,
+    b: MANDO_DEFAULT_HELPER_B,
+    local: platform === 'darwin' ? 'a' : 'b',
+  };
+  try {
+    const data = JSON.parse(fs.readFileSync(dataFile, 'utf8')) as unknown;
+    const ajustes = (data as { ajustes?: unknown } | null)?.ajustes;
+    const ay = (ajustes as { ayudantes?: unknown } | null | undefined)?.ayudantes;
+    if (ay && typeof ay === 'object') {
+      const { a, b, local } = ay as { a?: unknown; b?: unknown; local?: unknown };
+      if (typeof a === 'string' && a.trim()) out.a = a.trim().slice(0, MANDO_GUIDE_NAME_MAX);
+      if (typeof b === 'string' && b.trim()) out.b = b.trim().slice(0, MANDO_GUIDE_NAME_MAX);
+      if (local === 'a' || local === 'b') out.local = local;
+    }
+  } catch {
+    // No file yet, or one that doesn't parse: the defaults
+  }
+  return out;
+}
+
 /** The list's source: the given one, a simulated Google Tasks when asked for, or the office's Google session. */
 export function elegirFuente(opts: MandoFeatureOptions): MandoFuente | null {
   if (opts.fuente) return opts.fuente;
@@ -168,6 +196,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   const statusBase = (): MandoStatus => ({
     type: 'mandoStatus',
     guia: readGuideName(dataFile),
+    ayudantes: readHelpers(dataFile),
     lista: lista.estado(),
     proyectos: proyectos.estado((origen, titulo) =>
       lista.tareas().some((t) => t.marca?.o === origen && mismoTitulo(t.titulo, titulo)),

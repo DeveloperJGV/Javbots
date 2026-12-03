@@ -14,6 +14,8 @@ import {
   BOARD_PILLS,
   BOARD_SCREEN,
   BOARD_TODAY_LINE,
+  MANDO_CLOCK,
+  MANDO_GUIDE,
   MANDO_PLAN_TABLE,
   MANDO_SHELF,
   MANDO_UPCOMING_BOARD,
@@ -26,6 +28,8 @@ import {
   TALLER_BENCH_SLOTS,
   TALLER_SHELF_SLOTS,
 } from './constants.js';
+import { relojSprite } from './personajes/reloj.js';
+import { anclarGuia } from './personajes/vivo.js';
 import { columnasTablero } from './queVieneTexto.js';
 import { iconoSprite } from './tallerArte.js';
 import { ICONO_LADO } from './tallerIconos.js';
@@ -149,19 +153,26 @@ export function aparatoEn(
 
 /**
  * The HQ floor follows its parts: the wall board shows the next days, the plan table a pin per project with pending
- * items, the workshop's bench and shelf its devices. A part that hasn't been read yet stays as drawn.
+ * items, the workshop's bench and shelf its devices. A part that hasn't been read yet stays as drawn. The guide's piece
+ * only marks where the guide stands: the guide and its helpers are drawn live, every frame (personajes/vivo.ts); on its
+ * floor the wall clock is a dot matrix.
  */
 export function applyMandoFurniture(
   instances: FurnitureInstance[],
   qv: MandoQueViene | undefined,
   proyectos?: MandoProyectos,
   taller?: MandoTaller,
+  opts: { ahora?: Date; abierto?: boolean } = {},
 ): FurnitureInstance[] {
-  if (!qv && !proyectos && !taller) return instances;
+  const guia = instances.find((f) => baseType(f.type) === MANDO_GUIDE);
+  anclarGuia(guia ? { x: guia.x, y: guia.y, zY: guia.zY } : null);
+  if (!guia && !qv && !proyectos && !taller) return instances;
   const puestos = taller ? muebleDelTaller(taller) : undefined;
   const tipoDe = new Map(taller?.aparatos.map((a) => [a.id, a.tipo]) ?? []);
-  return instances.map((f) => {
+  const out: FurnitureInstance[] = [];
+  for (const f of instances) {
     const base = baseType(f.type);
+    if (base === MANDO_GUIDE) continue;
     let sprite = f.sprite;
     if (qv && base === MANDO_UPCOMING_BOARD) sprite = tableroSprite(f.sprite, qv);
     else if (proyectos?.estado === 'ok' && base === MANDO_PLAN_TABLE)
@@ -173,7 +184,9 @@ export function applyMandoFurniture(
         base,
         ids.map((id) => tipoDe.get(id) ?? 'otro'),
       );
-    }
-    return sprite === f.sprite ? f : { ...f, sprite };
-  });
+    } else if (guia && base === MANDO_CLOCK)
+      sprite = relojSprite(opts.ahora ?? new Date(), { abierto: opts.abierto });
+    out.push(sprite === f.sprite ? f : { ...f, sprite });
+  }
+  return out;
 }

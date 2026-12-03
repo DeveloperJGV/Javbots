@@ -9,6 +9,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   necesita: un semáforo revisado de verdad, la hora de la revisión, «Revisar ahora» y una guía paso a paso para cada
   pieza. También traen la vista «Encendido» y los botones de esta oficina y la otra. El rack sale del Sótano. Lo
   discreto de «Qué viene» se ve completo 5 minutos con una clave de números, solo en la página que lo abrió.
+- **Personajes del HQ.** El guía ya vive en su tubo de luz, con tres caras: discreto, abierto y hablando. A sus lados
+  hay dos ayudantes, uno por máquina, que dicen si están trabajando, esperando o avisando. El de esta oficina lleva un
+  Javbot por agente activo. En la pared, un reloj de puntos da la hora.
 - **El Taller del HQ.** Una pestaña con el inventario de aparatos: busca por nombre, tipo, notas o ideas, filtra
   por tipo y estado, y cada aparato tiene su página con foto o dibujo, notas e ideas. Una idea se convierte en tarea
   de la Lista sin duplicarse, y el banco y el estante del cuarto muestran los aparatos; un clic abre el suyo.

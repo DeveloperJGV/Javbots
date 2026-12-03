@@ -2465,6 +2465,8 @@ components:
           $ref: '#/components/schemas/MandoQueViene'
         proyectos:
           $ref: '#/components/schemas/MandoProyectos'
+        ayudantes:
+          $ref: '#/components/schemas/MandoAyudantes'
         taller:
           $ref: '#/components/schemas/MandoTaller'
         candado:
@@ -2542,6 +2544,28 @@ components:
       properties:
         type:
           const: cerrarCandadoMando
+
+    MandoAyudantes:
+      description: >-
+        The two helpers by the HQ guide, one per machine: their visible names and which one is this office's machine,
+        read from mando.json (ajustes.ayudantes); generic defaults without it.
+      type: object
+      additionalProperties: false
+      required: [a, b, local]
+      properties:
+        a:
+          type: string
+          description: Name of the tall floating helper.
+        b:
+          type: string
+          description: Name of the short helper on wheels.
+        local:
+          $ref: '#/components/schemas/MandoAyudanteId'
+
+    MandoAyudanteId:
+      description: The helper that stands for this office's machine (its state comes from this office).
+      type: string
+      enum: [a, b]
 
     MandoTaller:
       description: >-
