@@ -15,10 +15,13 @@ import {
   BOARD_PILLS,
   BOARD_SCREEN,
   BOARD_TODAY_LINE,
+  MANDO_BRIDGE,
   MANDO_CLOCK,
   MANDO_GUIDE,
   MANDO_PLAN_TABLE,
   MANDO_SHELF,
+  MANDO_SHOP_BENCH,
+  MANDO_SHOP_SHELF,
   MANDO_SPACE_WINDOW,
   MANDO_UPCOMING_BOARD,
   MANDO_WORKBENCH,
@@ -31,7 +34,8 @@ import {
   TALLER_SHELF_SLOTS,
 } from './constants.js';
 import { relojSprite } from './personajes/reloj.js';
-import { anclarGuia } from './personajes/vivo.js';
+import { anclarGuia, anclarPuente } from './personajes/vivo.js';
+import { aparatoEnPuente, BANCO_CAJA, ESTANTE_CAJA } from './puente/capa.js';
 import { columnasTablero } from './queVieneTexto.js';
 import { iconoSprite } from './tallerArte.js';
 import { ICONO_LADO } from './tallerIconos.js';
@@ -144,6 +148,11 @@ export function aparatoEn(
   taller: MandoTaller | undefined,
 ): string | null {
   const base = baseType(type);
+  if (base === MANDO_SHOP_SHELF || base === MANDO_SHOP_BENCH) {
+    // The bridge's workshop: the piece's pixel back to the mock-up's layer (its box starts there)
+    const caja = base === MANDO_SHOP_SHELF ? ESTANTE_CAJA : BANCO_CAJA;
+    return aparatoEnPuente(base, px + caja.x, py + caja.y, taller);
+  }
   const slots = slotsDe(base);
   if (!slots || !taller) return null;
   const { banco, estante } = muebleDelTaller(taller);
@@ -170,6 +179,10 @@ export function applyMandoFurniture(
 ): FurnitureInstance[] {
   const guia = instances.find((f) => baseType(f.type) === MANDO_GUIDE);
   anclarGuia(guia ? { x: guia.x, y: guia.y, zY: guia.zY } : null);
+  // The bridge's marker only says where the mock-up's layer starts (personajes/vivo.ts draws it)
+  const marca = instances.find((f) => baseType(f.type) === MANDO_BRIDGE);
+  anclarPuente(marca ? { x: marca.x, y: marca.y } : null);
+  if (marca) instances = instances.filter((f) => f !== marca);
   const ventanas = instances.some((f) => baseType(f.type) === MANDO_SPACE_WINDOW);
   if (!guia && !ventanas && !qv && !proyectos && !taller) return instances;
   const puestos = taller ? muebleDelTaller(taller) : undefined;

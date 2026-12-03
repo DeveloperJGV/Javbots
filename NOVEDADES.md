@@ -5,6 +5,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **El Puente es el de la maqueta.** El HQ tiene ahora el octágono con estrellas afuera, las ventanas, la pantalla de
+  la pared, el tubo del guía y seis consolas que enseñan su dato en vivo (Lista, Qué viene, Proyectos, Taller,
+  Conexiones y Agenda) y abren su pestaña. La consola grande de abajo da la hora y, con el candado abierto, lo que le
+  queda. El taller vive a la derecha del Puente, con estante, banco y lámpara, y sus aparatos se siguen clicando.
 - **El Sótano ahora es un estudio de video.** Tiene un rótulo de neón con el nombre que quieras, una pantalla de
   edición con las etapas, una cámara que cuenta las grabaciones sin usar, un micrófono con las preguntas abiertas y
   un aro de luz que se prende cuando hay trabajo. Todo sale de un proyecto de videos de tu computadora, que pones en

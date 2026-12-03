@@ -3,8 +3,6 @@ import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
 import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
-import { isConnectionsConsole } from '../../../conexiones/webview/consolaFurniture.js';
-import { isConnectionsRack } from '../../../conexiones/webview/rackFurniture.js';
 import {
   MANDO_CLOCK,
   MANDO_SPACE_WINDOW,
@@ -24,9 +22,8 @@ const RAIZ = path.resolve(__dirname, '..', '..');
 const PLAN = JSON.parse(fs.readFileSync(path.join(RAIZ, 'planos', 'piso.json'), 'utf8')) as {
   furniture: Array<{ uid: string; type: string; col: number; row: number }>;
 };
-/** The bridge: the middle room of the top row (cols 9-27, rows 0-10). */
-// Rows 0-9: from row 10 on it's the Agenda room (its band, where its wall pieces hang, and below)
-const PUENTE = PLAN.furniture.filter((f) => f.col >= 9 && f.col <= 27 && f.row < 10);
+/** The bridge: the mock-up's layer (cols 10-21, rows 0-8). */
+const PUENTE = PLAN.furniture.filter((f) => f.col >= 10 && f.col <= 21 && f.row < 9);
 
 /** A blank window as drawn: frame color everywhere, glass black. */
 function ventanaBase(): SpriteData {
@@ -47,34 +44,25 @@ const estrellasDe = (s: SpriteData) =>
   );
 
 describe('el Puente: cada mueble hace o dice algo', () => {
-  it('trae solo piezas con función, y cada una conserva su clic', () => {
-    const tipos = new Set(PUENTE.map((f) => f.type));
-    expect([...tipos].sort()).toEqual(
-      [
-        'CONNECTIONS_CONSOLE',
-        'CONNECTIONS_RACK',
-        'MANDO_CLOCK',
-        'MANDO_GUIDE',
-        'MANDO_LIST_PODIUM',
-        'MANDO_SPACE_WINDOW',
-        'MANDO_UPCOMING_BOARD',
-      ].sort(),
-    );
-    // El guía, el atril y el tablero abren su pestaña del panel
+  it('en el plano solo van la marca de la capa y el guía; lo demás es la capa de la maqueta', () => {
+    expect(PUENTE.map((f) => f.type).sort()).toEqual(['MANDO_BRIDGE', 'MANDO_GUIDE']);
+    // Lo que hacía cada pieza de antes lo hace ahora una consola (abre la misma pestaña)
     expect(MANDO_TAB_OF.MANDO_GUIDE).toBe('lista');
-    expect(MANDO_TAB_OF.MANDO_LIST_PODIUM).toBe('lista');
-    expect(MANDO_TAB_OF.MANDO_UPCOMING_BOARD).toBe('queViene');
+    expect(MANDO_TAB_OF.MANDO_CONSOLE_LISTA).toBe('lista');
+    expect(MANDO_TAB_OF.MANDO_CONSOLE_QUE_VIENE).toBe('queViene');
+    expect(MANDO_TAB_OF.MANDO_CONSOLE_PROYECTOS).toBe('proyectos');
+    expect(MANDO_TAB_OF.MANDO_CONSOLE_CONEXIONES).toBe('conexiones');
+    expect(MANDO_TAB_OF.MANDO_CONSOLE_TALLER).toBe('taller');
     for (const t of [
       'MANDO_GUIDE',
-      'MANDO_LIST_PODIUM',
-      'MANDO_UPCOMING_BOARD',
       MANDO_SPACE_WINDOW,
+      'MANDO_CONSOLE_AGENDA',
+      'MANDO_MAIN_CONSOLE',
     ])
       expect(isMandoFurniture(t), t).toBe(true);
-    // La consola y el rack abren el tablero de conexiones (features/conexiones)
-    expect(isConnectionsConsole('CONNECTIONS_CONSOLE')).toBe(true);
-    expect(isConnectionsRack('CONNECTIONS_RACK')).toBe(true);
-    // Las plantas de adorno salieron
+    // Las capas sin función no se clican
+    for (const t of ['MANDO_BRIDGE_FLOOR', 'MANDO_BRIDGE_SPACE', 'MANDO_BRIDGE_CABLE'])
+      expect(isMandoFurniture(t), t).toBe(false);
     expect(PUENTE.some((f) => /PALM|PLANT/.test(f.type))).toBe(false);
   });
 
@@ -151,8 +139,12 @@ describe('nada personal en el Puente', () => {
       'arte/plano.cjs',
       'arte/armar.py',
       'planos/piso.json',
+      'arte/puente-migrar.cjs',
       'webview/ventanaEspacio.ts',
       'webview/constants.ts',
+      'webview/puente/dibujo.ts',
+      'webview/puente/datos.ts',
+      'webview/puente/capa.ts',
       'README.md',
     ];
     const nombres = /\bPIXEL\b|\bPIX\b/;

@@ -272,6 +272,11 @@ def ventana():
     return im
 
 
+def marca_puente():
+    # La marca del Puente: no se ve (la oficina dibuja ahí la capa de la maqueta, webview/puente)
+    return Image.new('RGBA', (16, 16), T)
+
+
 def manifest(id_, nombre, im, fw, fh, bg, categoria, pared=False):
     return {
         'id': id_,
@@ -295,6 +300,7 @@ PIEZAS = [
     ('MANDO_WORKBENCH', 'Banco de trabajo', banco, 3, 2, 1, 'desks', False),
     ('MANDO_SHELF', 'Estante del taller', estante, 2, 2, 1, 'storage', False),
     ('MANDO_SPACE_WINDOW', 'Ventana al espacio', ventana, 2, 2, 0, 'wall', True),
+    ('MANDO_BRIDGE', 'Puente del mando', marca_puente, 1, 1, 1, 'misc', False),
 ]
 
 
