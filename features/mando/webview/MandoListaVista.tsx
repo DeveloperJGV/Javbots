@@ -5,6 +5,7 @@ import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { officeToken } from '../../../webview-ui/src/officeToken.js';
 import { textoRepeticion } from '../core/repeticion.js';
 import { agrupar } from '../core/tareas.js';
+import { HoraDigital } from './HoraDigital.js';
 import {
   type Borrador,
   borradorDe,
@@ -195,17 +196,14 @@ function Fila({
     );
 
   const vencida = !t.hecha && !!t.due && t.due < hoy;
-  const detalles: string[] = [];
+  let fecha = '';
   if (t.due) {
-    let d = textoFecha(t.due, hoy);
+    fecha = textoFecha(t.due, hoy);
     if (vencida) {
       const n = diasEntre(t.due, hoy);
-      if (n > 1) d += ` · hace ${n} días`;
+      if (n > 1) fecha += ` · hace ${n} días`;
     }
-    detalles.push(d);
   }
-  if (t.h) detalles.push(t.h);
-  if (t.r) detalles.push(textoRepeticion(t.r));
   const origen = etiquetaOrigen(t.origen);
 
   return (
@@ -230,16 +228,21 @@ function Fila({
       </button>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <span className={t.hecha ? 'line-through text-text-muted' : ''}>{t.titulo}</span>
-        {detalles.length || origen ? (
-          <span className="flex flex-wrap gap-x-6 text-xs">
-            {detalles.map((d, i) => (
-              <span
-                key={i}
-                className={`tabular-nums ${vencida && i === 0 ? 'text-danger' : 'text-text-muted'}`}
-              >
-                {d}
+        {t.due || t.h || t.r || origen ? (
+          <span className="flex flex-wrap items-center gap-x-6 text-xs">
+            {t.due ? (
+              <span className={`tabular-nums ${vencida ? 'text-danger' : 'text-text-muted'}`}>
+                {fecha}
               </span>
-            ))}
+            ) : null}
+            {t.h ? (
+              t.hecha ? (
+                <span className="tabular-nums text-text-muted">{t.h}</span>
+              ) : (
+                <HoraDigital hora={t.h} />
+              )
+            ) : null}
+            {t.r ? <span className="text-text-muted">{textoRepeticion(t.r)}</span> : null}
             {origen ? <span className="text-accent-bright">{origen}</span> : null}
           </span>
         ) : null}

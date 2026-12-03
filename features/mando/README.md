@@ -13,6 +13,25 @@ el panel va a llenar por partes:
 | Taller     | Puente, consola, y el taller de la derecha   | `MANDO_CONSOLE_TALLER`, `MANDO_SHOP_SHELF`, `MANDO_SHOP_BENCH`         |
 | Agenda     | Puente, consola, y el cuarto de abajo        | `MANDO_CONSOLE_AGENDA` y `AGENDA_CONSOLE` (panel de `features/agenda`) |
 
+## Cómo se prende
+
+En este orden. Nada de esto va al repo: todo vive en `~/.pixel-agents/`.
+
+1. **Ajustes locales:** `mando.json` → `ajustes` (nombres, calendarios, listas, carpetas de proyectos y notas, la otra
+   oficina; ver «Ajustes»). Sin el archivo, todo usa sus valores de fábrica.
+2. **Conexiones, vista «Encendido»:** pone las piezas en el orden en que se prenden (llaves y sesión de Google, entre
+   ellas) y da el botón de lo que la oficina puede hacer sola.
+3. **Candado:** en la pestaña «Qué viene», pon la clave de 4 a 8 números. Sin clave todo va discreto.
+4. **Taller:** para cargar un inventario inicial, arranca una vez con `PIXEL_AGENTS_TALLER_SEMILLA=<ruta del json>`.
+5. **Agenda:** usa la misma sesión de Google y su `agenda.json`; se abre desde el HQ.
+6. **Planos guardados**, solo si vienen de antes. Con la oficina cerrada y en este orden:
+   - `node features/mando/arte/puente-migrar.cjs ~/.pixel-agents/layout~mando.json` (el Puente).
+   - `node features/mando/arte/agenda-migrar.cjs ~/.pixel-agents/layout~agenda.json ~/.pixel-agents/layout~mando.json`
+     (la Agenda, después del Puente).
+   - `node features/estudio/arte/migrar.cjs ~/.pixel-agents/layout.json` (el Sótano pasa a estudio).
+   - `node features/conexiones/arte/sacar-del-sotano.cjs ~/.pixel-agents/layout.json` (el rack sale del Sótano). Este
+     no deja respaldo: copia el plano antes.
+
 ## La Agenda
 
 La Agenda (`features/agenda`) se mudó al cuarto de abajo del HQ. Su panel, sus datos y `agenda.json` siguen iguales:
@@ -86,6 +105,10 @@ El cliente de Google es el de la oficina (`features/google`, permiso de Tasks). 
 un enlace para conectar. Para probar sin cuenta hay un **Google simulado**: arranca la oficina con
 `PIXEL_AGENTS_MANDO_SIMULADO=1` (en memoria) o `PIXEL_AGENTS_MANDO_SIMULADO=/ruta/cuenta.json` (en un archivo, que
 se puede editar para fingir cambios de afuera). Sin esa variable se usa siempre el Google real.
+
+**El HQ no avisa.** La consola de la Lista cuenta lo de hoy y lo vencido (al pasar el cursor, «N de hoy, M
+vencidas»; el punto magenta dice que hay vencidas), sin sonido, globo ni notificación. La hora de una tarea (`h=`) se
+enseña destacada, aquí y en «Qué viene». Ninguna acción del HQ escribe en un calendario.
 
 ## Qué viene
 

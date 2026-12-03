@@ -11,8 +11,8 @@ import {
   descripcionDeNota,
   origenNota,
   origenProyecto,
-  pendientesDePlan,
   PENDIENTE_MAX,
+  pendientesDePlan,
 } from '../../core/proyectos.js';
 import { MANDO_PLAN_BYTES_MAX, MANDO_PROJECT_DIRS_MAX } from '../../server/constants.js';
 import { createMandoFeature } from '../../server/mandoFeature.js';

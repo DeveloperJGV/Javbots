@@ -70,7 +70,7 @@ describe('las seis consolas del Puente', () => {
   it('cada una cuenta lo suyo y su letrero lo dice', () => {
     const d = Object.fromEntries(CONSOLAS.map((k) => [k.rol, datoConsola(k.rol, F)]));
     // Lista: hoy y vencidas (la de la semana que viene y la hecha no cuentan); punto magenta por la vencida
-    expect(d.lista).toEqual({ n: 2, alerta: true, texto: 'Lista: 1 para hoy, 1 vencida' });
+    expect(d.lista).toEqual({ n: 2, alerta: true, texto: 'Lista: 1 de hoy, 1 vencida' });
     expect(d.queViene).toMatchObject({ n: 2, alerta: false });
     expect(d.proyectos).toMatchObject({ n: 2, texto: 'Proyectos: 2 con pendientes' });
     expect(d.taller).toMatchObject({ n: 2, texto: 'Taller: 2 por probar' });

@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 2 de diciembre de 2026
 
+- **El HQ enseña lo de hoy sin avisar.** La consola de la Lista dice al pasar el cursor cuántas tareas son de hoy y
+  cuántas van vencidas, y la hora de una tarea sale destacada en la Lista y en «Qué viene». Sin sonidos ni
+  notificaciones: cada aviso lo da su propia app.
 - **El Puente es el de la maqueta.** El HQ tiene ahora el octágono con estrellas afuera, las ventanas, la pantalla de
   la pared, el tubo del guía y seis consolas que enseñan su dato en vivo (Lista, Qué viene, Proyectos, Taller,
   Conexiones y Agenda) y abren su pestaña. La consola grande de abajo da la hora y, con el candado abierto, lo que le

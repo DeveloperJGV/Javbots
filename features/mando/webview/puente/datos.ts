@@ -81,7 +81,7 @@ export function datoConsola(rol: RolConsola, f: FuentesPuente): DatoConsola {
       return {
         n: pend.length,
         alerta: vencidas > 0,
-        texto: `Lista: ${plural(hoy, 'para hoy', 'para hoy')}${vencidas ? `, ${plural(vencidas, 'vencida', 'vencidas')}` : ''}`,
+        texto: `Lista: ${hoy} de hoy, ${plural(vencidas, 'vencida', 'vencidas')}`,
       };
     }
     case 'queViene': {

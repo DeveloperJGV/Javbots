@@ -1,6 +1,7 @@
 import type { ClientMessage, MandoQueViene, MandoRenglon } from '../../../core/src/messages.js';
 import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { officeToken } from '../../../webview-ui/src/officeToken.js';
+import { HoraDigital } from './HoraDigital.js';
 import { textoFecha } from './mandoTexto.js';
 import { colorDeOrigen, gruposQueViene, textoHora } from './queVieneTexto.js';
 
@@ -46,9 +47,15 @@ function Renglon({
         {conDia ? (
           <span className="text-xs text-text-muted">{textoFecha(r.dia, qv.hoy)}</span>
         ) : null}
-        <span className={`font-mono ${r.hora ? 'text-accent-bright' : 'text-text-muted text-xs'}`}>
-          {textoHora(r)}
-        </span>
+        {origen?.tipo === 'mando' && r.hora ? (
+          <HoraDigital hora={r.hora} />
+        ) : (
+          <span
+            className={`font-mono ${r.hora ? 'text-accent-bright' : 'text-text-muted text-xs'}`}
+          >
+            {textoHora(r)}
+          </span>
+        )}
       </span>
       <span
         className={`flex-1 min-w-0 truncate ${r.discreto && !revelado ? 'text-text-muted' : 'text-text'}`}
