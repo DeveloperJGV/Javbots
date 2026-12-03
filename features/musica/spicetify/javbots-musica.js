@@ -192,11 +192,20 @@
     volumeDown: function () {
       return changeVolume(-VOLUME_STEP);
     },
+    /** Volumen exacto: { action: 'setVolume', value: 0-100 } (la rueda de volumen va en pasos chicos). */
+    setVolume: function (command) {
+      const value = command && command.value;
+      if (typeof value !== 'number' || !isFinite(value) || value < 0 || value > 100)
+        throw new Error('Volumen fuera de 0-100');
+      return applyVolume(Math.round(value) / 100);
+    },
   };
   async function changeVolume(delta) {
     const v = volumeNow();
     if (v === undefined) throw new Error('Spotify no dice el volumen');
-    const target = Math.max(0, Math.min(1, Math.round((v + delta) * 100) / 100));
+    return applyVolume(Math.max(0, Math.min(1, Math.round((v + delta) * 100) / 100)));
+  }
+  async function applyVolume(target) {
     const api = platformApi('PlaybackAPI');
     if (api && typeof api.setVolume === 'function') await api.setVolume(target);
     else Player.setVolume(target);
@@ -206,7 +215,7 @@
   function runCommand(socket, command) {
     let result;
     try {
-      result = Promise.resolve(ACTIONS[command.action]());
+      result = Promise.resolve(ACTIONS[command.action](command));
     } catch (e) {
       result = Promise.reject(e);
     }

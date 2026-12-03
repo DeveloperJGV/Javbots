@@ -1,6 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 
-import type { ConnectionInfo, MusicStatus, MusicTrack } from '../../../core/src/messages.js';
+import type {
+  ConnectionInfo,
+  ConnectionState,
+  MusicStatus,
+  MusicTrack,
+} from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { Runner } from '../../ofertas/server/asistente/runner.js';
 import {
@@ -14,10 +19,14 @@ import {
   MUSIC_CONTROL_PATH,
   MUSIC_LYRICS_API_PATH,
   MUSIC_STALE_MS,
+  SCREEN_NOW_PATH,
+  SPOTIFY_API_FRESH_MARGIN_MS,
+  SPOTIFY_BOOST_FOR_MS,
+  SPOTIFY_BUDGET_WARN_AT,
   SPOTIFY_CALLBACK_PATH,
   SPOTIFY_EXTENSION_FRESH_MS,
   SPOTIFY_LOGIN_PATH,
-  SPOTIFY_POLL_MS,
+  SPOTIFY_RECENT_429_MS,
   SPOTIFY_SCOPES,
   WEB_API_CONTROL_REJECTED,
   WS_CLOSE_POLICY,
@@ -36,6 +45,7 @@ import {
   spicetifyUserdata,
 } from './spicetify.js';
 import { createSpotifyApi, type SpotifyApi } from './spotifyApi.js';
+import { idlePollMs, type Rhythm, spotifyRhythm } from './spotifyRhythm.js';
 import { timingSafeEqual } from './token.js';
 import { parseTrackReport } from './track.js';
 
@@ -85,11 +95,25 @@ export interface ScreenState {
     volume?: number;
     /** BPM, when Spotify knows it. */
     tempo?: number;
+    /** The device takes a volume change: only when the Web API is the source (the extension doesn't say). */
+    supportsVolume?: boolean;
   } | null;
   lyrics: Lyrics | null;
   lyricsLoading: boolean;
   /** What became of the last playback command (absent until the first one). Screens may ignore it. */
   lastControl?: LastControl;
+  /** Who reported the track: Spotify here (the extension), the Web API, or nobody. */
+  source: 'extension' | 'api' | null;
+  /** ms epoch of the last good datum (an extension report or a good Web API answer); 0 = none yet. */
+  updatedAt: number;
+  /** The extension reported less than 20 s ago, or the Web API answered and its next question isn't overdue (+15 s). */
+  fresh: boolean;
+  /** ms epoch until when Spotify asked this app to wait (0 = no wait): nobody with the same app should ask. */
+  blockedUntil: number;
+  /** ms epoch at which `positionMs` was true. */
+  positionAt: number;
+  /** The server's clock when it answered (ms epoch): `now - positionAt` is the age, whatever the client's clock. */
+  now: number;
 }
 
 /** The last playback command and its outcome, as GET /api/music/now shows it. */
@@ -112,7 +136,31 @@ export interface ControlSocket {
   on(event: 'close' | 'message', listener: (data?: unknown) => void): void;
 }
 
-const CONTROL_ACTIONS = new Set(['previous', 'togglePlay', 'next', 'volumeUp', 'volumeDown']);
+const CONTROL_ACTIONS = new Set([
+  'previous',
+  'togglePlay',
+  'next',
+  'volumeUp',
+  'volumeDown',
+  'setVolume',
+]);
+
+/** "1 h 12 min", "8 min", "40 s": a wait in words (rounded up, so it never says less than what is left). */
+export function waitText(ms: number): string {
+  const sec = Math.max(1, Math.ceil(ms / 1000));
+  if (sec < 60) return `${sec} s`;
+  const min = Math.ceil(sec / 60);
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h === 0 ? `${min} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** setVolume's percent: a whole number 0-100, else undefined. */
+function volumePercent(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100
+    ? value
+    : undefined;
+}
 
 /**
  * Music from Spotify (via a Spicetify extension) shown in the office.
@@ -132,13 +180,18 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   /** What other screens get from GET /api/music/now. */
   screenState(): ScreenState;
   /** A playback command from the office (no waiting); false when nobody can run it (exposed for tests). */
-  sendControl(action: string): boolean;
-  /** A playback command that waits for Spotify's outcome (the screens use it); undefined when nobody can run it. */
-  runControl(action: string): Promise<ControlOutcome> | undefined;
+  sendControl(action: string, value?: unknown): boolean;
+  /**
+   * A playback command that waits for Spotify's outcome (the screens use it); undefined when nobody can run it.
+   * `value` is setVolume's exact percent (0-100).
+   */
+  runControl(action: string, value?: unknown): Promise<ControlOutcome> | undefined;
   /** One round of asking Spotify's Web API what's playing (exposed for tests; the timer calls it). */
   pollSpotify(): Promise<void>;
   /** How long until the next question to Spotify, in ms (exposed for tests; the timer uses it). */
   spotifyPollDelay(): number;
+  /** The whole decision behind it: the delay, why, and whether the next round asks at all. */
+  spotifyRhythm(): Rhythm;
   /** "Playlist del día" (exposed for tests). */
   playlists: Playlists;
   /** The volume wheel program (exposed for tests). */
@@ -154,6 +207,14 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   let lastReportAt = 0;
   /** Last report from the extension (Spotify open on this computer): while fresh, it is the main source. */
   let lastExtensionAt = 0;
+  /** Last good answer from the Web API (a song, or "nothing plays"). */
+  let lastApiOkAt = 0;
+  /** How long that answer stays fresh: the delay scheduled after it, plus a margin. */
+  let apiFreshForMs = 0;
+  /** Whether the current device takes a volume change (only the Web API says). */
+  let supportsVolume: boolean | undefined;
+  /** A command was just given: ask the Web API every second until then. */
+  let boostUntil = 0;
   /** Last LRCLIB lookup and last cover download (the connections board shows them). */
   let lastLrclibAt = 0;
   let lastCoverAt = 0;
@@ -373,11 +434,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   async function report(body: unknown, from: TrackSource = 'extension'): Promise<boolean> {
     const parsed = parseTrackReport(body);
     if (parsed === undefined) return false;
-    if (from === 'extension') {
-      lastExtensionAt = now();
-      // Spotify here is paused while the account plays somewhere else (the Web API said so): that one wins.
-      if (parsed?.isPaused && source === 'spotify' && track && !track.isPaused) return true;
-    }
+    // Spotify here sees the whole account (Connect devices included): while it reports, it is the source.
+    if (from === 'extension') lastExtensionAt = now();
     lastReportAt = now();
     source = parsed ? from : undefined;
     armStaleTimer();
@@ -386,6 +444,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       trackCoverUrl = undefined;
       volume = undefined;
       tempo = undefined;
+      supportsVolume = undefined;
       if (songNow) songChanged(undefined);
     } else {
       // The same cover as before: keep it (no re-download, no flicker between reports).
@@ -404,6 +463,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       trackReportedAt = now();
       volume = parsed.volume;
       tempo = parsed.tempo;
+      supportsVolume = parsed.supportsVolume;
       trackCoverUrl = parsed.coverUrl;
       const key = songKey(parsed.title, parsed.artist);
       if (key !== songNow) songChanged(key);
@@ -421,11 +481,32 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     return true;
   }
 
+  /** Until when nobody with this Spotify app may ask (the office's own wait or the volume wheel's). */
+  function blockedUntil(): number {
+    const t = now();
+    const office = spotify?.stats().blockedUntil ?? 0;
+    const wheel = rueda.spotifyCount()?.blockedUntil ?? 0;
+    const until = Math.max(office, wheel);
+    return until > t ? until : 0;
+  }
+
   function screenState(): ScreenState {
-    const control = lastControl ? { lastControl } : {};
+    const t = now();
+    const fresh =
+      (lastExtensionAt > 0 && t - lastExtensionAt < SPOTIFY_EXTENSION_FRESH_MS) ||
+      (lastApiOkAt > 0 && t - lastApiOkAt < apiFreshForMs);
+    const meta = {
+      ...(lastControl ? { lastControl } : {}),
+      source: !isEnabled() || !track || !source ? null : source === 'spotify' ? 'api' : source,
+      updatedAt: Math.max(lastExtensionAt, lastApiOkAt),
+      fresh,
+      blockedUntil: blockedUntil(),
+      positionAt: t,
+      now: t,
+    } as const;
     if (!isEnabled() || !track)
-      return { track: null, lyrics: null, lyricsLoading: false, ...control };
-    const elapsed = track.isPaused ? 0 : now() - trackReportedAt;
+      return { track: null, lyrics: null, lyricsLoading: false, ...meta, source: null };
+    const elapsed = track.isPaused ? 0 : t - trackReportedAt;
     return {
       track: {
         key: songNow ?? '',
@@ -439,11 +520,12 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         ...(track.device ? { device: track.device } : {}),
         ...(volume !== undefined ? { volume } : {}),
         ...(tempo !== undefined ? { tempo } : {}),
+        ...(source === 'spotify' && supportsVolume !== undefined ? { supportsVolume } : {}),
       },
       // Other screens keep their contract: an instrumental song still reads as "no lyrics" there.
       lyrics: lyrics && !lyrics.instrumental ? lyrics : null,
       lyricsLoading: lyricsSearching,
-      ...control,
+      ...meta,
     };
   }
 
@@ -458,8 +540,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     : undefined;
 
   /** The office's buttons don't wait for the outcome (it still reaches the log and GET /api/music/now). */
-  function sendControl(action: string): boolean {
-    const outcome = runControl(action);
+  function sendControl(action: string, value?: unknown): boolean {
+    const outcome = runControl(action, value);
     void outcome;
     return outcome !== undefined;
   }
@@ -483,11 +565,16 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
    * and settles with what Spotify did: ok, its reason for not doing it, or "unconfirmed" when nobody answered
    * within CONTROL_RESULT_TIMEOUT_MS. Undefined when it isn't a command or nobody can run it. Never rejects.
    */
-  function runControl(action: string): Promise<ControlOutcome> | undefined {
+  function runControl(action: string, rawValue?: unknown): Promise<ControlOutcome> | undefined {
     if (!CONTROL_ACTIONS.has(action)) return undefined;
+    const value = action === 'setVolume' ? volumePercent(rawValue) : undefined;
+    if (action === 'setVolume' && value === undefined) return undefined;
+    // See the outcome soon: the Web API is asked every second for a moment (when it is the source).
+    boostUntil = now() + SPOTIFY_BOOST_FOR_MS;
+    scheduleSpotify();
     if (controlSockets.size > 0) {
       const id = ++controlSeq;
-      const command = JSON.stringify({ action, id });
+      const command = JSON.stringify(value === undefined ? { action, id } : { action, id, value });
       for (const s of controlSockets) s.send(command);
       return new Promise<ControlOutcome>((resolve) => {
         const timer = setTimeout(() => {
@@ -504,11 +591,9 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       });
     }
     if (!spotify?.connected()) return undefined;
-    const viaApi = spotify.control(action, volume).then(
+    const viaApi = spotify.control(action, volume, value).then(
       (ok): ControlOutcome => {
         if (ok) {
-          // See it reflected soon (Spotify takes a moment to report the change).
-          setTimeout(() => void pollSpotify(), 500).unref?.();
           console.log(`${LOG_PREFIX} La Web API de Spotify hizo "${action}"`);
         } else {
           console.warn(`${LOG_PREFIX} La Web API de Spotify no pudo "${action}"`);
@@ -538,33 +623,60 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     return Promise.race([viaApi, late]).finally(() => clearTimeout(deadline));
   }
 
+  /** When to ask the Web API again and whether to ask at all (spotifyRhythm.ts has the rules). */
+  function rhythm(): Rhythm {
+    const t = now();
+    const wheel = rueda.spotifyCount();
+    // The same app: a wait Spotify gave the wheel applies to the office too.
+    if (spotify && wheel && wheel.blockedUntil > t) spotify.blockUntil(wheel.blockedUntil);
+    const stats = spotify?.stats();
+    const remainingMs =
+      track && !track.isPaused
+        ? track.durationMs - (track.positionMs + (t - trackReportedAt))
+        : undefined;
+    return spotifyRhythm({
+      now: t,
+      lastExtensionAt,
+      playing: remainingMs === undefined ? null : { remainingMs },
+      boostUntil,
+      blockedMs: stats?.blockedMs ?? 0,
+      idleMs: idlePollMs(config.spotifyIdlePollMs),
+      budget: {
+        used: stats?.total ?? 0,
+        limit: stats?.budget ?? 1,
+        hourEndsInMs: stats?.hourEndsInMs ?? 0,
+      },
+    });
+  }
+
   /**
-   * Asks the account what's playing. The extension stays the source while Spotify runs on this computer and
-   * plays (it knows the song's lyrics, tempo and skips at once); the API fills in when it is closed or paused.
+   * Asks the account what's playing, only when the extension is silent: while it reports (playing or paused),
+   * Spotify runs here and already sees the whole account, Connect devices included. Nothing goes out while
+   * Spotify asked to wait or once the hour's budget is spent.
    */
   async function pollSpotify(): Promise<void> {
     if (!spotify?.connected() || !isEnabled()) return;
-    const extensionFresh = now() - lastExtensionAt < SPOTIFY_EXTENSION_FRESH_MS;
-    if (extensionFresh && source === 'extension' && track && !track.isPaused) return;
+    const r = rhythm();
+    if (!r.ask || r.reason === 'blocked') return;
     const playback = await spotify.playback();
     if (!playback) return;
+    lastApiOkAt = now();
     if (!playback.track) {
-      if (!extensionFresh && track) await report({ track: null }, 'spotify');
-      return;
+      if (track) await report({ track: null }, 'spotify');
+    } else {
+      await report(playback, 'spotify');
     }
-    // Both paused: the extension already said so (with more detail).
-    if (extensionFresh && playback.track.isPaused && track) return;
-    await report(playback, 'spotify');
+    // Fresh until the next question is due (however far the budget pushed it), plus a margin.
+    apiFreshForMs = rhythm().delayMs + SPOTIFY_API_FRESH_MARGIN_MS;
   }
 
-  /** When to ask again: every few seconds, and never before the wait Spotify asked for (a 429) is over. */
   function spotifyPollDelay(): number {
-    const blocked = spotify?.blockedMs() ?? 0;
-    return blocked > 0 ? Math.max(SPOTIFY_POLL_MS, blocked + 500) : SPOTIFY_POLL_MS;
+    return rhythm().delayMs;
   }
 
   function scheduleSpotify(): void {
     if (opts.pollSpotify === false || !spotify?.connected()) return;
+    // Called early by a command (rueda/screen buttons): a stale timer is replaced by the new rhythm.
     if (spotifyTimer) clearTimeout(spotifyTimer);
     spotifyTimer = setTimeout(() => {
       void pollSpotify().finally(scheduleSpotify);
@@ -624,6 +736,57 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     });
   }
 
+  /** The Web API's light: red while Spotify asks to wait, amber near the budget or after a recent 429. */
+  function webApiConnection(): ConnectionInfo {
+    const base = {
+      id: 'spotify-web-api',
+      name: 'Spotify Web API',
+      feature: 'Música',
+      purpose:
+        'Lo que suena aunque Spotify esté cerrado aquí, botones, artistas más escuchados y playlist del día',
+      auth: `OAuth PKCE, sin secreto. Permisos: ${SPOTIFY_SCOPES}`,
+    };
+    if (!spotify) return { ...base, state: 'off', detail: 'Falta spotifyClientId en music.json' };
+    const t = now();
+    const stats = spotify.stats();
+    const wheel = rueda.spotifyCount();
+    const usage = {
+      parts: [
+        { label: 'oficina', count: stats.total },
+        ...(wheel ? [{ label: 'rueda', count: wheel.total }] : []),
+      ],
+      limit: stats.budget,
+    };
+    const used = usage.parts.reduce((sum, p) => sum + p.count, 0);
+    const countText = `Esta hora: ${usage.parts.map((p) => `${p.label} ${p.count}`).join(' · ')} de ${usage.limit}`;
+    const until = blockedUntil();
+    const recent429 =
+      (stats.last429At > 0 && t - stats.last429At < SPOTIFY_RECENT_429_MS) ||
+      (wheel?.r429 ?? 0) > 0;
+    let state: ConnectionState;
+    let detail: string;
+    if (until > 0) {
+      state = 'off';
+      detail = `Spotify pidió esperar: falta ${waitText(until - t)}. ${countText}`;
+    } else if (!spotifyConnected()) {
+      state = 'off';
+      detail = 'Sin conectar la cuenta';
+    } else if (playlists.needsReconnect()) {
+      state = 'warn';
+      detail = 'Falta el permiso de playlists: vuelve a conectar Spotify';
+    } else if (used > usage.limit * SPOTIFY_BUDGET_WARN_AT) {
+      state = 'warn';
+      detail = `Cerca del tope de la hora. ${countText}`;
+    } else if (recent429) {
+      state = 'warn';
+      detail = `Spotify pidió esperar hace poco. ${countText}`;
+    } else {
+      state = 'ok';
+      detail = countText;
+    }
+    return { ...base, state, detail, usage };
+  }
+
   return {
     name: 'musica',
     /** The account's most listened artists (features/conciertos searches their concerts). */
@@ -653,28 +816,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
                 : 'Spotify cerrado o sin reportar',
           ...at(lastExtensionAt),
         },
-        {
-          id: 'spotify-web-api',
-          name: 'Spotify Web API',
-          feature: 'Música',
-          purpose:
-            'Lo que suena aunque Spotify esté cerrado aquí, botones, artistas más escuchados y playlist del día',
-          auth: `OAuth PKCE, sin secreto. Permisos: ${SPOTIFY_SCOPES}`,
-          state: !spotify
-            ? 'off'
-            : !spotifyConnected()
-              ? 'off'
-              : playlists.needsReconnect()
-                ? 'warn'
-                : 'ok',
-          detail: !spotify
-            ? 'Falta spotifyClientId en music.json'
-            : !spotifyConnected()
-              ? 'Sin conectar la cuenta'
-              : playlists.needsReconnect()
-                ? 'Falta el permiso de playlists: vuelve a conectar Spotify'
-                : 'Cuenta conectada',
-        },
+        webApiConnection(),
         {
           id: 'lrclib',
           name: 'LRCLIB',
@@ -749,7 +891,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
             // A new login: forget a "missing permission" answer and what the old session read.
             playlists.sessionChanged();
             broadcastPlaylists();
-            void pollSpotify();
+            boostUntil = now() + SPOTIFY_BOOST_FOR_MS;
+            void pollSpotify().finally(scheduleSpotify);
           }
           const text = problem
             ? `No se pudo conectar con Spotify: ${problem}.`
@@ -761,6 +904,14 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
             );
         });
       }
+      // What plays, for programs on this computer (the volume wheel): the same body as the screen port's.
+      app.get(SCREEN_NOW_PATH, async (request, reply) => {
+        const auth = request.headers.authorization ?? '';
+        if (!timingSafeEqual(auth, `Bearer ${config.token}`)) {
+          return reply.code(401).send({ error: 'unauthorized' });
+        }
+        return reply.header('Cache-Control', 'no-store').send(screenState());
+      });
       app.post(MUSIC_LYRICS_API_PATH, async (request, reply) => {
         const auth = request.headers.authorization ?? '';
         if (!timingSafeEqual(auth, `Bearer ${config.token}`)) {
@@ -802,7 +953,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
           return true;
         case 'musicControl': {
           // Skipping songs is the owner's call: privileged clients only.
-          if (client.privileged) sendControl(String(msg.action));
+          if (client.privileged) sendControl(String(msg.action), msg.value);
           return true;
         }
         case 'disconnectSpotify': {
@@ -866,6 +1017,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     runControl,
     pollSpotify,
     spotifyPollDelay,
+    spotifyRhythm: rhythm,
     playlists,
     rueda,
   };

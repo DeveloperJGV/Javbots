@@ -91,6 +91,21 @@ describe('armarTablero', () => {
     expect(pieza(t, 'otra-herdr').necesita).toEqual(['otra-oficina']);
   });
 
+  it('el uso de la hora de un cuarto (la barrita) llega a su pieza; sin uso, no aparece', () => {
+    const uso = {
+      parts: [
+        { label: 'oficina', count: 34 },
+        { label: 'rueda', count: 12 },
+      ],
+      limit: 600,
+    };
+    const t = tablero({
+      conexiones: [conn('spotify-web-api', 'ok', { usage: uso }), conn('lrclib', 'ok')],
+    });
+    expect(t.piezas.find((p) => p.id === 'spotify-web-api')?.uso).toEqual(uso);
+    expect(t.piezas.find((p) => p.id === 'lrclib')).not.toHaveProperty('uso');
+  });
+
   it('Google: sin llaves, sin conectar, por vencer y permisos; contactos queda planeado', () => {
     expect(pieza(tablero({ google: null }), 'google')).toMatchObject({ estado: 'off', paso: 0 });
     expect(pieza(tablero({ google: google({ configured: false }) }), 'google').paso).toBe(0);

@@ -14,7 +14,7 @@ import { timingSafeEqual } from './token.js';
  * lyrics, for instance). It is a separate listener so the office itself keeps
  * listening on 127.0.0.1 only: this port serves the current song, its lyrics
  * and its cover, and takes the playback buttons (previous / play-pause / next /
- * volume), and nothing else. Off unless `screenPort` is set in music.json.
+ * volume, or an exact volume), and nothing else. Off unless `screenPort` is set in music.json.
  */
 export interface ScreenServerOptions {
   port: number;
@@ -30,7 +30,7 @@ export interface ScreenServerOptions {
    * Runs a playback command and settles with what Spotify did (never rejects, and settles within
    * CONTROL_RESULT_TIMEOUT_MS); undefined when it isn't one or Spotify isn't listening.
    */
-  control?: (action: string) => Promise<ControlOutcome> | undefined;
+  control?: (action: string, value?: unknown) => Promise<ControlOutcome> | undefined;
 }
 
 /** What became of a playback command. */
@@ -94,10 +94,12 @@ export function startScreenServer(opts: ScreenServerOptions): http.Server {
 
     if (isControl) {
       void readBody(req).then((body) => {
-        const action =
-          body && typeof body === 'object' ? (body as { action?: unknown }).action : undefined;
+        const cmd =
+          body && typeof body === 'object' ? (body as { action?: unknown; value?: unknown }) : {};
+        const action = cmd.action;
         if (typeof action !== 'string') return json(res, 400, { error: 'bad command' });
-        const outcome = opts.control?.(action);
+        // setVolume carries the exact percent: { action: 'setVolume', value: 0-100 }.
+        const outcome = opts.control?.(action, cmd.value);
         // 409: a valid request Spotify can't take right now (closed, or the extension isn't connected).
         if (!outcome) return json(res, 409, { error: 'not sent' });
         // Wait for Spotify: 200 when it ran it (or nobody answered in time), 502 with its reason when it refused.

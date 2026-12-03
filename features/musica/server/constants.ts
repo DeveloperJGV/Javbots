@@ -201,8 +201,37 @@ export const PLAYLIST_LIST_NAME_MAX = 100;
 export const SPOTIFY_LOGIN_PATH = '/api/music/spotify/login';
 /** Where Spotify sends the browser back (register `http://127.0.0.1:<port>` + this in the app's dashboard). */
 export const SPOTIFY_CALLBACK_PATH = '/api/music/spotify/callback';
-/** How often the account is asked what's playing (only while the extension isn't reporting a playing song). */
-export const SPOTIFY_POLL_MS = 4_000;
+/**
+ * How often the account is asked what's playing (spotifyRhythm.ts). Only while the extension is silent: a fresh
+ * report, in any state, means Spotify runs here and already sees the whole account (Connect included).
+ */
+/** Paused or nothing playing (music.json `spotifyIdlePollMs` changes it, within the bounds below). */
+export const SPOTIFY_IDLE_POLL_MS = 15_000;
+export const SPOTIFY_IDLE_POLL_MIN_MS = 5_000;
+export const SPOTIFY_IDLE_POLL_MAX_MS = 60_000;
+/** Playing: right when the song ends, but never longer than this (a change made from a phone shows up soon). */
+export const SPOTIFY_PLAYING_POLL_MAX_MS = 10_000;
+/** Margin after the song's end, so the answer is already the next song. */
+export const SPOTIFY_SONG_END_MARGIN_MS = 500;
+/** Never faster than this. */
+export const SPOTIFY_POLL_MIN_MS = 1_000;
+/** After a command (a button, a screen, the login): this fast for a moment, so it feels immediate. */
+export const SPOTIFY_BOOST_POLL_MS = 1_000;
+export const SPOTIFY_BOOST_FOR_MS = 5_000;
+/** The office's own calls per hour; from 80 % on it slows down, at 100 % it waits for the next hour. */
+export const SPOTIFY_HOUR_BUDGET = 600;
+export const SPOTIFY_BUDGET_SLOW_AT = 0.8;
+export const SPOTIFY_BUDGET_SLOW_MS = 20_000;
+export const SPOTIFY_BUDGET_FULL_MS = 60_000;
+/** Connections board: amber above this share of the budget (the office and the volume wheel together). */
+export const SPOTIFY_BUDGET_WARN_AT = 0.7;
+/** A 429 this recent turns the light amber. */
+export const SPOTIFY_RECENT_429_MS = 60 * 60_000;
+/**
+ * GET /api/music/now: the Web API's answer stays fresh until the next scheduled question plus this margin (the
+ * budget can stretch the rhythm: a reader must not take a slow but on-time answer for a stale one).
+ */
+export const SPOTIFY_API_FRESH_MARGIN_MS = 15_000;
 /** A Retry-After is respected whole, up to this (a broken header must not silence the office for good). */
 export const SPOTIFY_BLOCK_MAX_SEC = 24 * 60 * 60;
 /** How often the count of Web API calls goes to the log. */

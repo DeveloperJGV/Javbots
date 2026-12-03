@@ -9,6 +9,7 @@ import {
   SPOTIFY_BLOCK_MAX_SEC,
   SPOTIFY_COUNT_PERIOD_MS,
   SPOTIFY_FETCH_TIMEOUT_MS,
+  SPOTIFY_HOUR_BUDGET,
   SPOTIFY_MAX_RETRIES,
   SPOTIFY_RETRY_MAX_WAIT_SEC,
   SPOTIFY_SCOPES,
@@ -54,6 +55,22 @@ export class SpotifyError extends Error {
   }
 }
 
+/** This hour's Web API calls and Spotify's wait, as `stats()` gives them. */
+export interface SpotifyStats {
+  /** Calls this hour: all of them, the "what's playing" ones and the 429 answers. */
+  total: number;
+  playback: number;
+  r429: number;
+  /** ms epoch of the last 429 (0 = never). */
+  last429At: number;
+  /** ms epoch until when nothing may be asked (0 = no wait). */
+  blockedUntil: number;
+  blockedMs: number;
+  /** The office's own calls per hour. */
+  budget: number;
+  hourEndsInMs: number;
+}
+
 export interface SpotifyRequestOptions {
   method?: string;
   body?: unknown;
@@ -72,6 +89,8 @@ export interface SpotifyPlayback {
     durationMs: number;
     device?: string;
     volume?: number;
+    /** `device.supports_volume`. */
+    supportsVolume?: boolean;
   } | null;
 }
 
@@ -209,21 +228,47 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
   let hourCalls = 0;
   let hourPlayback = 0;
   let hour429 = 0;
+  /** When the last 429 came (0 = never). */
+  let last429At = 0;
 
   /** How long Spotify still asks to wait, in ms (0 when it doesn't). */
   const blockedMs = (): number => Math.max(0, blockedUntil - now());
 
+  /** A new hour: the last one's count goes to the log and the count starts over. */
+  function rollHour(): void {
+    if (now() - hourStart < SPOTIFY_COUNT_PERIOD_MS) return;
+    console.log(
+      `${LOG_PREFIX} Peticiones a Spotify en la última hora: ${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`,
+    );
+    hourStart +=
+      Math.floor((now() - hourStart) / SPOTIFY_COUNT_PERIOD_MS) * SPOTIFY_COUNT_PERIOD_MS;
+    hourCalls = hourPlayback = hour429 = 0;
+  }
+
   function countCall(url: string): void {
-    if (now() - hourStart >= SPOTIFY_COUNT_PERIOD_MS) {
-      console.log(
-        `${LOG_PREFIX} Peticiones a Spotify en la última hora: ${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`,
-      );
-      hourStart +=
-        Math.floor((now() - hourStart) / SPOTIFY_COUNT_PERIOD_MS) * SPOTIFY_COUNT_PERIOD_MS;
-      hourCalls = hourPlayback = hour429 = 0;
-    }
+    rollHour();
     hourCalls++;
     if (url.includes('/me/player?')) hourPlayback++;
+  }
+
+  /** The counts of this hour (no personal data): the rhythm, GET /api/music/now and the connections board read it. */
+  function stats(): SpotifyStats {
+    rollHour();
+    return {
+      total: hourCalls,
+      playback: hourPlayback,
+      r429: hour429,
+      last429At,
+      blockedUntil: blockedMs() > 0 ? blockedUntil : 0,
+      blockedMs: blockedMs(),
+      budget: SPOTIFY_HOUR_BUDGET,
+      hourEndsInMs: Math.max(0, hourStart + SPOTIFY_COUNT_PERIOD_MS - now()),
+    };
+  }
+
+  /** Someone else with the same app (the volume wheel) was told to wait: this one waits too. */
+  function blockUntil(until: number): void {
+    if (until > blockedUntil) blockedUntil = Math.min(until, now() + SPOTIFY_BLOCK_MAX_SEC * 1000);
   }
 
   /**
@@ -244,6 +289,7 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     const res = await call(url, init);
     if (res.status === 429) {
       hour429++;
+      last429At = now();
       const wait = Number(res.headers.get('Retry-After') ?? '1');
       if (Number.isFinite(wait) && wait > SPOTIFY_RETRY_MAX_WAIT_SEC) {
         blockedUntil = now() + Math.min(wait, SPOTIFY_BLOCK_MAX_SEC) * 1000;
@@ -367,8 +413,13 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     return toPlayback((await res.json()) as Record<string, unknown>);
   }
 
-  /** The office's playback buttons, when the extension isn't there to run them. */
-  async function control(action: string, volume: number | undefined): Promise<boolean> {
+  /** The office's playback buttons (and the exact volume), when the extension isn't there to run them. */
+  async function control(
+    action: string,
+    volume: number | undefined,
+    /** setVolume: the exact percent (0-100). */
+    value?: number,
+  ): Promise<boolean> {
     try {
       let res: Response | undefined;
       switch (action) {
@@ -390,6 +441,11 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
           const step = action === 'volumeUp' ? SPOTIFY_VOLUME_STEP : -SPOTIFY_VOLUME_STEP;
           const percent = Math.max(0, Math.min(100, Math.round(volume * 100 + step)));
           res = await api(`/me/player/volume?volume_percent=${percent}`, 'PUT');
+          break;
+        }
+        case 'setVolume': {
+          if (value === undefined) return false;
+          res = await api(`/me/player/volume?volume_percent=${value}`, 'PUT');
           break;
         }
         default:
@@ -427,6 +483,8 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
       grantedScopes === undefined ? undefined : grantedScopes.split(/\s+/).filter(Boolean),
     playback,
     blockedMs,
+    stats,
+    blockUntil,
     control,
     topArtists,
     /** There is a session (a refresh token) to poll with. */
@@ -457,7 +515,8 @@ export function toPlayback(json: Record<string, unknown>): SpotifyPlayback {
   // Spotify lists covers from largest to smallest.
   const image = album?.images?.[0]?.url;
   const device = json.device as
-    { name?: unknown; type?: unknown; volume_percent?: unknown } | undefined;
+    | { name?: unknown; type?: unknown; volume_percent?: unknown; supports_volume?: unknown }
+    | undefined;
   const isComputer = typeof device?.type === 'string' && device.type.toLowerCase() === 'computer';
   return {
     track: {
@@ -471,6 +530,9 @@ export function toPlayback(json: Record<string, unknown>): SpotifyPlayback {
       ...(typeof device?.name === 'string' && !isComputer ? { device: device.name } : {}),
       ...(typeof device?.volume_percent === 'number'
         ? { volume: device.volume_percent / 100 }
+        : {}),
+      ...(typeof device?.supports_volume === 'boolean'
+        ? { supportsVolume: device.supports_volume }
         : {}),
     },
   };

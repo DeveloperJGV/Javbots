@@ -54,3 +54,6 @@ export const CONSOLE_BUTTON_OTHER: readonly [number, number, number, number] = [
 /** "You are here", and the other office when it isn't set up. */
 export const CONSOLE_HERE = '#3fd8f0';
 export const CONSOLE_UNSET = '#4a5361';
+
+/** A usage bar's mark: past this share of the hour's allowance the light turns amber (musica's SPOTIFY_BUDGET_WARN_AT). */
+export const USO_AVISO = 0.7;

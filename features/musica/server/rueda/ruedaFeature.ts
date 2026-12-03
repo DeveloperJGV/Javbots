@@ -16,8 +16,10 @@ import {
   type Launcher,
   pidAlive,
   readLauncher,
+  readSpotifyCount,
   readStatus,
   ruedaDir,
+  type RuedaSpotifyCount,
   validatePatch,
   writeSettings,
 } from './ruedaFiles.js';
@@ -79,6 +81,8 @@ export interface Rueda {
   /** Handles `ruedaCommand`; resolves when the action is done (tests wait on it). */
   handle(msg: Record<string, unknown>, client: FeatureClient): Promise<void>;
   status(): RuedaStatus;
+  /** Its count of Spotify calls this hour (estado.json); null when the wheel doesn't write one, or off Windows. */
+  spotifyCount(): RuedaSpotifyCount | null;
   /** Reads the files and tells the pages if something changed. */
   poll(): void;
   dispose(): void;
@@ -252,6 +256,7 @@ export function createRueda(opts: RuedaOptions = {}): Rueda {
     },
     handle,
     status,
+    spotifyCount: () => (enabled ? readSpotifyCount(dir, now()) : null),
     poll,
     dispose() {
       if (timer) clearTimeout(timer);

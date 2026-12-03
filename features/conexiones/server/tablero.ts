@@ -161,6 +161,7 @@ export function armarTablero(i: TableroInput): TableroConexiones {
       fila(c.id, 'cuartos', c.name, r, {
         cuarto: c.feature,
         orden: ORDEN_CUARTOS + cuarto++,
+        ...(c.usage ? { uso: c.usage } : {}),
         ...(/google/i.test(`${c.auth} ${c.name}`) ? { necesita: ['google'] } : {}),
       }),
     );

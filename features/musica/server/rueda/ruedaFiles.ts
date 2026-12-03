@@ -226,3 +226,44 @@ export function readStatus(dir: string, alive: (pid: number) => boolean = pidAli
   if (lastKey) status.lastKey = lastKey;
   return status;
 }
+
+/** The wheel's own count of Spotify calls (estado.json `spotify`), as the office uses it. */
+export interface RuedaSpotifyCount {
+  /** Local hour the count belongs to, "YYYY-MM-DDTHH". */
+  hour: string;
+  total: number;
+  r429: number;
+  /** ms epoch until when Spotify asked the app to wait (0 = no wait). */
+  blockedUntil: number;
+  /** Where the wheel reads what plays: the office, or Spotify itself. */
+  source?: 'oficina' | 'spotify';
+}
+
+/** "YYYY-MM-DDTHH" in local time, the way the wheel writes its hour. */
+export function localHour(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}`;
+}
+
+const count = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+
+/**
+ * The wheel's count from estado.json. Null when the file or the field is missing (an older wheel). A count of an
+ * hour that already went by reads as zero calls, but its wait still counts while it lasts.
+ */
+export function readSpotifyCount(dir: string, nowMs: number): RuedaSpotifyCount | null {
+  const raw = readObject(path.join(dir, STATE_FILE))?.spotify;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const s = raw as Obj;
+  const hour = typeof s.hora === 'string' ? s.hora : '';
+  const current = hour === localHour(nowMs);
+  return {
+    hour,
+    total: current ? count(s.total) : 0,
+    r429: current ? count(s.r429) : 0,
+    blockedUntil: count(s.bloqueado_hasta) * 1000,
+    ...(s.fuente === 'oficina' || s.fuente === 'spotify' ? { source: s.fuente } : {}),
+  };
+}
