@@ -163,7 +163,7 @@ describe('mando floor plan (planos/piso.json)', () => {
     expect(areaOf('MANDO_WORKBENCH')).toBe('Taller');
   });
 
-  it('leaves the Agenda room the size of the Personal floor one, empty for its furniture', () => {
+  it('has the Agenda room the size the Personal floor one had, with only its pieces that do something', () => {
     const agenda: number[] = [];
     PLAN.areaTiles.forEach((a, i) => a === 'Agenda' && agenda.push(i));
     const cols = agenda.map((i) => i % PLAN.cols);
@@ -172,7 +172,26 @@ describe('mando floor plan (planos/piso.json)', () => {
     expect([Math.min(...cols), Math.max(...cols), Math.min(...rows), Math.max(...rows)]).toEqual([
       10, 26, 12, 19,
     ]);
-    expect(PLAN.furniture.filter((f) => f.row >= 10)).toEqual([]);
+    // The console opens the agenda panel; the week map and the task list show it; the clock and the music player
+    // work as anywhere else. The old room's ornaments (radar, beacons, globe, plants...) did not move.
+    expect(
+      PLAN.furniture
+        .filter((f) => f.row >= 10)
+        .map((f) => f.type)
+        .sort(),
+    ).toEqual([
+      'AGENDA_CONSOLE',
+      'AGENDA_TASKS',
+      'AGENDA_WEEK_MAP',
+      'JUKEBOX_CLASSIC',
+      'MANDO_CLOCK',
+    ]);
+    // The door's column stays free from the door down
+    const tapan = PLAN.furniture.filter((f) => {
+      const m = manifestOf(f.type)!;
+      return f.row + m.footprintH - 1 >= 12 && f.col <= 19 && f.col + m.footprintW - 1 >= 19;
+    });
+    expect(tapan).toEqual([]);
   });
 
   it('uses only pieces that exist, each on a place that takes it', () => {

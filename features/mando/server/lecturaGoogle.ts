@@ -1,5 +1,11 @@
 import type { GoogleApi } from '../../google/server/googleAccount.js';
-import { CALENDAR_API, MANDO_MAX_EVENT_PAGES, MANDO_MAX_PAGES, TASKS_API } from './constants.js';
+import {
+  CALENDAR_API,
+  MANDO_EVENT_STRETCH_DAYS,
+  MANDO_MAX_EVENT_PAGES,
+  MANDO_MAX_PAGES,
+  TASKS_API,
+} from './constants.js';
 import type { MandoLecturaCliente, Nombrado } from './tasksCliente.js';
 import { leerTareaGoogle } from './tasksGoogle.js';
 
@@ -48,19 +54,38 @@ export function createMandoLecturaGoogle(api: GoogleApi): MandoLecturaCliente {
         }));
     },
 
+    // In stretches from `desde` (the first one is the agenda's own read, so the two share it), with the same
+    // parameters in the same order as the agenda; an event that spans two stretches comes once.
     async eventos(calendarId, desde, hasta) {
-      return paginas(
-        api,
-        `${CALENDAR_API}/calendars/${enc(calendarId)}/events`,
-        {
-          timeMin: desde.toISOString(),
-          timeMax: hasta.toISOString(),
-          singleEvents: 'true',
-          orderBy: 'startTime',
-          maxResults: '250',
-        },
-        MANDO_MAX_EVENT_PAGES,
-      );
+      const out: Raw[] = [];
+      const vistos = new Set<string>();
+      for (let ini = desde; ini < hasta;) {
+        const fin = new Date(
+          ini.getFullYear(),
+          ini.getMonth(),
+          ini.getDate() + MANDO_EVENT_STRETCH_DAYS,
+        );
+        const tramo = await paginas(
+          api,
+          `${CALENDAR_API}/calendars/${enc(calendarId)}/events`,
+          {
+            timeMin: ini.toISOString(),
+            timeMax: (fin < hasta ? fin : hasta).toISOString(),
+            singleEvents: 'true',
+            orderBy: 'startTime',
+            maxResults: '250',
+          },
+          MANDO_MAX_EVENT_PAGES,
+        );
+        for (const e of tramo) {
+          const id = str(e.id);
+          if (id && vistos.has(id)) continue;
+          if (id) vistos.add(id);
+          out.push(e);
+        }
+        ini = fin;
+      }
+      return out;
     },
 
     async listas() {
@@ -77,7 +102,8 @@ export function createMandoLecturaGoogle(api: GoogleApi): MandoLecturaCliente {
       const raw = await paginas(
         api,
         `${TASKS_API}/lists/${enc(listId)}/tasks`,
-        { showCompleted: 'false', maxResults: '100' },
+        // The agenda's parameters, in its order: the first page is the same read
+        { showCompleted: 'false', showHidden: 'false', maxResults: '100' },
         MANDO_MAX_PAGES,
       );
       return raw.filter((t) => str(t.id) && t.deleted !== true).map(leerTareaGoogle);

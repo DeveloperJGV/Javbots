@@ -87,6 +87,9 @@ export const MANDO_TAB_OF: Record<string, MandoTab> = {
 /** Text under the tabs while every part is still empty. */
 export const MANDO_SOON_TITLE = 'Próximamente';
 
+/** The HQ panel's button into the agenda (its room is the HQ's lower one; the panel is features/agenda's). */
+export const MANDO_AGENDA_BUTTON = { label: 'Agenda', aria: 'Abrir la Agenda' } as const;
+
 /** "What's coming": the color of each source (the HQ list, calendars and lists in turn, the date jar in grey). */
 export const ORIGEN_MANDO = '#3FD8F0';
 export const ORIGEN_FRASCO = '#8A96A8';

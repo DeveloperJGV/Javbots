@@ -156,6 +156,24 @@ export const GUIAS: Readonly<Record<string, Guia>> = {
     siRojo: 'Allá no está abierto, o la otra oficina no contesta: haz el paso 1.',
     siAmarillo: 'No se puede saber desde aquí: haz el paso 2.',
   },
+  // The agenda's Tasks (features/agenda): its room is the HQ's lower one, under the bridge
+  'google-tasks': {
+    que: 'Las tareas de todas tus listas de Google, para la Agenda y su plan del día.',
+    pasos: [
+      {
+        texto: 'Pon en verde la sesión de Google y su permiso de tareas.',
+        accion: 'conectarGoogle',
+      },
+      {
+        texto:
+          'Ve al piso HQ, al cuarto de abajo del Puente (la Agenda), y da clic en su consola: la lee de nuevo al abrirse.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Falta Google o su permiso de tareas: haz el paso 1.',
+    siAmarillo:
+      'Google falló al leerlas: abre la Agenda en el HQ (paso 2); si sigue, vuelve a conectar Google.',
+  },
   'mando-lista': {
     que: 'Los pendientes del HQ, guardados en tu lista de Google Tasks.',
     pasos: [

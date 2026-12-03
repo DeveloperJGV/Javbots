@@ -5,8 +5,9 @@ import type { MessageTransport } from '../../../core/src/transport.js';
 import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { Modal } from '../../../webview-ui/src/components/ui/Modal.js';
 import { TableroVista } from '../../conexiones/webview/TableroVista.js';
+import { abrirAgenda } from './abrirAgenda.js';
 import { CandadoBarra } from './CandadoBarra.js';
-import { MANDO_SOON_TITLE, MANDO_TABS } from './constants.js';
+import { MANDO_AGENDA_BUTTON, MANDO_SOON_TITLE, MANDO_TABS } from './constants.js';
 import { MandoListaVista } from './MandoListaVista.js';
 import { MandoProyectosVista } from './MandoProyectosVista.js';
 import { MandoQueVieneVista } from './MandoQueVieneVista.js';
@@ -18,7 +19,7 @@ const PLACEHOLDER_ROWS = ['w-3/4', 'w-1/2', 'w-2/3'];
 
 /**
  * The HQ panel (features/mando): one tab per part of the floor (the list, what's coming, projects, the workshop, the
- * connections board). What's coming carries the "sin censura" lock.
+ * connections board). What's coming carries the "sin censura" lock. A button opens the agenda's own panel.
  * Opens from the guide or from a part's main piece, on that part's tab (a device in the workshop opens its page).
  * A part that isn't built yet says on its tab what it will hold.
  */
@@ -86,6 +87,15 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
               {t.label}
             </Button>
           ))}
+          {/* The agenda has its own panel (features/agenda): a button, not a tab */}
+          <Button
+            size="sm"
+            className="ml-auto"
+            aria-label={MANDO_AGENDA_BUTTON.aria}
+            onClick={abrirAgenda}
+          >
+            {MANDO_AGENDA_BUTTON.label}
+          </Button>
         </div>
 
         {current.id === 'lista' ? (

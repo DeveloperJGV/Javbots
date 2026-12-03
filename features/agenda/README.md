@@ -1,7 +1,9 @@
 # Agenda (feature opcional)
 
-Un cuarto estilo **centro de mando**: un clic en la **consola** abre **"Hoy y esta semana"** (las pantallas de la
-semana, el radar y las tareas siguen la agenda pero son de adorno, sin clic):
+Un cuarto en el **piso HQ** (`features/mando`), el de abajo del Puente: un clic en la **consola** abre **"Hoy y esta
+semana"** (el mapa de la semana y la lista de tareas de la pared siguen la agenda, sin clic). También se abre con el
+botón «Agenda» del panel del HQ. El id del feature y el del piso `agenda` (el piso Personal, que declara este feature)
+no cambiaron, ni `agenda.json`:
 
 - **Tu agenda de hoy y los 6 días siguientes:** los eventos de **todos tus calendarios de Google** (los que tienes
   visibles), cada uno con su color; los que solo compartes como libre/ocupado (por ejemplo el del trabajo) salen
@@ -53,7 +55,20 @@ puestos a mano, los "hoy no" y el día del último resumen); bórralo para volve
 El plan **no crea eventos ni cambia tareas** en Google: lo único que escribe es la palomita de "Hecho".
 
 Las pantallas del cuarto están vivas: el **mapa de la semana** pinta un bloque por evento (cian) o tarea (ámbar)
-en cada día, la **lista de tareas** prende una casilla por pendiente y el **radar** gira.
+en cada día y la **lista de tareas** prende una casilla por pendiente. El radar (`AGENDA_RADAR`) sigue en el catálogo,
+pero ya no está en el cuarto: solo giraba.
+
+## Dónde está el cuarto
+
+Desde el 2 de diciembre de 2026 el cuarto vive en el piso HQ (`features/mando/arte/plano.cjs`). Se mudaron solo las
+piezas que hacen o dicen algo: la consola, el mapa de la semana, la lista de tareas, el reloj y el reproductor de
+música. El piso Personal (id `agenda`, plano en `planos/piso.json`, armado por `arte/piso.cjs`) se quedó con cinco
+cuartos y la esquina de la Agenda vacía. Los demás cuartos no se movieron.
+
+Lo que la Agenda lee de Google (calendarios, eventos y tareas) lo comparte con «Qué viene» del HQ: una misma
+llamada en 20 s sale una sola vez (`features/google/server/lecturaCompartida.ts`). Cualquier escritura borra lo
+guardado, así que después de agregar algo se lee de nuevo. Un plano guardado se pasa con
+`features/mando/arte/agenda-migrar.cjs` (ver el README del HQ).
 
 ## Configurar
 
@@ -88,8 +103,8 @@ y qué a Tasks, las palabras de los títulos, preguntar siempre antes de crear o
 | `plan/`    | El motor del plan, puro (sin red ni reloj oculto): `plan.ts`, minutos por tarea, preferencias, textos          |
 | `server/`  | `agendaFeature.ts` (estado, agregar, completar, plan, avisos), `agendaGoogle.ts`, `agendaPlanStore.ts`, config |
 | `webview/` | `AgendaPanel.tsx`, `PlanSection.tsx` (plan de hoy), `agendaText.ts`, `agendaFurniture.ts`, `agendaStore.ts`    |
-| `arte/`    | `armar.py` dibuja los 4 muebles por código; `plano.cjs` arma el plano del cuarto                               |
-| `planos/`  | `agenda.json`: el cuarto solo, como plano aparte                                                               |
+| `arte/`    | `armar.py` dibuja los 4 muebles por código; `piso.cjs` arma el piso Personal; `plano.cjs`, el cuarto viejo     |
+| `planos/`  | `piso.json`: el piso Personal; `agenda.json`: el cuarto viejo (ya no entra al piso; queda de referencia)       |
 | `skill/`   | La skill de agenda                                                                                             |
 | `test/`    | Pruebas del servidor (con un doble de la sesión de Google, sin red) y de la página                             |
 

@@ -4187,6 +4187,36 @@
       "type": "MANDO_SHELF",
       "col": 34,
       "row": 7
+    },
+    {
+      "uid": "agenda-mapa",
+      "type": "AGENDA_WEEK_MAP",
+      "col": 13,
+      "row": 10
+    },
+    {
+      "uid": "agenda-consola",
+      "type": "AGENDA_CONSOLE",
+      "col": 14,
+      "row": 13
+    },
+    {
+      "uid": "agenda-tareas",
+      "type": "AGENDA_TASKS",
+      "col": 22,
+      "row": 10
+    },
+    {
+      "uid": "agenda-reloj",
+      "type": "MANDO_CLOCK",
+      "col": 24,
+      "row": 11
+    },
+    {
+      "uid": "agenda-reproductor",
+      "type": "JUKEBOX_CLASSIC",
+      "col": 23,
+      "row": 13
     }
   ],
   "areas": [
@@ -5839,6 +5869,106 @@
     null,
     null,
     null,
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
     null,
     null,
     null,
@@ -5846,6 +5976,99 @@
     null,
     null,
     null,
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
     null,
     null,
     null,
@@ -5860,101 +6083,188 @@
     null,
     null,
     null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
+    {
+      "variant": 0,
+      "color": {
+        "h": 216,
+        "s": 55,
+        "b": -66,
+        "c": 0
+      },
+      "accentColor": {
+        "h": 205,
+        "s": 70,
+        "b": -30,
+        "c": 0
+      }
+    },
     null,
     null,
     null,

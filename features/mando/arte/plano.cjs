@@ -5,8 +5,9 @@
 // vacía (la de abajo no lleva pared). Los cuartos vecinos comparten la pared de lado, con una puerta de dos losetas
 // (filas 6-7); la Agenda empieza en la fila 10 de la sala, así que su pared de arriba (fila 11) es la que las separa,
 // con una puerta de una loseta.
-// La Agenda mide lo mismo que el cuarto de agenda del piso Personal (features/agenda/planos/agenda.json, 19x11) y se
-// deja vacía: ahí llegarán su consola y sus muebles corridos (9, 10) sin moverlos entre sí.
+// La Agenda mide lo mismo que el cuarto de agenda que tenía el piso Personal (19x11) y tiene lo de ese cuarto que hace o
+// dice algo: la consola (abre el panel de la Agenda, features/agenda, y su foco avisa de choques), el mapa de la semana,
+// la lista de tareas, el reloj y el reproductor de música (features/musica). Lo que era solo adorno no se mudó.
 // El guía queda en el centro exacto de la sala: 3 columnas sobre las 17 del piso de la sala y 4 filas sobre las 8.
 // La sala es el Puente: octagonal (sus cuatro esquinas se cortan en escalón con muro, CORTE losetas por lado), con piso y
 // muros en la paleta «Puente» (webview/constants.ts, PUENTE) y dos ventanas al espacio en el muro de arriba. Las puertas
@@ -44,7 +45,7 @@ const DOORMAT = {
   color: { h: 210, s: 20, b: -55, c: 0 },
   accentColor: { h: 190, s: 70, b: 0, c: 0 },
 };
-// Tapete bajo el guía, en el azul del anillo del Puente (PUENTE.ring)
+// Tapete bajo el guía y bajo la consola de la Agenda, en el azul del anillo del Puente (PUENTE.ring)
 const RUG = {
   variant: 0,
   color: { h: 216, s: 55, b: -66, c: 0 },
@@ -152,6 +153,13 @@ const guideRow = 2 + (8 - GUIDE.h) / 2;
 for (let r = guideRow + 1; r <= guideRow + GUIDE.h; r++)
   for (let c = guideCol - 1; c <= guideCol + GUIDE.w; c++) carpetTiles[at(r, c)] = RUG;
 
+// La Agenda: el puesto de la consola a la izquierda de la puerta, bajo el mapa de la semana; a la derecha, la lista de
+// tareas y el reloj, con el reproductor debajo. La columna de la puerta (19) queda libre de arriba abajo. AG = esquina del cuarto.
+const AG = { c: ROOMS.agenda.c0, r: ROOMS.agenda.r0 };
+const AGENDA_RUG = { c0: AG.c + 4, c1: AG.c + 8, r0: AG.r + 3, r1: AG.r + 6 };
+for (let r = AGENDA_RUG.r0; r <= AGENDA_RUG.r1; r++)
+  for (let c = AGENDA_RUG.c0; c <= AGENDA_RUG.c1; c++) carpetTiles[at(r, c)] = RUG;
+
 // Cada mueble del Puente hace o dice algo (no hay adorno): el muro de arriba lleva las dos ventanas al espacio (el
 // cielo de afuera sigue al día y la noche de la oficina), el reloj de puntos y, al centro, el tablero de qué viene; el
 // guía al centro del piso; a la izquierda, el tablero de conexiones (rack y consola con sus botones); a la derecha, el
@@ -178,7 +186,12 @@ const furniture = [
   ['mando-herramientas', 'TOOL_CHEST', 34, 2],
   ['mando-lampara-taller', 'WORK_LIGHT', 28, 2],
   ['mando-estante', 'MANDO_SHELF', 34, 7],
-  // Agenda: vacía a propósito (ver arriba)
+  // Agenda (los uid de siempre: un plano guardado los reconoce)
+  ['agenda-mapa', 'AGENDA_WEEK_MAP', AG.c + 4, AG.r],
+  ['agenda-consola', 'AGENDA_CONSOLE', AG.c + 5, AG.r + 3],
+  ['agenda-tareas', 'AGENDA_TASKS', AG.c + 13, AG.r],
+  ['agenda-reloj', 'MANDO_CLOCK', AG.c + 15, AG.r + 1],
+  ['agenda-reproductor', 'JUKEBOX_CLASSIC', AG.c + 14, AG.r + 3],
 ].map(([uid, type, col, row]) => ({ uid, type, col, row }));
 
 const layout = {
