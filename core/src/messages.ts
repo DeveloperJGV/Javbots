@@ -50,6 +50,7 @@ export type ServerMessage =
   | UsageStatus
   | HerdrTabLabels
   | GithubStatus
+  | GithubNotice
   | ConcertsStatus
   | AgendaStatus
   | JardinStatus
@@ -834,6 +835,12 @@ export interface GithubPullRequest {
   author?: string;
 }
 
+export interface GithubNotice {
+  type: 'githubNotice';
+  text?: string;
+  command?: string;
+}
+
 export interface ConcertsStatus {
   type: 'concertsStatus';
   googleConfigured: boolean;
@@ -1103,7 +1110,7 @@ export interface FrascoStatus {
   type: 'frascoStatus';
   data: FrascoData;
   hoy: string;
-  frasco: AnonymousSchema_644;
+  frasco: AnonymousSchema_647;
   brilla: boolean;
   proximaCita?: FrascoCuenta;
   proximaFecha?: FrascoCuenta;
@@ -1140,29 +1147,29 @@ export interface FrascoIdea {
   link?: string | null;
   titulo: string;
   autor?: string | null;
-  origen: AnonymousSchema_585;
+  origen: AnonymousSchema_588;
   llego: string;
-  esCita: AnonymousSchema_587;
+  esCita: AnonymousSchema_590;
   lugar?: string | null;
   tipo?: string | null;
   precio?: string | null;
   porQue?: string | null;
-  estado: AnonymousSchema_592;
+  estado: AnonymousSchema_595;
   nota?: string | null;
   actualizado?: string;
 }
 
-export type AnonymousSchema_585 = 'pasada' | 'compartido' | 'manual';
+export type AnonymousSchema_588 = 'pasada' | 'compartido' | 'manual';
 
-export type AnonymousSchema_587 = 'si' | 'no' | 'revisar';
+export type AnonymousSchema_590 = 'si' | 'no' | 'revisar';
 
-export type AnonymousSchema_592 = 'vigente' | 'archivada' | 'usada';
+export type AnonymousSchema_595 = 'vigente' | 'archivada' | 'usada';
 
 export interface FrascoCita {
   id: string;
   ideaId?: string | null;
   titulo: string;
-  estado: AnonymousSchema_599;
+  estado: AnonymousSchema_602;
   fecha?: string | null;
   hora?: string | null;
   lugar?: string | null;
@@ -1174,7 +1181,7 @@ export interface FrascoCita {
   actualizado?: string;
 }
 
-export type AnonymousSchema_599 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
+export type AnonymousSchema_602 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
 
 export interface FrascoPasos {
   propuesta?: string;
@@ -1188,17 +1195,17 @@ export interface FrascoFecha {
   id: string;
   que: string;
   fecha: string;
-  repite: AnonymousSchema_617;
+  repite: AnonymousSchema_620;
   confirmada: boolean;
-  origen: AnonymousSchema_619;
+  origen: AnonymousSchema_622;
   eventoId?: string | null;
   nota?: string | null;
   actualizado?: string;
 }
 
-export type AnonymousSchema_617 = 'anual' | 'mensual' | 'no';
+export type AnonymousSchema_620 = 'anual' | 'mensual' | 'no';
 
-export type AnonymousSchema_619 = 'calendario' | 'manual';
+export type AnonymousSchema_622 = 'calendario' | 'manual';
 
 export interface FrascoRecuerdo {
   id: string;
@@ -1211,7 +1218,7 @@ export interface FrascoRecuerdo {
 
 export interface FrascoAviso {
   id: string;
-  tipo: AnonymousSchema_632;
+  tipo: AnonymousSchema_635;
   cuando: string;
   texto: string;
   ideaId?: string | null;
@@ -1219,18 +1226,18 @@ export interface FrascoAviso {
   visto?: string | null;
 }
 
-export type AnonymousSchema_632 = 'cita' | 'detallito' | 'fecha' | 'resumen';
+export type AnonymousSchema_635 = 'cita' | 'detallito' | 'fecha' | 'resumen';
 
 export interface FrascoPasada {
   cuando: string;
-  resultado: AnonymousSchema_640;
+  resultado: AnonymousSchema_643;
   nuevas: number;
   motivo?: string | null;
 }
 
-export type AnonymousSchema_640 = 'ok' | 'no-corrio';
+export type AnonymousSchema_643 = 'ok' | 'no-corrio';
 
-export type AnonymousSchema_644 = 'lleno' | 'medio' | 'vacio';
+export type AnonymousSchema_647 = 'lleno' | 'medio' | 'vacio';
 
 export interface FrascoCuenta {
   titulo: string;
@@ -2436,10 +2443,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1319;
+  action: AnonymousSchema_1322;
 }
 
-export type AnonymousSchema_1319 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1322 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

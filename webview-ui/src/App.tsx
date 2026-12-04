@@ -24,6 +24,7 @@ import { FrascoPanel } from '../../features/frasco/webview/FrascoPanel.js';
 import { useFrasco } from '../../features/frasco/webview/useFrasco.js';
 import { FreelancePanel } from '../../features/freelance/webview/FreelancePanel.js';
 import { useFreelance } from '../../features/freelance/webview/freelanceStore.js';
+import { GithubNotice } from '../../features/github/webview/GithubNotice.js';
 import { GithubPanel } from '../../features/github/webview/GithubPanel.js';
 import { useGithub } from '../../features/github/webview/useGithub.js';
 import { useHerdrTabs } from '../../features/herdr/webview/useHerdrTabs.js';
@@ -725,6 +726,7 @@ function App() {
 
         <ConnectionIndicator />
         <OfficeAccessNotice />
+        <GithubNotice />
 
         {/* The elevator plate top-left: buildings and floors (core/src/offices.ts) plus the office's function keys */}
         <Elevator>
