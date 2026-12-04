@@ -6,6 +6,8 @@ import type {
 import { GOOGLE_CALENDAR_SCOPE, GOOGLE_TASKS_SCOPE } from '../../google/server/constants.js';
 import type { DireccionOtra, Resultado, SaludOtra } from './comprobaciones.js';
 import { urlDe } from './comprobaciones.js';
+import { ENCENDIDO_FILAS } from './constants.js';
+import type { Encendido } from './encendido.js';
 
 /** What the board knows of the office's Google session (features/google), without keys or emails. */
 export interface GoogleVista {
@@ -16,7 +18,11 @@ export interface GoogleVista {
 }
 
 /** A check's result and when it ran. */
-export type Revisado = Resultado & { revisada: string };
+export type Revisado = Resultado & {
+  revisada: string;
+  /** How to fix it here, with the data the check found (the walk to the other machine). */
+  arreglo?: string[];
+};
 
 export interface TableroInput {
   /** When the features were last asked (their rows' "checked at"). */
@@ -27,6 +33,8 @@ export interface TableroInput {
   arranque: Revisado;
   hooks: Revisado;
   otra: { [K in keyof SaludOtra]: Revisado };
+  /** The walk to the other machine; absent when this office's checks don't do it. */
+  encendido?: { [K in keyof Encendido]: Revisado };
   google: GoogleVista | null;
   nombres: { esta: string; otra: string };
   direccion: DireccionOtra | null;
@@ -45,6 +53,10 @@ const ORDEN: Record<string, number> = {
   'google-calendario': 51,
   'google-tareas': 52,
   'google-contactos': 53,
+  [ENCENDIDO_FILAS.tailscale]: 55,
+  [ENCENDIDO_FILAS.ssh]: 56,
+  [ENCENDIDO_FILAS.herdr]: 57,
+  [ENCENDIDO_FILAS.teclado]: 58,
   'otra-red': 60,
   'otra-oficina': 61,
   'otra-herdr': 62,
@@ -56,6 +68,9 @@ const NECESITA: Record<string, string[]> = {
   'google-calendario': ['google'],
   'google-tareas': ['google'],
   'google-contactos': ['google'],
+  [ENCENDIDO_FILAS.ssh]: [ENCENDIDO_FILAS.tailscale],
+  [ENCENDIDO_FILAS.herdr]: [ENCENDIDO_FILAS.ssh],
+  [ENCENDIDO_FILAS.teclado]: [ENCENDIDO_FILAS.tailscale],
   'otra-oficina': ['otra-red'],
   'otra-herdr': ['otra-oficina'],
 };
@@ -75,6 +90,7 @@ function fila(
     detalle: r.detalle,
     revisada: r.revisada,
     ...(r.paso !== undefined ? { paso: r.paso } : {}),
+    ...(r.arreglo?.length && r.estado !== 'ok' ? { arreglo: r.arreglo } : {}),
     orden: ORDEN[id] ?? ORDEN_CUARTOS,
     ...(NECESITA[id] ? { necesita: NECESITA[id] } : {}),
     ...extra,
@@ -167,6 +183,15 @@ export function armarTablero(i: TableroInput): TableroConexiones {
     );
   }
   piezas.push(...filasGoogle(i.google, i.ahora));
+  if (i.encendido) {
+    const e = i.encendido;
+    piezas.push(
+      fila(ENCENDIDO_FILAS.tailscale, 'otra', 'Tailscale en las dos', e.tailscale),
+      fila(ENCENDIDO_FILAS.ssh, 'otra', `SSH hacia ${i.nombres.otra}`, e.ssh),
+      fila(ENCENDIDO_FILAS.herdr, 'otra', 'herdr enlazando las dos', e.herdr),
+      fila(ENCENDIDO_FILAS.teclado, 'otra', 'Teclado compartido (Deskflow)', e.teclado),
+    );
+  }
   piezas.push(
     fila('otra-red', 'otra', 'Red hasta la otra máquina', i.otra.red),
     fila('otra-oficina', 'otra', i.nombres.otra, i.otra.oficina),

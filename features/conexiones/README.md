@@ -27,7 +27,9 @@ Un clic en el renglón abre su guía:
 - un botón para cada paso que la oficina puede hacer sola, como volver a revisar, conectar Google o abrir la otra
   oficina.
 
-La vista «Encendido» pone las piezas en el orden en que se prenden y cuenta cuántas están en verde.
+La vista «Encendido» pone las piezas en el orden en que se prenden y cuenta cuántas están en verde. Cuando una pieza
+no está en verde y su revisión sabe cómo arreglarla con los datos que encontró (un nombre, una dirección, un id),
+la guía empieza con «Qué falta aquí» y esos pasos, con los comandos listos para copiar.
 
 | Foco                | Estado | Quiere decir                          |
 | ------------------- | ------ | ------------------------------------- |
@@ -48,6 +50,22 @@ Las comprobaciones:
 - están detrás de la interfaz `Comprobador` (`server/comprobaciones.ts`), así que las pruebas la cambian por una
   falsa.
 
+### El camino hasta la otra máquina (`server/encendido.ts`)
+
+Cuatro renglones del grupo «Otra oficina», en el orden en que se prenden. Cada comando lleva tiempo límite (4 s, SSH
+8 s); con el reloj corren cada 2 min como mucho, y siempre con «Revisar ahora».
+
+| Renglón                       | Qué revisa                                                                                                                     | Cómo                                                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Tailscale en las dos          | Esta máquina con sesión y la otra entre tus máquinas y en línea                                                                | `tailscale status --json`                                                                                               |
+| SSH hacia la otra             | Entra sin clave y en menos de 3 s                                                                                              | `ssh -o BatchMode=yes -o ConnectTimeout=5 <ssh> true`                                                                   |
+| herdr enlazando las dos       | La otra agregada y activada aquí; esta activada allá; el enlace contesta; en Windows, el servidor de aquí fuera de la sesión 0 | `herdr machine list --json`, `herdr machine status <id> --json`, la lista de la otra por SSH y los procesos `herdr.exe` |
+| Teclado compartido (Deskflow) | Corre y, como cliente, la dirección de su servidor contesta; una IP de casa sale en amarillo                                   | Su `Deskflow.conf`, la lista de procesos y una conexión TCP al puerto 24800                                             |
+
+Distingue «no agregada», «agregada pero desactivada» y «activada», en las dos direcciones, y dice el comando con el
+id. Lo que es de Windows (la sesión 0) no se revisa en macOS. Nada cambia la configuración de Tailscale, SSH, herdr
+ni Deskflow.
+
 La otra oficina se busca en tres pasos:
 
 1. Una conexión TCP.
@@ -66,13 +84,21 @@ Se configuran en `~/.pixel-agents/mando.json`; el tablero solo las lee:
 {
   "ajustes": {
     "estaOficina": "Windows",
-    "otraOficina": { "nombre": "Mac", "host": "192.168.1.20", "puerto": 3100 },
+    "otraOficina": {
+      "nombre": "Mac",
+      "host": "mac",
+      "puerto": 3100,
+      "ssh": "mac",
+      "maquina": "mac"
+    },
     "arranque": "manual"
   }
 }
 ```
 
 - Sin `otraOficina`, todo lo de la otra oficina sale «sin configurar».
+- `ssh` es el alias de `~/.ssh/config` (o el host) por el que se entra a la otra máquina, y `maquina` su nombre en
+  Tailscale y en herdr. Los dos son opcionales: sin `ssh` se usa `host`, y sin `maquina`, `ssh`.
 - El botón «esta» marca dónde estás.
 - El botón de la otra oficina abre su dirección, nunca con el token. Si la otra no contesta, el botón queda apagado
   y dice por qué.
@@ -84,6 +110,7 @@ Se configuran en `~/.pixel-agents/mando.json`; el tablero solo las lee:
 - `server/connectionsFeature.ts`: junta, revisa y manda el tablero, y sirve la ruta de salud.
 - `server/tablero.ts`: arma las piezas y sus grupos.
 - `server/comprobaciones.ts`: las revisiones reales.
+- `server/encendido.ts`: el camino hasta la otra máquina (Tailscale, SSH, herdr, Deskflow).
 - `guia/guias.ts`: la guía de cada pieza. Los números de paso coinciden con los que marca el servidor.
 - `webview/TableroVista.tsx`: la pestaña del HQ.
 - `webview/rackFurniture.ts`: prende los focos del rack.

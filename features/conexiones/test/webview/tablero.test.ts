@@ -88,6 +88,10 @@ describe('la guía', () => {
     'herdr',
     'google',
     'google-permiso',
+    'otra-tailscale',
+    'otra-ssh',
+    'otra-enlace',
+    'otra-teclado',
     'otra-red',
     'otra-oficina',
     'otra-herdr',
@@ -125,6 +129,20 @@ describe('la guía', () => {
       ['herdr', 1],
       ['mando-lista', 0],
       ['mando-lista', 1],
+      // El encendido (encendido.ts)
+      ['otra-tailscale', 0],
+      ['otra-tailscale', 1],
+      ['otra-tailscale', 2],
+      ['otra-ssh', 0],
+      ['otra-ssh', 1],
+      ['otra-ssh', 2],
+      ['otra-enlace', 0],
+      ['otra-enlace', 1],
+      ['otra-enlace', 2],
+      ['otra-enlace', 3],
+      ['otra-teclado', 0],
+      ['otra-teclado', 1],
+      ['otra-teclado', 2],
     ];
     for (const [id, paso] of marcados)
       expect(GUIAS[id].pasos[paso], `${id} paso ${paso}`).toBeDefined();

@@ -6,6 +6,7 @@ import * as path from 'path';
 import type { ConnectionState } from '../../../core/src/messages.js';
 import { areHooksInstalled } from '../../../server/src/providers/hook/claude/claudeHookInstaller.js';
 import { AUTOSTART_ENV, CHECK_TIMEOUT_MS, SALUD_ROUTE } from './constants.js';
+import { type Encendido, type ObjetivoOtra, revisarEncendido } from './encendido.js';
 
 /** What one check found: its light, one line about it and, when something is missing, the guide's step to do now. */
 export interface Resultado {
@@ -38,6 +39,11 @@ export interface Comprobador {
   hooks(): Resultado;
   /** The other machine: reachable on the network, its office answering, its herdr. */
   otra(dir: DireccionOtra | null): Promise<SaludOtra>;
+  /**
+   * The walk to the other machine (Tailscale, SSH, herdr, the shared keyboard). Optional: without it those rows
+   * stay unchecked (tests that don't fake it never run real commands).
+   */
+  encendido?(o: ObjetivoOtra): Promise<Encendido>;
 }
 
 const HOST_OK = /^[a-zA-Z0-9.\-[\]:]{1,253}$/;
@@ -127,6 +133,7 @@ export function createComprobador(
 ): Comprobador {
   const ms = opts.timeoutMs ?? CHECK_TIMEOUT_MS;
   return {
+    encendido: (o) => revisarEncendido(o),
     arranque(manual) {
       const quien = process.env[AUTOSTART_ENV]?.trim();
       const entradas = entradasDeArranque(opts.home);

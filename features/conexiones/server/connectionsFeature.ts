@@ -20,11 +20,14 @@ import {
   CONNECTIONS_POLL_MS,
   DEFAULT_OTHER_OFFICE,
   DEFAULT_THIS_OFFICE,
+  ENCENDIDO_IDS,
+  ENCENDIDO_MIN_MS,
   LOG_PREFIX,
   MANDO_SETTINGS_FILE,
   OFFICE_NAME_MAX,
   SALUD_ROUTE,
 } from './constants.js';
+import { type Encendido, nombreSeguro, type ObjetivoOtra } from './encendido.js';
 import { armarTablero, type GoogleVista, type Revisado } from './tablero.js';
 
 /** Every feature's connections, in feature order; a feature that throws is skipped (the board must not die with it). */
@@ -54,6 +57,8 @@ export interface AjustesTablero {
   direccion: DireccionOtra | null;
   /** ajustes.arranque === 'manual': the office is opened by hand on purpose (no autostart is fine). */
   arranqueManual: boolean;
+  /** The other machine for the start-up walk (otraOficina.ssh / .maquina; the host when unset). */
+  objetivo: ObjetivoOtra;
 }
 
 const nombre = (v: unknown, def: string): string =>
@@ -71,11 +76,24 @@ export function leerAjustesTablero(file: string): AjustesTablero {
   const otra = (
     ajustes.otraOficina && typeof ajustes.otraOficina === 'object' ? ajustes.otraOficina : {}
   ) as Record<string, unknown>;
+  const texto = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() ? v.trim() : null;
+  const host = nombreSeguro(texto(otra.host));
+  const ssh = nombreSeguro(texto(otra.ssh)) ?? host;
+  const esta = nombre(ajustes.estaOficina, DEFAULT_THIS_OFFICE);
+  const otraNombre = nombre(otra.nombre, DEFAULT_OTHER_OFFICE);
   return {
-    esta: nombre(ajustes.estaOficina, DEFAULT_THIS_OFFICE),
-    otra: nombre(otra.nombre, DEFAULT_OTHER_OFFICE),
+    esta,
+    otra: otraNombre,
     direccion: direccionValida(otra.host, otra.puerto),
     arranqueManual: ajustes.arranque === 'manual',
+    objetivo: {
+      nombre: otraNombre,
+      host,
+      ssh,
+      maquina: nombreSeguro(texto(otra.maquina)) ?? ssh,
+      esta,
+    },
   };
 }
 
@@ -138,15 +156,41 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
     oficina: pendiente,
     herdr: pendiente,
   };
+  let encendido: { [K in keyof Encendido]: Revisado } | null = comprobador.encendido
+    ? { tailscale: pendiente, ssh: pendiente, herdr: pendiente, teclado: pendiente }
+    : null;
+  let encendidoAt = 0;
   let revisadoAlguna = false;
 
-  async function revisar(id?: string): Promise<void> {
+  /** The walk runs commands (ssh, tailscale…): on the timer at most every ENCENDIDO_MIN_MS, always when asked. */
+  async function revisarEncendido(o: ObjetivoOtra, forzar: boolean): Promise<void> {
+    if (!comprobador.encendido) return;
+    if (!forzar && encendidoAt && now() - encendidoAt < ENCENDIDO_MIN_MS) return;
+    encendidoAt = now();
+    try {
+      const e = await comprobador.encendido(o);
+      const t = iso();
+      encendido = {
+        tailscale: { ...e.tailscale, revisada: t },
+        ssh: { ...e.ssh, revisada: t },
+        herdr: { ...e.herdr, revisada: t },
+        teclado: { ...e.teclado, revisada: t },
+      };
+    } catch (err) {
+      console.warn(`${LOG_PREFIX} Falló la revisión del encendido:`, err);
+    }
+  }
+
+  async function revisar(id?: string, forzar = id !== undefined): Promise<void> {
     const ajustes = leerAjustesTablero(settingsFile);
     const t = iso();
+    const delEncendido = !!id && ENCENDIDO_IDS.has(id);
     if (!id || id === 'arranque')
       arranque = { ...comprobador.arranque(ajustes.arranqueManual), revisada: t };
     if (!id || id === 'hooks') hooks = { ...comprobador.hooks(), revisada: t };
-    if (!id || id.startsWith('otra-')) {
+    const paraleo: Promise<void>[] = [];
+    if (!id || delEncendido) paraleo.push(revisarEncendido(ajustes.objetivo, forzar));
+    if (!id || (id.startsWith('otra-') && !delEncendido)) {
       const s = await comprobador.otra(ajustes.direccion);
       const t2 = iso();
       otra = {
@@ -155,6 +199,7 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
         herdr: { ...s.herdr, revisada: t2 },
       };
     }
+    await Promise.all(paraleo);
     revisadoAlguna = true;
   }
 
@@ -177,6 +222,7 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
         arranque,
         hooks,
         otra,
+        ...(encendido ? { encendido } : {}),
         google: googleDe(opts.features()),
         nombres: { esta: ajustes.esta, otra: ajustes.otra },
         direccion: ajustes.direccion,
@@ -192,7 +238,7 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
     read: async () => {
       if (!feature?.listeners) return null;
       // Every poll checks again and tells the pages: each row says when it was checked
-      await revisar();
+      await revisar(undefined, false);
       return status();
     },
     snapshot: () => {
@@ -206,7 +252,7 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
 
   /** One check (or all) right now, then every page hears. */
   async function revisarYAvisar(id?: string): Promise<void> {
-    await revisar(id);
+    await revisar(id, true);
     const msg = status() as unknown as Record<string, unknown>;
     for (const c of clientes) c.send(msg);
   }

@@ -3,6 +3,14 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 4 de diciembre de 2026
+
+- **Encendido revisa la otra máquina de verdad.** En Conexiones, la vista «Encendido» trae cuatro renglones nuevos,
+  en el orden en que se prenden: Tailscale en las dos, SSH hacia la otra, herdr enlazando las dos (agregada,
+  activada aquí y allá, y el servidor de aquí levantado desde el escritorio) y el teclado compartido (Deskflow). Cada
+  uno dice qué falta con el dato concreto (por ejemplo, «Deskflow busca 192.168.x.x y esa dirección ya no contesta»)
+  y los pasos para arreglarlo, con los comandos listos para copiar. Las revisiones solo leen.
+
 ## 3 de diciembre de 2026
 
 - **Spotify se consulta solo cuando hace falta.** Con la extensión de Spotify reportando, la oficina no le pregunta

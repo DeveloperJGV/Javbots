@@ -109,6 +109,96 @@ export const GUIAS: Readonly<Record<string, Guia>> = {
       'Sin este permiso, los cuartos que lo usan no pueden leer ni escribir: haz el paso que toca.',
     siAmarillo: 'Vuelve a conectar Google (paso 2).',
   },
+  'otra-tailscale': {
+    que: 'La red privada que une a las dos máquinas estén donde estén: con ella, cada una llega a la otra por su nombre.',
+    pasos: [
+      {
+        texto:
+          'En esta máquina: Tailscale instalado, con tu sesión iniciada y en «Connected» (su icono junto al reloj o en la barra de menú).',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'La otra máquina entra con la misma cuenta. Si en Tailscale tiene otro nombre, ponlo en mando.json → ajustes.otraOficina.maquina.',
+        accion: 'revisar',
+      },
+      {
+        texto: 'La otra máquina prendida, despierta y con Tailscale en «Connected».',
+        accion: 'revisar',
+      },
+    ],
+    siRojo:
+      'Lo que falta y dónde viene arriba, con los datos de la revisión: haz el paso resaltado.',
+    siAmarillo: 'Tailscale tardó en contestar: vuelve a revisar en un momento.',
+  },
+  'otra-ssh': {
+    que: 'Entrar a la otra máquina por SSH sin que pida clave: herdr y las revisiones lo usan.',
+    pasos: [
+      {
+        texto:
+          'Un alias en ~/.ssh/config que apunte al nombre de Tailscale de la otra máquina, y su nombre en mando.json → ajustes.otraOficina.ssh.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'En la otra máquina, SSH prendido: «Sesión remota» en la Mac (Ajustes → General → Compartir) o el servicio OpenSSH en Windows.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'Tu llave pública en ~/.ssh/authorized_keys de la otra máquina, para que entre sin clave y rápido.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo:
+      'No entra: arriba dice por qué (no contesta, pide clave, huella cambiada…). Haz el paso resaltado.',
+    siAmarillo:
+      'Entra, pero lento: casi siempre es que va por la IP de casa y no por Tailscale (paso 3).',
+  },
+  'otra-enlace': {
+    que: 'herdr con las dos máquinas enlazadas: desde una ves y manejas las pestañas de la otra.',
+    pasos: [
+      {
+        texto: 'La otra máquina agregada en el herdr de esta: `herdr machine add <alias ssh>`.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'Activada en las dos: `herdr machine list` muestra «enabled». Si dice «disabled», `herdr machine enable <id>` en la máquina donde salga así.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'El herdr de la otra máquina abierto desde su escritorio, con la misma versión que este.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'El servidor de herdr de esta máquina, levantado desde el escritorio y no por SSH (en Windows, una sesión de SSH no tiene credenciales: git y gh fallan).',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Arriba dice qué máquina y qué comando: haz el paso resaltado.',
+    siAmarillo:
+      'Está a medias (el herdr de allá no contesta, o sin SSH no se pudo ver el otro lado): haz el paso resaltado y vuelve a revisar.',
+  },
+  'otra-teclado': {
+    que: 'Deskflow: un solo teclado y mouse para las dos máquinas. Una es el servidor y la otra se conecta a ella.',
+    pasos: [
+      { texto: 'Deskflow instalado y configurado una vez en las dos máquinas.' },
+      {
+        texto: 'Deskflow corriendo («Start»), de preferencia que arranque con la computadora.',
+        accion: 'revisar',
+      },
+      {
+        texto:
+          'En la máquina cliente, «Dirección del servidor» con el nombre o la IP de Tailscale de la otra: la IP de casa la cambia el router.',
+        accion: 'revisar',
+      },
+    ],
+    siRojo: 'Arriba dice a qué dirección busca y qué poner en su lugar: haz el paso resaltado.',
+    siAmarillo: 'Funciona hoy, pero por una IP de casa que puede cambiar: haz el paso 3.',
+  },
   'otra-red': {
     que: 'Si esta máquina alcanza a la otra por la red, en la dirección y el puerto de los ajustes.',
     pasos: [
