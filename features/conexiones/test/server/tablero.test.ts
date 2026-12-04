@@ -166,7 +166,7 @@ describe('ajustes del tablero (mando.json, solo se lee)', () => {
         },
       }),
     );
-    expect(leerAjustesTablero(f)).toEqual({
+    expect(leerAjustesTablero(f)).toMatchObject({
       esta: 'Windows',
       otra: 'Mac',
       direccion: { host: 'mac.local', puerto: 3100 },

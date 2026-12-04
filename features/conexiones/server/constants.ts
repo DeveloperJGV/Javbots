@@ -12,6 +12,18 @@ export const CHECK_TIMEOUT_MS = 2_500;
  */
 export const SALUD_ROUTE = '/api/conexiones/salud';
 
+/** The start-up walk to the other machine runs commands (ssh, tailscale…): on the timer, at most this often. */
+export const ENCENDIDO_MIN_MS = 120_000;
+
+/** The walk's rows (features/conexiones/server/encendido.ts), in the order they turn on. */
+export const ENCENDIDO_FILAS = {
+  tailscale: 'otra-tailscale',
+  ssh: 'otra-ssh',
+  herdr: 'otra-enlace',
+  teclado: 'otra-teclado',
+} as const;
+export const ENCENDIDO_IDS: ReadonlySet<string> = new Set(Object.values(ENCENDIDO_FILAS));
+
 /** Set by whatever starts the office (a shortcut, a login item) to say so on the board: its value is shown as is. */
 export const AUTOSTART_ENV = 'PIXEL_AGENTS_ARRANQUE';
 

@@ -117,7 +117,7 @@ function Fila({
       <div className="flex items-center gap-6">
         <button
           type="button"
-          className="flex-1 flex items-center gap-6 text-left cursor-pointer hover:bg-btn-hover px-4 py-2"
+          className="flex-1 min-w-0 flex items-center gap-6 text-left cursor-pointer hover:bg-btn-hover px-4 py-2"
           aria-expanded={abierta}
           onClick={() => connectionsStore.seleccionar(p.id)}
         >
@@ -137,7 +137,7 @@ function Fila({
             </span>
             {p.uso && <BarraUso uso={p.uso} estado={p.estado} />}
           </span>
-          <span className="text-xs text-text-muted tabular-nums" title="Cuándo se revisó">
+          <span className="shrink-0 text-xs text-text-muted tabular-nums" title="Cuándo se revisó">
             {horaDigital(p.revisada)}
           </span>
         </button>
@@ -209,6 +209,27 @@ function BotonAccion({
   );
 }
 
+/** A guide's line with its `commands` set apart, so they read as something to type. */
+export function ConCodigo({ texto }: { texto: string }) {
+  return (
+    <>
+      {texto.split(/(`[^`]+`)/).map((parte, i) =>
+        parte.startsWith('`') && parte.endsWith('`') && parte.length > 2 ? (
+          <code
+            key={i}
+            className="px-2 bg-bg-dark text-accent-bright border border-border"
+            style={{ font: 'inherit' }}
+          >
+            {parte.slice(1, -1)}
+          </code>
+        ) : (
+          <span key={i}>{parte}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 /** What it is, the steps (the one to do now highlighted) and what to do when it is red or yellow. */
 function GuiaVista({
   p,
@@ -234,6 +255,21 @@ function GuiaVista({
           Antes necesita: {necesita.map((x) => x.nombre).join(', ')}.
         </p>
       )}
+      {p.arreglo && p.arreglo.length > 0 && p.estado !== 'ok' && (
+        <div
+          className="flex flex-col gap-2 border-2 px-6 py-4"
+          style={{ borderColor: STATE_COLORS[p.estado] }}
+        >
+          <span style={{ color: STATE_COLORS[p.estado] }}>Qué falta aquí: {p.detalle}</span>
+          <ol className="flex flex-col gap-2 list-decimal pl-16">
+            {p.arreglo.map((linea, i) => (
+              <li key={i} className="text-text">
+                <ConCodigo texto={linea} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       <ol className="flex flex-col gap-4">
         {guia.pasos.map((paso, i) => (
           <li
@@ -244,7 +280,7 @@ function GuiaVista({
             aria-current={i === actual ? 'step' : undefined}
           >
             <span className={i === actual ? 'text-accent-bright' : 'text-text-muted'}>
-              {i === actual ? '▶ ' : ''}Paso {i + 1}. {paso.texto}
+              {i === actual ? '▶ ' : ''}Paso {i + 1}. <ConCodigo texto={paso.texto} />
             </span>
             {paso.accion && (
               <span className="self-start">

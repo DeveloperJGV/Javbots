@@ -1626,6 +1626,7 @@ export interface PiezaConexion {
   detalle: string;
   revisada: string;
   paso?: number;
+  arreglo?: string[];
   guia?: string;
   orden: number;
   necesita?: string[];
@@ -2443,10 +2444,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1322;
+  action: AnonymousSchema_1324;
 }
 
-export type AnonymousSchema_1322 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1324 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

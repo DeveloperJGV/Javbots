@@ -4375,6 +4375,11 @@ components:
         paso:
           type: integer
           description: The step of its guide to do now (0 = the first); none when nothing is missing.
+        arreglo:
+          type: array
+          description: How to fix it on this machine, with the data its check found (names, addresses, ids); only when it isn't green.
+          items:
+            type: string
         guia:
           type: string
           description: Which guide explains it (the piece's own id when unset).
