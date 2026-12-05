@@ -3,7 +3,8 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/abrir-oficina.ps1 [-Port 3100]
 # La oficina corre en una consola minimizada: ciérrala para apagarla.
 
-param([int]$Port = 3100)
+# -NoWindow: only start the office (for an autostart at sign-in); the browser window is not opened.
+param([int]$Port = 3100, [switch]$NoWindow)
 
 $ErrorActionPreference = 'Stop'
 
@@ -71,6 +72,7 @@ while (-not (Test-Path $serverJson)) {
   if ((Get-Date) -gt $deadline) { throw "No apareció $serverJson." }
   Start-Sleep -Milliseconds 300
 }
+if ($NoWindow) { exit 0 }
 $info = Get-Content $serverJson -Raw | ConvertFrom-Json
 # The page takes the token off the address bar as soon as it loads and remembers it in the browser.
 $url = "http://127.0.0.1:$($info.port)/?token=$($info.token)"
