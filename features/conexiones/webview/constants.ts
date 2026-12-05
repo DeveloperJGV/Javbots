@@ -57,3 +57,12 @@ export const CONSOLE_UNSET = '#4a5361';
 
 /** A usage bar's mark: past this share of the hour's allowance the light turns amber (musica's SPOTIFY_BUDGET_WARN_AT). */
 export const USO_AVISO = 0.7;
+
+/** The two machines' scene: a line nobody has checked yet, and the computers (the office's own PC sprite). */
+export const ENLACE_PENDIENTE = '#4a4a6a';
+export const PC_APAGADA = './assets/furniture/PC/PC_FRONT_OFF.png';
+export const PC_PRENDIDA: readonly string[] = [1, 2, 3].map(
+  (n) => `./assets/furniture/PC/PC_FRONT_ON_${n}.png`,
+);
+/** Sprite pixels to screen pixels (whole, so the pixels stay square). */
+export const PC_ESCALA = 4;

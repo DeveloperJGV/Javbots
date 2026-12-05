@@ -56,7 +56,8 @@ const ORDEN: Record<string, number> = {
   [ENCENDIDO_FILAS.tailscale]: 55,
   [ENCENDIDO_FILAS.ssh]: 56,
   [ENCENDIDO_FILAS.herdr]: 57,
-  [ENCENDIDO_FILAS.teclado]: 58,
+  [ENCENDIDO_FILAS.herdrVuelta]: 58,
+  [ENCENDIDO_FILAS.teclado]: 59,
   'otra-red': 60,
   'otra-oficina': 61,
   'otra-herdr': 62,
@@ -70,6 +71,7 @@ const NECESITA: Record<string, string[]> = {
   'google-contactos': ['google'],
   [ENCENDIDO_FILAS.ssh]: [ENCENDIDO_FILAS.tailscale],
   [ENCENDIDO_FILAS.herdr]: [ENCENDIDO_FILAS.ssh],
+  [ENCENDIDO_FILAS.herdrVuelta]: [ENCENDIDO_FILAS.ssh],
   [ENCENDIDO_FILAS.teclado]: [ENCENDIDO_FILAS.tailscale],
   'otra-oficina': ['otra-red'],
   'otra-herdr': ['otra-oficina'],
@@ -188,7 +190,14 @@ export function armarTablero(i: TableroInput): TableroConexiones {
     piezas.push(
       fila(ENCENDIDO_FILAS.tailscale, 'otra', 'Tailscale en las dos', e.tailscale),
       fila(ENCENDIDO_FILAS.ssh, 'otra', `SSH hacia ${i.nombres.otra}`, e.ssh),
-      fila(ENCENDIDO_FILAS.herdr, 'otra', 'herdr enlazando las dos', e.herdr),
+      fila(ENCENDIDO_FILAS.herdr, 'otra', `herdr: ${i.nombres.esta} → ${i.nombres.otra}`, e.herdr),
+      fila(
+        ENCENDIDO_FILAS.herdrVuelta,
+        'otra',
+        `herdr: ${i.nombres.otra} → ${i.nombres.esta}`,
+        e.herdrVuelta,
+        { guia: ENCENDIDO_FILAS.herdr },
+      ),
       fila(ENCENDIDO_FILAS.teclado, 'otra', 'Teclado compartido (Deskflow)', e.teclado),
     );
   }
@@ -205,7 +214,8 @@ export function armarTablero(i: TableroInput): TableroConexiones {
       nombre: i.nombres.otra,
       configurada: i.direccion !== null,
       estado: !i.direccion ? 'off' : i.otra.oficina.estado,
-      ...(arriba && i.direccion ? { url: urlDe(i.direccion) } : {}),
+      // A page only where there is a direct way: an office asked over SSH can't be opened from here
+      ...(arriba && i.direccion && !i.otra.oficina.porSsh ? { url: urlDe(i.direccion) } : {}),
     },
   };
 }

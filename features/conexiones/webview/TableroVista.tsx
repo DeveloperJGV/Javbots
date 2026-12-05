@@ -20,6 +20,7 @@ import {
   resumenTablero,
 } from './connectionsText.js';
 import { STATE_COLORS, STATE_SHINE, USO_AVISO } from './constants.js';
+import { DosMaquinas } from './DosMaquinas.js';
 
 type Send = (msg: ClientMessage) => void;
 
@@ -330,6 +331,21 @@ export function TableroVista({ send }: { send: Send }) {
   );
   return (
     <div className="flex flex-col gap-8">
+      <DosMaquinas
+        tablero={tablero}
+        guia={(p) => (
+          <GuiaVista
+            p={p}
+            guia={guiaDe(p, connections)}
+            send={send}
+            revisar={() => {
+              connectionsStore.revisando(p.id);
+              send({ type: 'revisarConexiones', id: p.id });
+            }}
+            tablero={tablero}
+          />
+        )}
+      />
       <BotonesOficinas tablero={tablero} />
       <div className="flex flex-wrap items-center gap-6">
         <span className="flex-1 text-text">{resumenTablero(tablero.piezas)}</span>

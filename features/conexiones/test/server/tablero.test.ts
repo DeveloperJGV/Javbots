@@ -338,3 +338,48 @@ describe('createComprobador: la otra oficina (de verdad, en esta máquina)', () 
     expect(s.oficina).toMatchObject({ estado: 'off', detalle: 'No contestó a tiempo' });
   });
 });
+
+describe('la otra oficina preguntada por SSH (escucha solo en su máquina)', () => {
+  const cerrada = { host: '127.0.0.1', puerto: 9 };
+  const salida = (texto: string) => ({ ok: true, salida: texto, error: '' });
+  const preguntar = (responde: (comando: string) => ReturnType<typeof salida> | object) => {
+    const comandos: string[] = [];
+    const c = createComprobador({
+      timeoutMs: 100,
+      ejecutar: async (_bins, args) => {
+        comandos.push(args.at(-1) ?? '');
+        return responde(args.at(-1) ?? '') as ReturnType<typeof salida>;
+      },
+    });
+    return { s: c.otra(cerrada, 'mac-prueba'), comandos };
+  };
+
+  it('con este tablero allá: red y oficina en verde, sin camino directo', async () => {
+    const { s, comandos } = preguntar(() => salida('{"status":"ok","herdr":"ok"}'));
+    const r = await s;
+    expect([r.red.estado, r.oficina.estado, r.herdr.estado]).toEqual(['ok', 'ok', 'ok']);
+    expect(r.red.porSsh).toBe(true);
+    expect(r.oficina.porSsh).toBe(true);
+    expect(comandos).toEqual([`curl -s -m 3 http://127.0.0.1:9${SALUD_ROUTE}`]);
+  });
+  it('una versión anterior devuelve una página: vale su /api/health', async () => {
+    const { s } = preguntar((c) =>
+      salida(c.endsWith('/api/health') ? '{"status":"ok"}' : '<!doctype html><title>x</title>'),
+    );
+    const r = await s;
+    expect(r.oficina.estado).toBe('ok');
+    expect(r.herdr.estado).toBe('warn');
+  });
+  it('entra pero allá no hay oficina: la oficina en rojo y la red en verde', async () => {
+    const { s } = preguntar(() => ({ ok: false, salida: '', error: '', codigo: 7 }));
+    const r = await s;
+    expect(r.red.estado).toBe('ok');
+    expect(r.oficina).toMatchObject({ estado: 'off', paso: 1 });
+  });
+  it('si SSH tampoco entra: rojo, y lo dice', async () => {
+    const { s } = preguntar(() => ({ ok: false, salida: '', error: '', codigo: 255 }));
+    const r = await s;
+    expect(r.red.estado).toBe('off');
+    expect(r.red.detalle).toContain('por SSH tampoco');
+  });
+});

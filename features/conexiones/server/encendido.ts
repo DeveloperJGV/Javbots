@@ -32,11 +32,12 @@ export interface ObjetivoOtra {
   esta: string;
 }
 
-/** The walk's four rows. */
+/** The walk's rows. herdr has one per direction: from here to the other machine, and back. */
 export interface Encendido {
   tailscale: ResultadoEncendido;
   ssh: ResultadoEncendido;
   herdr: ResultadoEncendido;
+  herdrVuelta: ResultadoEncendido;
   teclado: ResultadoEncendido;
 }
 
@@ -49,6 +50,8 @@ export interface Salida {
   noExiste?: boolean;
   /** It didn't finish in time (and was stopped). */
   tarde?: boolean;
+  /** Its exit code, when it ran and failed (ssh uses 255 for its own failures). */
+  codigo?: number;
 }
 
 /** The machine as the checks see it: tests pass a fake one. */
@@ -477,23 +480,63 @@ export function leerServidorHerdr(ps: ProcesoHerdr[] | null): ResultadoEncendido
   return null;
 }
 
+interface EstadoHerdr {
+  id?: string;
+  label?: string;
+  status?: string;
+  error?: string | null;
+}
+
+/** The first JSON array of an output (a remote command may print it after other lines, or twice). */
+function primeraLista<T>(texto: string): T[] | null {
+  const a = texto.indexOf('[');
+  if (a < 0) return null;
+  const fin = /\n\]/.exec(texto.slice(a));
+  for (const corte of [fin ? a + fin.index + 2 : -1, texto.lastIndexOf(']') + 1]) {
+    if (corte <= a) continue;
+    try {
+      const v = JSON.parse(texto.slice(a, corte)) as unknown;
+      if (Array.isArray(v)) return v as T[];
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** The machine's entry in `herdr machine status --json` (by id when the list has several). */
+export function estadoDeMaquina(s: Salida | null, id: string | undefined): EstadoHerdr | undefined {
+  const v = s ? primeraLista<EstadoHerdr>(s.salida) : null;
+  return v?.find((x) => x.id === id) ?? (v?.length === 1 ? v[0] : undefined);
+}
+
+/** herdr says the link is fine (0.9.5 says «reachable»); without a status there is nothing against it. */
+const estadoBueno = (st: EstadoHerdr | undefined): boolean =>
+  !st?.status || ['ok', 'connected', 'reachable'].includes(st.status);
+
 /**
- * herdr links the two machines: the other one saved and enabled here, this one saved and enabled there (read over
- * SSH when it works), the link answering, and (Windows) this machine's server started from the desktop.
+ * `herdr --machine <id> status server` went all the way to the other server and back. `herdr machine status` can say
+ * «stopped or incompatible» for a link that works (seen from Windows to macOS), so this is what decides then.
  */
+export const sondaContesta = (s: Salida | null): boolean =>
+  !!s?.ok && /status:\s*running/i.test(s.salida) && !/compatible:\s*no\b/i.test(s.salida);
+
+const argsSonda = (id: string): string[] => ['--machine', id, 'status', 'server'];
+
+const sinPuntoFinal = (error: string | null | undefined): string =>
+  error ? ` («${error.split(';')[0]?.trim()}»)` : '';
+
+/** From here to the other machine: saved and enabled here, and the link answering. */
 export function leerHerdr(i: {
   o: ObjetivoOtra;
   lista: Salida;
   estado: Salida | null;
-  /** The other machine's own list, over SSH; null when SSH is down. */
-  remota: Salida | null;
-  /** This machine's names, to find it in the other's list. */
-  yo: string[];
-  servidor: ResultadoEncendido | null;
-  plataforma: NodeJS.Platform;
+  /** `herdr --machine <id> status server`, asked only when `machine status` complains. */
+  sonda?: Salida | null;
   ssh: string | null;
-  /** `herdr --version` here (the other one's comes in front of its list). */
+  /** `herdr --version` here, and the other one's output with its own. */
   version?: string | null;
+  remota?: Salida | null;
 }): ResultadoEncendido {
   const { o } = i;
   if (i.lista.noExiste)
@@ -511,99 +554,129 @@ export function leerHerdr(i: {
       paso: 0,
       arreglo: ['Abre herdr desde el escritorio y vuelve a revisar.'],
     };
-  let estado: ConnectionState = 'ok';
-  const partes: string[] = [];
-  const arreglo: string[] = [];
-  let paso: number | undefined;
-  const marca = (e: ConnectionState, p: number) => {
-    if (paso === undefined || peor(estado, e) !== estado) paso = p;
-    estado = peor(estado, e);
-  };
-
   const m = encontrar(lista, candidatos(o));
-  if (!m) {
-    marca('off', 0);
-    partes.push(`${o.nombre} no está agregada aquí`);
-    arreglo.push(
-      i.ssh
-        ? `Aquí, en una terminal: \`herdr machine add ${i.ssh}\`.`
-        : 'Aquí, en una terminal: `herdr machine add <alias ssh>`.',
-    );
-  } else if (m.enabled === false) {
-    marca('off', 1);
-    partes.push(`${o.nombre} está agregada pero desactivada aquí`);
-    arreglo.push(`Aquí, en una terminal: \`herdr machine enable ${m.id ?? m.label ?? ''}\`.`);
-  } else {
-    let st: { status?: string; error?: string } | undefined;
-    try {
-      const v = i.estado?.salida.trim() ? (JSON.parse(i.estado.salida) as unknown) : null;
-      st = Array.isArray(v) ? (v[0] as typeof st) : undefined;
-    } catch {
-      st = undefined;
-    }
-    if (st && st.status && st.status !== 'ok' && st.status !== 'connected') {
-      marca('warn', 2);
-      partes.push(
-        `${o.nombre} activada aquí, pero herdr no logra hablar con el de allá${
-          st.error ? ` («${st.error.split(';')[0]?.trim()}»)` : ''
-        }`,
-      );
-      const sugiere = /`([^`]+)`/.exec(st.error ?? '')?.[1];
-      const allaV = i.remota ? versionDe(i.remota.salida) : null;
-      const distintas = !!(allaV && i.version && allaV !== i.version);
-      if (distintas) partes.push(`herdr ${i.version ?? '?'} aquí y ${allaV} en ${o.nombre}`);
-      arreglo.push(
-        ...(distintas
-          ? [`Pon la misma versión de herdr en las dos (\`herdr update\` en la que va atrás).`]
-          : []),
-        `En ${o.nombre}, abre herdr desde el escritorio (su servidor tiene que estar corriendo allá).`,
-        ...(sugiere
-          ? [
-              `Aquí, en una terminal, prueba lo que sugiere herdr: \`${sugiere}\` (si entra, cierra esa ventana y vuelve a revisar).`,
-            ]
-          : []),
-      );
-    } else partes.push(`${o.nombre} activada aquí`);
-  }
+  if (!m)
+    return {
+      estado: 'off',
+      detalle: `${o.nombre} no está agregada aquí`,
+      paso: 0,
+      arreglo: [
+        i.ssh
+          ? `Aquí, en una terminal: \`herdr machine add ${i.ssh}\`.`
+          : 'Aquí, en una terminal: `herdr machine add <alias ssh>`.',
+      ],
+    };
+  if (m.enabled === false)
+    return {
+      estado: 'off',
+      detalle: `${o.nombre} está agregada pero desactivada aquí`,
+      paso: 1,
+      arreglo: [`Aquí, en una terminal: \`herdr machine enable ${m.id ?? m.label ?? ''}\`.`],
+    };
+  const st = estadoDeMaquina(i.estado, m.id);
+  if (estadoBueno(st)) return { estado: 'ok', detalle: `${o.nombre} activada aquí y contesta` };
+  if (sondaContesta(i.sonda ?? null))
+    return {
+      estado: 'ok',
+      detalle: `${o.nombre} activada aquí y contesta (herdr la marca con error, pero la prueba directa sí entra)`,
+    };
+  const partes = [
+    `${o.nombre} activada aquí, pero herdr no logra hablar con el de allá${sinPuntoFinal(st?.error)}`,
+  ];
+  const sugiere = /`([^`]+)`/.exec(st?.error ?? '')?.[1];
+  const allaV = i.remota ? versionDe(i.remota.salida) : null;
+  const distintas = !!(allaV && i.version && allaV !== i.version);
+  if (distintas) partes.push(`herdr ${i.version ?? '?'} aquí y ${allaV} en ${o.nombre}`);
+  return {
+    estado: 'warn',
+    detalle: partes.join('; '),
+    paso: 2,
+    arreglo: [
+      ...(distintas
+        ? [`Pon la misma versión de herdr en las dos (\`herdr update\` en la que va atrás).`]
+        : []),
+      `En ${o.nombre}, abre herdr desde el escritorio (su servidor tiene que estar corriendo allá).`,
+      ...(sugiere
+        ? [
+            `Aquí, en una terminal, prueba lo que sugiere herdr: \`${sugiere}\` (si entra, cierra esa ventana y vuelve a revisar).`,
+          ]
+        : []),
+    ],
+  };
+}
 
-  if (i.remota) {
-    const allá = leerLista(i.remota);
-    if (!allá) {
-      marca('warn', 2);
-      partes.push(`no pude leer la lista de herdr de ${o.nombre} por SSH`);
-    } else {
-      const yo = encontrar(allá, i.yo);
-      if (!yo) {
-        marca('warn', 1);
-        partes.push(`en ${o.nombre} esta máquina no está agregada`);
-        arreglo.push(
-          `En ${o.nombre}, en una terminal: \`herdr machine add <alias ssh de esta máquina>\`.`,
-        );
-      } else if (yo.enabled === false) {
-        marca('off', 1);
-        partes.push(`en ${o.nombre} esta máquina está desactivada`);
-        arreglo.push(
-          `En ${o.nombre}, en una terminal: \`herdr machine enable ${yo.id ?? yo.label ?? ''}\`.`,
-        );
-      } else partes.push(`esta máquina activada en ${o.nombre}`);
-    }
-  } else partes.push(`sin SSH no puedo ver si esta está activada en ${o.nombre}`);
-
-  if (i.servidor) {
-    if (i.servidor.estado !== 'ok') marca(i.servidor.estado, i.servidor.paso ?? 3);
-    partes.push(i.servidor.detalle);
-    arreglo.push(...(i.servidor.arreglo ?? []));
+/**
+ * From the other machine back here: this one saved and enabled there and answering (read over SSH) and (Windows) this
+ * machine's herdr server, the one the other connects to, started from the desktop.
+ */
+export function leerHerdrVuelta(i: {
+  o: ObjetivoOtra;
+  /** The other machine's own list, over SSH; null when SSH is down. */
+  remota: Salida | null;
+  /** Its `herdr machine status`, over SSH, and its direct probe when that one complains. */
+  estadoAlla?: Salida | null;
+  sondaAlla?: Salida | null;
+  /** This machine's names, to find it in the other's list. */
+  yo: string[];
+  servidor: ResultadoEncendido | null;
+}): ResultadoEncendido {
+  const { o } = i;
+  let r: ResultadoEncendido;
+  const allá = i.remota ? leerLista(i.remota) : null;
+  const yo = allá ? encontrar(allá, i.yo) : undefined;
+  if (!i.remota)
+    r = {
+      estado: 'warn',
+      detalle: `Sin SSH no puedo ver si ${o.nombre} llega a esta máquina`,
+      paso: 1,
+    };
+  else if (!allá)
+    r = {
+      estado: 'warn',
+      detalle: `No pude leer la lista de herdr de ${o.nombre} por SSH`,
+      paso: 2,
+    };
+  else if (!yo)
+    r = {
+      estado: 'off',
+      detalle: `En ${o.nombre} esta máquina no está agregada`,
+      paso: 0,
+      arreglo: [
+        `En ${o.nombre}, en una terminal: \`herdr machine add <alias ssh de esta máquina>\`.`,
+      ],
+    };
+  else if (yo.enabled === false)
+    r = {
+      estado: 'off',
+      detalle: `En ${o.nombre} esta máquina está desactivada`,
+      paso: 1,
+      arreglo: [
+        `En ${o.nombre}, en una terminal: \`herdr machine enable ${yo.id ?? yo.label ?? ''}\`.`,
+      ],
+    };
+  else {
+    const st = estadoDeMaquina(i.estadoAlla ?? null, yo.id);
+    r =
+      estadoBueno(st) || sondaContesta(i.sondaAlla ?? null)
+        ? { estado: 'ok', detalle: `${o.nombre} tiene esta máquina activada y llega a ella` }
+        : {
+            estado: 'warn',
+            detalle: `${o.nombre} tiene esta máquina activada, pero no logra hablar con ella${sinPuntoFinal(st?.error)}`,
+            paso: 2,
+            arreglo: ['Abre herdr aquí desde el escritorio y vuelve a revisar.'],
+          };
   }
   // The session-0 trap is a Windows one: on macOS the server always runs in the user's session
-
-  if (!i.remota && estado === 'ok') {
-    marca('warn', 1);
-  }
+  const s = i.servidor;
+  if (!s) return r;
+  if (s.estado === 'ok') return { ...r, detalle: `${r.detalle}; ${s.detalle}` };
+  const manda = peor(r.estado, s.estado) !== r.estado;
+  const arreglo = [...(r.arreglo ?? []), ...(s.arreglo ?? [])];
   return {
-    estado,
-    detalle: partes.join('; '),
-    ...(paso !== undefined && estado !== 'ok' ? { paso } : {}),
-    ...(arreglo.length && estado !== 'ok' ? { arreglo } : {}),
+    estado: peor(r.estado, s.estado),
+    detalle: `${r.detalle}; ${s.detalle}`,
+    paso: manda ? (s.paso ?? 3) : (r.paso ?? s.paso ?? 3),
+    ...(arreglo.length ? { arreglo } : {}),
   };
 }
 
@@ -789,11 +862,13 @@ function ejecutarUno(bin: string, args: string[], ms: number): Promise<Salida> {
       (err, stdout, stderr) => {
         if (!err) return resolve({ ok: true, salida: `${stdout}`, error: `${stderr}` });
         const e = err as NodeJS.ErrnoException & { killed?: boolean; signal?: string };
+        const codigo: unknown = err.code;
         resolve({
           ok: false,
           salida: `${stdout ?? ''}`,
           error: `${stderr || e.message || ''}`,
           ...(e.code === 'ENOENT' ? { noExiste: true } : {}),
+          ...(typeof codigo === 'number' ? { codigo } : {}),
           ...(e.killed || e.signal === 'SIGTERM' ? { tarde: true } : {}),
         });
       },
@@ -828,9 +903,11 @@ export function sistemaReal(): Sistema {
   };
 }
 
-/** The remote list: plain first; the Homebrew paths for a Mac whose SSH shell has a short PATH. */
-const HERDR_REMOTO =
-  'herdr --version && herdr machine list --json || (PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"; herdr --version; herdr machine list --json)';
+/** A herdr command on the other machine: plain first; the Homebrew paths for a Mac whose SSH shell has a short PATH. */
+const enLaOtra = (...cmds: string[]): string =>
+  `${cmds.map((c) => `herdr ${c}`).join(' && ')} || (PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin"; ${cmds.map((c) => `herdr ${c}`).join('; ')})`;
+const HERDR_REMOTO = enLaOtra('--version', 'machine list --json');
+const HERDR_REMOTO_ESTADO = enLaOtra('machine status --json');
 
 /** Whether Deskflow runs: its processes on this system (null = couldn't tell). */
 async function deskflowCorre(sis: Sistema): Promise<boolean | null> {
@@ -870,7 +947,7 @@ export async function revisarEncendido(
         'En los ajustes del HQ (mando.json → ajustes.otraOficina) pon "host" y, si hace falta, "ssh" y "maquina".',
       ],
     });
-    return { tailscale: sin(1), ssh: sin(0), herdr: sin(0), teclado: sin(2) };
+    return { tailscale: sin(1), ssh: sin(0), herdr: sin(0), herdrVuelta: sin(0), teclado: sin(2) };
   }
   const destino = nombreSeguro(o.ssh);
   const hb = herdrBins();
@@ -914,24 +991,48 @@ export async function revisarEncendido(
   } catch {
     yoTs = null;
   }
-  const [estado, remota] = await Promise.all([
+  const porSsh = (comando: string): Promise<Salida | null> =>
+    sshR.estado !== 'off' && destino
+      ? sis.ejecutar(['ssh'], argsSsh(destino, comando), SSH_MS)
+      : Promise.resolve(null);
+  const [estado, remota, estadoAlla] = await Promise.all([
     m?.enabled && m.id && nombreSeguro(m.id)
       ? sis.ejecutar(hb, ['machine', 'status', m.id, '--json'], CMD_MS)
       : Promise.resolve(null),
-    sshR.estado !== 'off' && destino
-      ? sis.ejecutar(['ssh'], argsSsh(destino, HERDR_REMOTO), SSH_MS)
+    porSsh(HERDR_REMOTO),
+    porSsh(HERDR_REMOTO_ESTADO),
+  ]);
+  const yo = misNombres(sis, o, yoTs);
+  const alla = remota ? leerLista(remota) : null;
+  const yoAlla = alla ? encontrar(alla, yo) : undefined;
+  // The direct probe, only for a direction whose `machine status` complains
+  const [sonda, sondaAlla] = await Promise.all([
+    m?.id && nombreSeguro(m.id) && estado && !estadoBueno(estadoDeMaquina(estado, m.id))
+      ? sis.ejecutar(hb, argsSonda(m.id), SSH_MS)
+      : Promise.resolve(null),
+    yoAlla?.id &&
+    yoAlla.enabled !== false &&
+    nombreSeguro(yoAlla.id) &&
+    !estadoBueno(estadoDeMaquina(estadoAlla, yoAlla.id))
+      ? porSsh(enLaOtra(argsSonda(yoAlla.id).join(' ')))
       : Promise.resolve(null),
   ]);
   const herdr = leerHerdr({
     o,
     lista,
     estado,
+    sonda,
     remota,
-    yo: misNombres(sis, o, yoTs),
-    servidor: procs && procs.ok ? leerServidorHerdr(leerProcesosHerdr(procs.salida)) : null,
-    plataforma: sis.plataforma,
     ssh: destino,
     version: versionDe(ver.salida),
+  });
+  const herdrVuelta = leerHerdrVuelta({
+    o,
+    remota,
+    estadoAlla,
+    sondaAlla,
+    yo,
+    servidor: procs && procs.ok ? leerServidorHerdr(leerProcesosHerdr(procs.salida)) : null,
   });
   const teclado = leerTeclado({
     o,
@@ -943,5 +1044,5 @@ export async function revisarEncendido(
   });
   const ts2: ResultadoEncendido = { ...tailscale };
   delete (ts2 as { peer?: unknown }).peer;
-  return { tailscale: ts2, ssh: sshR, herdr, teclado };
+  return { tailscale: ts2, ssh: sshR, herdr, herdrVuelta, teclado };
 }

@@ -9,6 +9,7 @@ import type {
 } from '../../../core/src/messages.js';
 import { createPollingFeature } from '../../../server/src/pollingFeature.js';
 import type { ServerFeature } from '../../../server/src/serverFeature.js';
+import { SIN_REVISAR } from '../guia/guias.js';
 import {
   type Comprobador,
   createComprobador,
@@ -146,7 +147,7 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
   const started = now();
   const pendiente: Revisado = {
     estado: 'warn',
-    detalle: 'Aún no se revisa',
+    detalle: SIN_REVISAR,
     revisada: iso(),
   };
   let arranque: Revisado = pendiente;
@@ -157,9 +158,16 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
     herdr: pendiente,
   };
   let encendido: { [K in keyof Encendido]: Revisado } | null = comprobador.encendido
-    ? { tailscale: pendiente, ssh: pendiente, herdr: pendiente, teclado: pendiente }
+    ? {
+        tailscale: pendiente,
+        ssh: pendiente,
+        herdr: pendiente,
+        herdrVuelta: pendiente,
+        teclado: pendiente,
+      }
     : null;
   let encendidoAt = 0;
+  let otraAt = 0;
   let revisadoAlguna = false;
 
   /** The walk runs commands (ssh, tailscale…): on the timer at most every ENCENDIDO_MIN_MS, always when asked. */
@@ -174,6 +182,7 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
         tailscale: { ...e.tailscale, revisada: t },
         ssh: { ...e.ssh, revisada: t },
         herdr: { ...e.herdr, revisada: t },
+        herdrVuelta: { ...e.herdrVuelta, revisada: t },
         teclado: { ...e.teclado, revisada: t },
       };
     } catch (err) {
@@ -190,8 +199,11 @@ export function createConnectionsFeature(opts: ConnectionsFeatureOptions): Serve
     if (!id || id === 'hooks') hooks = { ...comprobador.hooks(), revisada: t };
     const paraleo: Promise<void>[] = [];
     if (!id || delEncendido) paraleo.push(revisarEncendido(ajustes.objetivo, forzar));
-    if (!id || (id.startsWith('otra-') && !delEncendido)) {
-      const s = await comprobador.otra(ajustes.direccion);
+    // An office that had to be asked over SSH is asked as seldom as the walk, unless someone asks
+    const reciente = !forzar && otra.red.porSsh && now() - otraAt < ENCENDIDO_MIN_MS;
+    if ((!id && !reciente) || (id?.startsWith('otra-') && !delEncendido)) {
+      otraAt = now();
+      const s = await comprobador.otra(ajustes.direccion, ajustes.objetivo.ssh);
       const t2 = iso();
       otra = {
         red: { ...s.red, revisada: t2 },
