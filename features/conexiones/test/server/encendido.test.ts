@@ -364,7 +364,7 @@ function sistema(
       if (b === 'tailscale') return over.tailscale ?? ts();
       if (b === 'ssh') {
         const remoto = args.at(-1) ?? '';
-        if (remoto === 'true') return over.ssh ?? ok('');
+        if (remoto === 'exit') return over.ssh ?? ok('');
         if (remoto.includes('machine status'))
           return over.estadoAlla ?? lista({ id: 'id-pc', status: 'reachable' });
         return (
@@ -418,7 +418,7 @@ describe('revisarEncendido: todas las piezas en una vuelta', () => {
     const planos = corridos.map((c) => c.join(' '));
     expect(planos).toContain('tailscale status --json');
     expect(
-      planos.some((c) => c.startsWith('ssh -o BatchMode=yes -o ConnectTimeout=5 mac-prueba true')),
+      planos.some((c) => c.startsWith('ssh -o BatchMode=yes -o ConnectTimeout=5 mac-prueba exit')),
     ).toBe(true);
     // Only reading commands: nothing that adds, enables, stops or changes anything
     expect(planos.join('\n')).not.toMatch(/\b(enable|disable|add|stop|up|down|set)\b(?!.*--json)/);

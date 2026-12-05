@@ -288,7 +288,7 @@ export const argsSsh = (destino: string, ...remoto: string[]): string[] => [
   ...remoto,
 ];
 
-/** `ssh -o BatchMode=yes <destino> true`: in without a password, in a few seconds. */
+/** `ssh -o BatchMode=yes <destino> exit`: in without a password, in a few seconds. `exit` exists in every shell (Windows has no `true`). */
 export function leerSsh(
   s: Salida,
   destino: string | null,
@@ -377,7 +377,7 @@ export function leerSsh(
       paso: 2,
       arreglo: [
         `Copia tu llave pública (~/.ssh/id_ed25519.pub) al final de ~/.ssh/authorized_keys en ${o.nombre}.`,
-        `Prueba en una terminal: \`ssh -o BatchMode=yes ${destino} true\` (no debe pedir nada).`,
+        `Prueba en una terminal: \`ssh -o BatchMode=yes ${destino} exit\` (no debe pedir nada).`,
       ],
     };
   return {
@@ -961,7 +961,7 @@ export async function revisarEncendido(
     sis.ejecutar(tailscaleBins(sis.plataforma, sis.env), ['status', '--json'], CMD_MS),
     destino
       ? sis
-          .ejecutar(['ssh'], argsSsh(destino, 'true'), SSH_MS)
+          .ejecutar(['ssh'], argsSsh(destino, 'exit'), SSH_MS)
           .then((s) => ({ s, ms: sis.ahora() - t0 }))
       : Promise.resolve(null),
     sis.ejecutar(hb, ['machine', 'list', '--json'], CMD_MS),
