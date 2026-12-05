@@ -1,9 +1,17 @@
 import './dosMaquinas.css';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 
 import type { PiezaConexion, TableroConexiones } from '../../../core/src/messages.js';
-import { dosMaquinas, type DosMaquinasVista, type Enlace, horaDigital } from './connectionsText.js';
+import { mandoStore } from '../../mando/webview/mandoStore.js';
+import { AyudanteMaquina } from './AyudanteMaquina.js';
+import {
+  animosDosMaquinas,
+  dosMaquinas,
+  type DosMaquinasVista,
+  type Enlace,
+  horaDigital,
+} from './connectionsText.js';
 import { ENLACE_PENDIENTE, PC_APAGADA, PC_ESCALA, PC_PRENDIDA, STATE_COLORS } from './constants.js';
 
 const PALABRA: Record<Enlace['estado'], string> = {
@@ -16,21 +24,37 @@ const PALABRA: Record<Enlace['estado'], string> = {
 const color = (e: Enlace['estado']): string =>
   e === 'pendiente' ? ENLACE_PENDIENTE : STATE_COLORS[e];
 
-/** One of the two computers, its screen lit while it can be reached. */
-function Maquina({ nombre, prendida, pie }: { nombre: string; prendida: boolean; pie: string }) {
+/** One of the two computers, its screen lit while it can be reached, with its helper on the cables' side. */
+function Maquina({
+  nombre,
+  prendida,
+  pie,
+  ayudante,
+  ayudanteAntes = false,
+}: {
+  nombre: string;
+  prendida: boolean;
+  pie: string;
+  ayudante?: ReactNode;
+  /** The helper goes left of the computer (the other machine, whose cables come from the left). */
+  ayudanteAntes?: boolean;
+}) {
   const medida = { width: 16 * PC_ESCALA, height: 32 * PC_ESCALA };
   return (
-    <div className="flex flex-col items-center justify-center gap-2 w-[96px] shrink-0">
-      <div className="relative" style={medida} data-prendida={prendida}>
-        {(prendida ? PC_PRENDIDA : [PC_APAGADA]).map((src, i) => (
-          <img
-            key={src}
-            src={src}
-            alt=""
-            className={`absolute inset-0 ${prendida ? `dm-pantalla dm-pantalla-${i + 1}` : ''}`}
-            style={{ ...medida, imageRendering: 'pixelated' }}
-          />
-        ))}
+    <div className="flex flex-col items-center justify-end gap-2 min-w-[96px] shrink-0">
+      <div className={`flex items-end gap-2 ${ayudanteAntes ? 'flex-row-reverse' : ''}`}>
+        <div className="relative" style={medida} data-prendida={prendida}>
+          {(prendida ? PC_PRENDIDA : [PC_APAGADA]).map((src, i) => (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              className={`absolute inset-0 ${prendida ? `dm-pantalla dm-pantalla-${i + 1}` : ''}`}
+              style={{ ...medida, imageRendering: 'pixelated' }}
+            />
+          ))}
+        </div>
+        {ayudante}
       </div>
       <span className="max-w-full truncate text-text" title={nombre}>
         {nombre}
@@ -81,6 +105,8 @@ export function DosMaquinas({
   guia: (p: PiezaConexion) => ReactNode;
 }) {
   const [abierto, setAbierto] = useState<string>();
+  // The HQ's two helpers, one per machine (mando.json, ajustes.ayudantes): names and which one is this machine's
+  const { ayudantes } = useSyncExternalStore(mandoStore.subscribe, mandoStore.get, mandoStore.get);
   const vista: DosMaquinasVista | null = dosMaquinas(tablero);
   if (!vista) return null;
   const estadoDe = (id: string) => vista.enlaces.find((e) => e.id === id)?.estado;
@@ -88,6 +114,10 @@ export function DosMaquinas({
   const llega = ['otra-tailscale', 'otra-ssh', 'otra-oficina'].some((id) => estadoDe(id) !== 'off');
   const enlace = vista.enlaces.find((e) => e.id === abierto);
   const hora = horaDigital(vista.enlaces.map((e) => e.pieza.revisada).sort()[0]);
+  const animos = animosDosMaquinas(vista, llega);
+  const aqui = ayudantes.local;
+  const otra = aqui === 'a' ? 'b' : 'a';
+  const colorGlobo = color(vista.estado === 'off' || !llega ? 'off' : 'warn');
   return (
     <section aria-label="Las dos máquinas" className="flex flex-col gap-4">
       <div
@@ -103,7 +133,21 @@ export function DosMaquinas({
         </span>
       </div>
       <div className="flex items-stretch gap-4 border-2 border-border bg-bg p-4">
-        <Maquina nombre={tablero.estaOficina.nombre} prendida pie="aquí" />
+        <Maquina
+          nombre={tablero.estaOficina.nombre}
+          prendida
+          pie="aquí"
+          ayudante={
+            <AyudanteMaquina
+              quien={aqui}
+              nombre={ayudantes[aqui]}
+              animo={animos.aqui.animo}
+              globo={animos.aqui.globo}
+              haciaDerecha
+              color={colorGlobo}
+            />
+          }
+        />
         <ul className="flex-1 min-w-0 flex flex-col">
           {vista.enlaces.map((e) => (
             <li key={e.id}>
@@ -134,6 +178,17 @@ export function DosMaquinas({
           nombre={tablero.otraOficina.nombre}
           prendida={llega}
           pie={llega ? 'la otra' : 'no contesta'}
+          ayudanteAntes
+          ayudante={
+            <AyudanteMaquina
+              quien={otra}
+              nombre={ayudantes[otra]}
+              animo={animos.otra.animo}
+              globo={animos.otra.globo}
+              haciaDerecha={false}
+              color={colorGlobo}
+            />
+          }
         />
       </div>
       {enlace && (

@@ -21,6 +21,19 @@ Tocar un cable abre ahí mismo la guía de esa pieza. Las pantallas son el sprit
 apaga cuando no se llega a ella de ninguna forma. Con «reducir movimiento» del sistema, nada se anima. La arman
 `dosMaquinas()` (`webview/connectionsText.ts`) y `webview/DosMaquinas.tsx`.
 
+Junto a cada computadora está su ayudante del HQ (el alto que flota o el bajito con ruedas, según
+`ajustes.ayudantes.local` de `mando.json`), dibujado en vivo como en su piso:
+
+| Cómo está | Cuándo                                                                            |
+| --------- | --------------------------------------------------------------------------------- |
+| Contento  | Todo conectado (destellos; el bajito con ojos de arco)                            |
+| Señala    | Falta algo de su lado: apunta al cable (rayo o lupa) con un globo, «Falta SSH»    |
+| Atento    | Falta algo del otro lado, o se está revisando: mira hacia el cable                |
+| Dormido   | Su máquina no contesta (luz baja y unas «z»); el de aquí la señala: «No contesta» |
+
+Un cable de ida o de los dos sentidos es de esta máquina; el de vuelta, de la otra. La regla es
+`animosDosMaquinas()` (`webview/connectionsText.ts`); el dibujo, `features/mando/webview/personajes/maquinas.ts`.
+
 ## El tablero
 
 Las piezas se agrupan en cuatro grupos:

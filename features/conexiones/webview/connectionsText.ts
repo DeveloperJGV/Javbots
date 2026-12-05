@@ -181,3 +181,48 @@ export function dosMaquinas(t: TableroConexiones): DosMaquinasVista | null {
         : `Faltan ${faltan.length} cosas: ${cuales}`,
   };
 }
+
+/** How each machine's helper looks in «Las dos máquinas» (features/mando/webview/personajes/maquinas.ts). */
+export type AnimoLado = 'contento' | 'senala' | 'atento' | 'dormido';
+
+export interface AnimosDosMaquinas {
+  aqui: { animo: AnimoLado; globo?: string };
+  otra: { animo: AnimoLado; globo?: string };
+}
+
+/** A line's short name for a helper's bubble. */
+const CORTO: Readonly<Record<string, string>> = {
+  'otra-tailscale': 'la red',
+  'otra-ssh': 'SSH',
+  'otra-enlace': 'herdr',
+  'otra-enlace-vuelta': 'herdr',
+  'otra-teclado': 'el teclado',
+  'otra-oficina': 'la oficina',
+};
+
+/** "Falta SSH", "Faltan SSH y herdr" (the same line counted once). */
+function globoFalta(ids: string[]): string {
+  const nombres = [...new Set(ids.map((id) => CORTO[id] ?? id))];
+  return `${nombres.length === 1 ? 'Falta' : 'Faltan'} ${enumerar(nombres)}`;
+}
+
+/**
+ * The two helpers' moods out of the scene. Everything linked: both happy. A line that fails belongs to the side it
+ * starts from (one that comes back, `vuelta`, is the other machine's; one both ways is checked here, so it's this
+ * one's): that side points at it with a short bubble, the other one watches. When nothing gets to the other machine
+ * at all (`llega` false) it is asleep and this one points at it. While checking, both just watch.
+ */
+export function animosDosMaquinas(vista: DosMaquinasVista, llega: boolean): AnimosDosMaquinas {
+  if (vista.estado === 'pendiente') return { aqui: { animo: 'atento' }, otra: { animo: 'atento' } };
+  if (!llega)
+    return { aqui: { animo: 'senala', globo: 'No contesta' }, otra: { animo: 'dormido' } };
+  const faltan = vista.enlaces.filter((e) => e.estado !== 'ok');
+  if (!faltan.length) return { aqui: { animo: 'contento' }, otra: { animo: 'contento' } };
+  const lado = (otra: boolean) => {
+    const suyos = faltan.filter((e) => (e.sentido === 'vuelta') === otra).map((e) => e.id);
+    return suyos.length
+      ? { animo: 'senala' as const, globo: globoFalta(suyos) }
+      : { animo: 'atento' as const };
+  };
+  return { aqui: lado(false), otra: lado(true) };
+}

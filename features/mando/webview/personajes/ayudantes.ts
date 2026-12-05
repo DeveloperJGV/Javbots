@@ -1,6 +1,8 @@
 import {
   AVISO_CLARO,
+  CONTENTO,
   DESTELLO,
+  DORMIDO,
   FLOTANTE_CABEZA,
   FLOTANTE_CUADRO,
   FLOTANTE_CUADRO_PECHO,
@@ -16,6 +18,7 @@ import {
   RODANTE_PUERTA,
   RODANTE_RUEDA_GIRA,
   RODANTE_VIDRIO,
+  ZETA,
 } from '../constants.js';
 import { Lienzo, mix } from './lienzo.js';
 
@@ -66,6 +69,10 @@ export interface FlotanteOpts {
   ret?: number | null;
   /** Qué cuadritos en órbita llevan su chispa (Javbit). Sin esto, solo el primero, como en la maqueta. */
   chispas?: readonly boolean[];
+  /** Contento: destellos que brincan alrededor de la cabeza. */
+  happy?: boolean;
+  /** Dormido: la cabeza apagada y unas «z» que suben. */
+  sleep?: boolean;
 }
 
 /** (x, y): el punto del piso bajo él. Devuelve dónde quedó la cabeza. */
@@ -135,13 +142,18 @@ export function drawFlotante(
   let base: string = hc[0];
   if (o.breathe) base = mix(hc[0], hc[2], ((Math.sin(t / 9) + 1) / 2) * 0.7);
   if (o.alert && (t >> 1) & 1) base = mix(hc[0], DESTELLO, 0.35);
+  if (o.sleep) base = mix(hc[0], DORMIDO, 0.65);
   const hx = L + 1 + (o.tilt || 0);
   c.r(hx, top, 5, 5, base);
-  c.r(hx, top + 4, 5, 1, hc[2]);
-  c.r(hx + 4, top, 1, 5, hc[2]);
-  c.p(hx, top, hc[1]);
-  c.p(hx + 1, top, hc[1]);
-  c.p(hx, top + 1, hc[1]);
+  const sombra = o.sleep ? mix(hc[2], DORMIDO, 0.65) : hc[2];
+  const brillo = o.sleep ? mix(hc[1], DORMIDO, 0.65) : hc[1];
+  c.r(hx, top + 4, 5, 1, sombra);
+  c.r(hx + 4, top, 1, 5, sombra);
+  c.p(hx, top, brillo);
+  c.p(hx + 1, top, brillo);
+  c.p(hx, top + 1, brillo);
+  if (o.happy) destellos(c, hx + 2, top + 2, t);
+  if (o.sleep) zetas(c, hx + 6, top - 1, t);
   if (o.alert) c.txt('!', hx + 1, top - 7, (t >> 1) & 1 ? PUENTE.on2 : AVISO_CLARO);
   if (!o.headOnly) for (const q of orb) if (q[2] >= 0) sq(q);
   if (o.beam && !o.headOnly) {
@@ -176,8 +188,8 @@ export const PIXS: readonly string[] = [
 
 export interface RodanteOpts {
   t: number;
-  /** La pantalla: ojos, bloques (cuando espera) o hablando. */
-  screen?: 'eyes' | 'blocks' | 'talk';
+  /** La pantalla: ojos, bloques (cuando espera), hablando, contento (ojos de arco) o dormido (ojos cerrados). */
+  screen?: 'eyes' | 'blocks' | 'talk' | 'happy' | 'sleep';
   look?: readonly [number, number];
   /** Brazo de la lupa (0..6). */
   lupa?: number;
@@ -213,6 +225,7 @@ export function drawRodante(c: Lienzo, x: number, y: number, o: RodanteOpts): vo
   }
   // Antena: punta magenta
   let tip = RODANTE.M;
+  if (o.screen === 'sleep') tip = RODANTE_ANTENA_APAGADA;
   if (o.flash) tip = (t >> 1) & 1 ? DESTELLO : AVISO_CLARO;
   if (o.blink && (t >> 2) & 1) tip = RODANTE_ANTENA_APAGADA;
   c.p(L + 10, top, tip);
@@ -233,6 +246,21 @@ export function drawRodante(c: Lienzo, x: number, y: number, o: RodanteOpts): vo
     c.r(sx + 1, sy + 2, 2, 1, RODANTE_BLOQUES[1]);
     if (cyc < 4) c.r(sx + 1 + col, sy + Math.min(2, cyc >> 1), 2, 1, RODANTE_BLOQUES[2]);
     else c.p(sx + 6, sy, (t >> 3) & 1 ? RODANTE.E : RODANTE.K);
+  } else if (o.screen === 'happy') {
+    // Ojos de arco (^ ^) y una sonrisa
+    for (const ex of [sx + 1, sx + 4]) {
+      c.p(ex, sy + 1, RODANTE.E);
+      c.p(ex + 1, sy, RODANTE.E);
+      c.p(ex + 2, sy + 1, RODANTE.E);
+    }
+    c.r(sx + 2, sy + 3, 3, 1, RODANTE_BOCA);
+    c.p(sx + 1, sy + 2, RODANTE_BOCA);
+    c.p(sx + 5, sy + 2, RODANTE_BOCA);
+  } else if (o.screen === 'sleep') {
+    // Ojos cerrados, en la luz más baja
+    const ojo = mix(RODANTE.E, RODANTE.K, 0.55);
+    c.r(sx + 1, sy + 2, 2, 1, ojo);
+    c.r(sx + 4, sy + 2, 2, 1, ojo);
   } else {
     const [dx, dy] = o.look || [0, 0];
     const ey = sy + 1 + (dy || 0);
@@ -246,6 +274,8 @@ export function drawRodante(c: Lienzo, x: number, y: number, o: RodanteOpts): vo
     }
     if (o.screen === 'talk' && (t >> 1) & 1) c.r(sx + 3 + dx, sy + 3, 2, 1, RODANTE_BOCA);
   }
+  if (o.screen === 'happy') destellos(c, x, top - 2, t);
+  if (o.screen === 'sleep') zetas(c, L + 12, top + 1, t);
   if (o.lightsOnly) return;
   // Lupa: el brazo telescópico sale del costado
   const lupa = o.lupa ?? 0;
@@ -265,6 +295,38 @@ export function drawRodante(c: Lienzo, x: number, y: number, o: RodanteOpts): vo
       c.p(mx - 1, my - 1, DESTELLO);
       c.p(ax + d * (lupa + 1), ay - 1, PUENTE.metalL);
     }
+  }
+}
+
+/* ============================ contento y dormido ============================ */
+
+/** Contento: cuatro destellos que se prenden por turnos alrededor de (cx, cy). */
+function destellos(c: Lienzo, cx: number, cy: number, t: number): void {
+  const puntos: ReadonlyArray<readonly [number, number]> = [
+    [-6, -3],
+    [6, -4],
+    [-5, 3],
+    [7, 2],
+  ];
+  puntos.forEach(([dx, dy], i) => {
+    const fase = ((t >> 2) + i * 2) % 8;
+    if (fase > 2) return;
+    const col = fase === 1 ? DESTELLO : CONTENTO;
+    c.p(cx + dx, cy + dy, col);
+    if (fase === 1) {
+      c.p(cx + dx - 1, cy + dy, CONTENTO);
+      c.p(cx + dx + 1, cy + dy, CONTENTO);
+      c.p(cx + dx, cy + dy - 1, CONTENTO);
+      c.p(cx + dx, cy + dy + 1, CONTENTO);
+    }
+  });
+}
+
+/** Dormido: dos «z» que suben desde (x, y) y se desvanecen. Quietas, si el cuadro no avanza. */
+function zetas(c: Lienzo, x: number, y: number, t: number): void {
+  for (let i = 0; i < 2; i++) {
+    const k = (((t / 24 + i / 2) % 1) + 1) % 1;
+    c.txt('z', x + Math.round(k * 4), y - Math.round(k * 8), mix(ZETA, DORMIDO, k * 0.7));
   }
 }
 
