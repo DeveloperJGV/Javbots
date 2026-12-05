@@ -15,8 +15,9 @@ const sinMovimiento = (): boolean =>
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * One of the HQ's helpers standing by its computer in «Las dos máquinas», drawn live (a frame every 80 ms, like on its
- * floor) with its mood, and a short bubble when it points at something. Reduced motion: a single still frame.
+ * One of the HQ's helpers standing under its computer in «Las dos máquinas» (so the cable names keep their width),
+ * drawn live (a frame every 80 ms, like on its floor) with its mood, and a short bubble above it when it points at
+ * something. Reduced motion: a single still frame.
  */
 export function AyudanteMaquina({
   quien,
@@ -63,22 +64,19 @@ export function AyudanteMaquina({
   };
   return (
     <div
-      className="relative shrink-0"
-      style={{ width: MAQUINA_AYUDANTE_W * AYUDANTE_ESCALA }}
+      className="flex flex-col items-center gap-2 shrink-0"
       title={`${nombre} · ${que[animo]}`}
       data-animo={animo}
     >
       {globo && (
         <span
-          className={`dm-globo absolute bottom-full mb-2 px-4 py-1 text-2xs leading-tight whitespace-nowrap bg-bg-dark border-2 text-text ${
-            haciaDerecha ? 'left-0' : 'right-0'
-          }`}
+          className="dm-globo relative max-w-[120px] px-4 py-1 text-2xs leading-tight text-center bg-bg-dark border-2 text-text"
           style={{ borderColor: color }}
           role="note"
         >
           {globo}
           <span
-            className={`dm-globo-cola absolute top-full ${haciaDerecha ? 'left-12' : 'right-12'}`}
+            className="dm-globo-cola absolute top-full left-1/2 -translate-x-1/2"
             style={{ color }}
             aria-hidden
           />

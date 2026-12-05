@@ -30,19 +30,17 @@ function Maquina({
   prendida,
   pie,
   ayudante,
-  ayudanteAntes = false,
 }: {
   nombre: string;
   prendida: boolean;
   pie: string;
+  /** Its helper, standing under the computer. */
   ayudante?: ReactNode;
-  /** The helper goes left of the computer (the other machine, whose cables come from the left). */
-  ayudanteAntes?: boolean;
 }) {
   const medida = { width: 16 * PC_ESCALA, height: 32 * PC_ESCALA };
   return (
     <div className="flex flex-col items-center justify-end gap-2 min-w-[96px] shrink-0">
-      <div className={`flex items-end gap-2 ${ayudanteAntes ? 'flex-row-reverse' : ''}`}>
+      <div className="flex flex-col items-center gap-2">
         <div className="relative" style={medida} data-prendida={prendida}>
           {(prendida ? PC_PRENDIDA : [PC_APAGADA]).map((src, i) => (
             <img
@@ -178,7 +176,6 @@ export function DosMaquinas({
           nombre={tablero.otraOficina.nombre}
           prendida={llega}
           pie={llega ? 'la otra' : 'no contesta'}
-          ayudanteAntes
           ayudante={
             <AyudanteMaquina
               quien={otra}
