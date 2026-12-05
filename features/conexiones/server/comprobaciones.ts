@@ -6,13 +6,23 @@ import * as path from 'path';
 import type { ConnectionState } from '../../../core/src/messages.js';
 import { areHooksInstalled } from '../../../server/src/providers/hook/claude/claudeHookInstaller.js';
 import { AUTOSTART_ENV, CHECK_TIMEOUT_MS, SALUD_ROUTE } from './constants.js';
-import { type Encendido, type ObjetivoOtra, revisarEncendido } from './encendido.js';
+import {
+  argsSsh,
+  type Encendido,
+  nombreSeguro,
+  type ObjetivoOtra,
+  revisarEncendido,
+  type Sistema,
+  sistemaReal,
+} from './encendido.js';
 
 /** What one check found: its light, one line about it and, when something is missing, the guide's step to do now. */
 export interface Resultado {
   estado: ConnectionState;
   detalle: string;
   paso?: number;
+  /** Answered over SSH, not directly (the other office only listens on its own machine). */
+  porSsh?: boolean;
 }
 
 /** Where the other office is (mando.json → ajustes.otraOficina); empty host = not set up. */
@@ -37,8 +47,11 @@ export interface Comprobador {
   arranque(manual: boolean): Resultado;
   /** Whether the office's hooks are in Claude Code's settings (only read). */
   hooks(): Resultado;
-  /** The other machine: reachable on the network, its office answering, its herdr. */
-  otra(dir: DireccionOtra | null): Promise<SaludOtra>;
+  /**
+   * The other machine: reachable on the network, its office answering, its herdr. With `ssh`, an office that can't be
+   * reached directly is asked from inside its own machine (read only).
+   */
+  otra(dir: DireccionOtra | null, ssh?: string | null): Promise<SaludOtra>;
   /**
    * The walk to the other machine (Tailscale, SSH, herdr, the shared keyboard). Optional: without it those rows
    * stay unchecked (tests that don't fake it never run real commands).
@@ -97,6 +110,93 @@ async function leerJson(url: string, ms: number): Promise<{ status: number; body
 const estadoDe = (v: unknown): ConnectionState | null =>
   v === 'ok' || v === 'warn' || v === 'off' ? v : null;
 
+/** What the other office says when its herdr is fine, quiet or closed. */
+function herdrAlla(v: unknown): Resultado {
+  const h = estadoDe(v);
+  if (!h) return { estado: 'warn', detalle: 'La otra oficina no lo dice', paso: 1 };
+  return {
+    estado: h,
+    detalle:
+      h === 'ok' ? 'Corre allá' : h === 'warn' ? 'Allá dejó de contestar' : 'Allá no está abierto',
+    ...(h === 'ok' ? {} : { paso: 0 }),
+  };
+}
+
+const SIN_TABLERO: Resultado = {
+  estado: 'warn',
+  detalle: 'No se puede saber: actualiza la otra oficina',
+  paso: 1,
+};
+
+/** A JSON answer that says it is up. A page of HTML (an older office) is not one. */
+function saludDe(texto: string): Record<string, unknown> | null {
+  try {
+    const v = JSON.parse(texto) as Record<string, unknown> | null;
+    return v?.status === 'ok' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Longest the SSH question waits, and curl's own limit on the other side (seconds). */
+const SSH_SALUD_MS = 8_000;
+const CURL_MAX_S = 3;
+
+/**
+ * The other office asked from inside its own machine: `ssh <alias> curl http://127.0.0.1:<port>/…`. Null when SSH
+ * itself doesn't get in. Only reads.
+ */
+export async function preguntarPorSsh(
+  destino: string,
+  puerto: number,
+  ejecutar: Sistema['ejecutar'],
+): Promise<SaludOtra | null> {
+  const pedir = (ruta: string) =>
+    ejecutar(
+      ['ssh'],
+      argsSsh(destino, `curl -s -m ${CURL_MAX_S} http://127.0.0.1:${puerto}${ruta}`),
+      SSH_SALUD_MS,
+    );
+  const noEntro = (s: { noExiste?: boolean; tarde?: boolean; codigo?: number }) =>
+    !!(s.noExiste || s.tarde || s.codigo === 255);
+  const red: Resultado = {
+    estado: 'ok',
+    detalle: 'Se llega por SSH (su oficina solo escucha en su propia máquina)',
+    porSsh: true,
+  };
+  const salud = await pedir(SALUD_ROUTE);
+  if (noEntro(salud)) return null;
+  const body = saludDe(salud.salida);
+  if (body)
+    return {
+      red,
+      oficina: { estado: 'ok', detalle: 'Contesta (preguntando por SSH)', porSsh: true },
+      herdr: herdrAlla(body.herdr),
+    };
+  const health = await pedir('/api/health');
+  if (noEntro(health)) return null;
+  if (saludDe(health.salida))
+    return {
+      red,
+      oficina: {
+        estado: 'ok',
+        detalle: 'Contesta por SSH (con una versión sin este tablero)',
+        porSsh: true,
+      },
+      herdr: SIN_TABLERO,
+    };
+  return {
+    red,
+    oficina: {
+      estado: 'off',
+      detalle: 'Entro a la máquina, pero su oficina no está abierta',
+      paso: 1,
+      porSsh: true,
+    },
+    herdr: { estado: 'off', detalle: 'Esperando a la otra oficina', paso: 0 },
+  };
+}
+
 /** The autostart entries this system has for the office (their file names only), read from the usual folders. */
 export function entradasDeArranque(home = os.homedir(), env = process.env): string[] {
   const dirs =
@@ -129,9 +229,16 @@ export function entradasDeArranque(home = os.homedir(), env = process.env): stri
 
 /** The real checks. */
 export function createComprobador(
-  opts: { timeoutMs?: number; settingsPath?: string; home?: string } = {},
+  opts: {
+    timeoutMs?: number;
+    settingsPath?: string;
+    home?: string;
+    /** Runs the SSH question (tests fake it). */
+    ejecutar?: Sistema['ejecutar'];
+  } = {},
 ): Comprobador {
   const ms = opts.timeoutMs ?? CHECK_TIMEOUT_MS;
+  const ejecutar = opts.ejecutar ?? sistemaReal().ejecutar;
   return {
     encendido: (o) => revisarEncendido(o),
     arranque(manual) {
@@ -174,7 +281,7 @@ export function createComprobador(
       }
     },
 
-    async otra(dir) {
+    async otra(dir, ssh) {
       if (!dir) {
         const sin: Resultado = { estado: 'off', detalle: 'Sin configurar', paso: 0 };
         return {
@@ -184,10 +291,20 @@ export function createComprobador(
         };
       }
       const error = await tocarPuerto(dir, ms);
+      const destino = nombreSeguro(ssh);
+      if (error && destino) {
+        const porSsh = await preguntarPorSsh(destino, dir.puerto, ejecutar);
+        if (porSsh) return porSsh;
+      }
       if (error) {
         const no: Resultado = { estado: 'off', detalle: 'Esperando a la red', paso: 0 };
         return {
-          red: { estado: 'off', detalle: `No llego: ${error}`, paso: 1 },
+          red: {
+            estado: 'off',
+            detalle: `No llego: ${error}${destino ? '; por SSH tampoco' : ''}`,
+            paso: 1,
+            ...(destino ? { porSsh: true } : {}),
+          },
           oficina: no,
           herdr: { ...no },
         };
@@ -197,36 +314,19 @@ export function createComprobador(
       try {
         const salud = await leerJson(`${base}${SALUD_ROUTE.slice(1)}`, ms);
         const body = (salud.body ?? {}) as Record<string, unknown>;
-        if (salud.status === 200 && body.status === 'ok') {
-          const h = estadoDe(body.herdr);
+        if (salud.status === 200 && body.status === 'ok')
           return {
             red,
             oficina: { estado: 'ok', detalle: 'Contesta' },
-            herdr: h
-              ? {
-                  estado: h,
-                  detalle:
-                    h === 'ok'
-                      ? 'Corre allá'
-                      : h === 'warn'
-                        ? 'Allá dejó de contestar'
-                        : 'Allá no está abierto',
-                  ...(h === 'ok' ? {} : { paso: 0 }),
-                }
-              : { estado: 'warn', detalle: 'La otra oficina no lo dice', paso: 1 },
+            herdr: herdrAlla(body.herdr),
           };
-        }
         // An office without this board still has its health check
         const health = await leerJson(`${base}api/health`, ms);
         if (health.status === 200 && (health.body as { status?: unknown } | null)?.status === 'ok')
           return {
             red,
             oficina: { estado: 'ok', detalle: 'Contesta (con una versión sin este tablero)' },
-            herdr: {
-              estado: 'warn',
-              detalle: 'No se puede saber: actualiza la otra oficina',
-              paso: 1,
-            },
+            herdr: SIN_TABLERO,
           };
         return {
           red,

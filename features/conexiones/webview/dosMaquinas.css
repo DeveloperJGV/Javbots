@@ -1,0 +1,86 @@
+/* «Las dos máquinas» (DosMaquinas.tsx): the cables and the screens. Colors come in as `color` from constants.ts. */
+.dm-cable {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: 10px;
+}
+.dm-linea {
+  display: block;
+  height: 4px;
+  background: currentColor;
+}
+/* Packets: a dim track with bright blocks that move along it */
+.dm-corre {
+  background: linear-gradient(90deg, currentColor 8px, transparent 8px) 0 0 / 24px 100%;
+  animation: dm-corre 0.9s steps(6) infinite;
+}
+.dm-regresa {
+  animation-direction: reverse;
+}
+.dm-parpadea {
+  background: linear-gradient(90deg, currentColor 12px, transparent 12px) 0 0 / 18px 100%;
+  animation: dm-parpadea 1.2s steps(1) infinite;
+}
+/* Snapped: two stubs and a spark in the gap */
+.dm-cable:has(.dm-chispa) {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.dm-corte-lado {
+  flex: 1;
+  height: 4px;
+  background: currentColor;
+}
+.dm-chispa {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  box-shadow:
+    -4px -4px 0 currentColor,
+    4px -4px 0 currentColor,
+    -4px 4px 0 currentColor,
+    4px 4px 0 currentColor;
+  animation: dm-parpadea 0.6s steps(1) infinite;
+}
+.dm-pantalla {
+  opacity: 0;
+  animation: dm-pantalla 1.5s steps(1) infinite;
+}
+.dm-pantalla-1 {
+  opacity: 1;
+}
+.dm-pantalla-2 {
+  animation-delay: 0.5s;
+}
+.dm-pantalla-3 {
+  animation-delay: 1s;
+}
+@keyframes dm-corre {
+  to {
+    background-position: 24px 0;
+  }
+}
+@keyframes dm-parpadea {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes dm-pantalla {
+  0% {
+    opacity: 1;
+  }
+  33.4% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-corre,
+  .dm-parpadea,
+  .dm-chispa,
+  .dm-pantalla {
+    animation: none;
+  }
+}

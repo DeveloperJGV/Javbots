@@ -23,6 +23,9 @@ export interface Guia {
   siAmarillo: string;
 }
 
+/** The line of a piece nobody has checked yet (the office just started). */
+export const SIN_REVISAR = 'Aún no se revisa';
+
 export const GUIAS: Readonly<Record<string, Guia>> = {
   servidor: {
     que: 'El programa que mueve la oficina: si esta página se ve, está prendido.',
@@ -156,7 +159,7 @@ export const GUIAS: Readonly<Record<string, Guia>> = {
       'Entra, pero lento: casi siempre es que va por la IP de casa y no por Tailscale (paso 3).',
   },
   'otra-enlace': {
-    que: 'herdr con las dos máquinas enlazadas: desde una ves y manejas las pestañas de la otra.',
+    que: 'herdr con las dos máquinas enlazadas: desde una ves y manejas las pestañas de la otra. Se revisa cada sentido por separado.',
     pasos: [
       {
         texto: 'La otra máquina agregada en el herdr de esta: `herdr machine add <alias ssh>`.',
@@ -209,7 +212,7 @@ export const GUIAS: Readonly<Record<string, Guia>> = {
       },
       {
         texto:
-          'La oficina solo escucha dentro de su máquina. Para que la otra llegue hace falta una red privada o un túnel (por ejemplo, reenviar el puerto por SSH). Prende eso y revisa.',
+          'La oficina solo escucha dentro de su máquina, así que se le pregunta por SSH (pon "ssh" en los ajustes). Para abrir su página desde aquí haría falta un camino directo, como reenviar el puerto por SSH.',
         accion: 'revisar',
       },
     ],

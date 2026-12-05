@@ -3,6 +3,7 @@ import type {
   PiezaConexion as Pieza,
   TableroConexiones,
 } from '../../../core/src/messages.js';
+import { SIN_REVISAR } from '../guia/guias.js';
 import { STATE_ORDER } from './constants.js';
 
 /** "hace 5 min", "hace 3 h", "hace 2 días"; empty without a date. */
@@ -102,6 +103,81 @@ export function porQueNoOtra(t: TableroConexiones): string | null {
   const o = t.otraOficina;
   if (!o.configurada)
     return 'Sin configurar: pon su dirección en los ajustes del HQ (mira la guía de «Red hasta la otra máquina»).';
-  if (o.estado !== 'ok' || !o.url) return 'No responde ahora: mira la guía de esa fila.';
+  if (o.estado === 'ok' && !o.url)
+    return `${o.nombre} contesta, pero solo desde su propia máquina: desde aquí no hay camino directo para abrirla.`;
+  if (o.estado !== 'ok') return 'No responde ahora: mira la guía de esa fila.';
   return null;
+}
+
+/** One line between the two machines in the «las dos máquinas» scene. */
+export interface Enlace {
+  /** The board's piece behind it (its guide opens on a click). */
+  id: string;
+  titulo: string;
+  /** Which way it goes: from this machine, back to it, or both. */
+  sentido: 'ida' | 'vuelta' | 'ambos';
+  estado: 'ok' | 'warn' | 'off' | 'pendiente';
+  pieza: Pieza;
+}
+
+export interface DosMaquinasVista {
+  enlaces: Enlace[];
+  /** The worst of the lines: what the headline is painted with. */
+  estado: Enlace['estado'];
+  titular: string;
+}
+
+const ENLACES: ReadonlyArray<{
+  id: string;
+  sentido: Enlace['sentido'];
+  titulo: (esta: string, otra: string) => string;
+}> = [
+  { id: 'otra-tailscale', sentido: 'ambos', titulo: () => 'Red privada (Tailscale)' },
+  { id: 'otra-ssh', sentido: 'ida', titulo: (_, otra) => `Entrar a ${otra} (SSH)` },
+  { id: 'otra-enlace', sentido: 'ida', titulo: (_, otra) => `Terminales de ${otra} (herdr)` },
+  {
+    id: 'otra-enlace-vuelta',
+    sentido: 'vuelta',
+    titulo: (esta) => `Terminales de ${esta} (herdr)`,
+  },
+  { id: 'otra-teclado', sentido: 'ambos', titulo: () => 'Teclado compartido' },
+  { id: 'otra-oficina', sentido: 'ambos', titulo: () => 'Las dos oficinas' },
+];
+
+/** "a", "a y b", "a, b y c" */
+const enumerar = (v: string[]): string =>
+  v.length < 2 ? (v[0] ?? '') : `${v.slice(0, -1).join(', ')} y ${v[v.length - 1]}`;
+
+/**
+ * The scene of the two machines out of the board's pieces: its lines and a headline that counts only them (accounts
+ * and rooms don't). Null when this office doesn't check the way to the other one.
+ */
+export function dosMaquinas(t: TableroConexiones): DosMaquinasVista | null {
+  if (!t.piezas.some((p) => p.id === 'otra-tailscale')) return null;
+  const enlaces: Enlace[] = [];
+  for (const e of ENLACES) {
+    const pieza = t.piezas.find((p) => p.id === e.id);
+    if (!pieza || pieza.estado === 'idea') continue;
+    enlaces.push({
+      id: e.id,
+      sentido: e.sentido,
+      titulo: e.titulo(t.estaOficina.nombre, t.otraOficina.nombre),
+      estado: pieza.detalle === SIN_REVISAR ? 'pendiente' : pieza.estado,
+      pieza,
+    });
+  }
+  if (enlaces.some((e) => e.estado === 'pendiente'))
+    return { enlaces, estado: 'pendiente', titular: 'Revisando la conexión…' };
+  const faltan = enlaces.filter((e) => e.estado !== 'ok');
+  const estado = faltan.some((e) => e.estado === 'off') ? 'off' : faltan.length ? 'warn' : 'ok';
+  const cuales = enumerar(faltan.map((e) => e.titulo));
+  return {
+    enlaces,
+    estado,
+    titular: !faltan.length
+      ? 'Todo conectado'
+      : faltan.length === 1
+        ? `Falta 1 cosa: ${cuales}`
+        : `Faltan ${faltan.length} cosas: ${cuales}`,
+  };
 }

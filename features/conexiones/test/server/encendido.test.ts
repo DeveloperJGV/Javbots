@@ -12,6 +12,7 @@ import {
   type Encendido,
   esIpLocal,
   leerHerdr,
+  leerHerdrVuelta,
   leerProcesosHerdr,
   leerServidorHerdr,
   leerSsh,
@@ -146,32 +147,40 @@ describe('SSH hacia la otra', () => {
 });
 
 const lista = (...m: Array<Record<string, unknown>>) => ok(JSON.stringify(m));
+const ENTRADA_ALLA = { id: 'id-pc', label: 'PC', target: 'pc-prueba', enabled: true };
 const herdr = (over: Partial<Parameters<typeof leerHerdr>[0]> = {}) =>
   leerHerdr({
     o: O,
     lista: lista({ id: 'id-mac', label: 'MAC', target: 'mac-prueba', enabled: true }),
-    estado: lista({ id: 'id-mac', label: 'MAC', status: 'ok' }),
-    remota: ok(
-      `herdr 1.0.0\n${JSON.stringify([{ id: 'id-pc', label: 'PC', target: 'pc-prueba', enabled: true }])}`,
-    ),
+    estado: lista({ id: 'id-mac', label: 'MAC', status: 'reachable' }),
+    ssh: 'mac-prueba',
+    version: '1.0.0',
+    remota: ok(`herdr 1.0.0\n${JSON.stringify([ENTRADA_ALLA])}`),
+    ...over,
+  });
+const vuelta = (over: Partial<Parameters<typeof leerHerdrVuelta>[0]> = {}) =>
+  leerHerdrVuelta({
+    o: O,
+    remota: ok(`herdr 1.0.0\n${JSON.stringify([ENTRADA_ALLA])}`),
+    estadoAlla: lista({ id: 'id-pc', status: 'reachable' }),
     yo: ['pc-prueba'],
     servidor: {
       estado: 'ok',
       detalle: 'el servidor de herdr de aquí corre desde el escritorio (sesión 1)',
     },
-    plataforma: 'win32',
-    ssh: 'mac-prueba',
-    version: '1.0.0',
     ...over,
   });
+const INCOMPATIBLE =
+  'remote Herdr server is stopped or incompatible; run `herdr --remote mac-prueba`';
+const SONDA_BUENA = ok('status: running\nversion: 1.0.0\ncompatible: yes\n');
 
-describe('herdr enlazando las dos', () => {
-  it('verde: agregada y activada aquí y allá, servidor desde el escritorio', () => {
-    const r = herdr();
-    expect(r.estado).toBe('ok');
-    expect(r.detalle).toContain('Mac activada aquí');
-    expect(r.detalle).toContain('esta máquina activada en Mac');
-    expect(r.arreglo).toBeUndefined();
+describe('herdr, cada sentido por separado', () => {
+  it('verde: agregada, activada y contestando en los dos sentidos', () => {
+    expect(herdr()).toEqual({ estado: 'ok', detalle: 'Mac activada aquí y contesta' });
+    const v = vuelta();
+    expect(v.estado).toBe('ok');
+    expect(v.detalle).toContain('Mac tiene esta máquina activada');
+    expect(v.arreglo).toBeUndefined();
   });
   it('distingue «no agregada», «agregada pero desactivada» y «activada», con su comando', () => {
     const no = herdr({ lista: lista() });
@@ -185,46 +194,56 @@ describe('herdr enlazando las dos', () => {
     expect(des.detalle).toContain('agregada pero desactivada aquí');
     expect(des.arreglo).toContain('Aquí, en una terminal: `herdr machine enable id-mac`.');
   });
-  it('caso de hoy: esta máquina desactivada en el herdr de la otra (visto por SSH)', () => {
-    const r = herdr({
-      remota: ok(
-        JSON.stringify([{ id: 'id-pc', label: 'PC', target: 'pc-prueba', enabled: false }]),
-      ),
+  it('esta máquina desactivada en el herdr de la otra (visto por SSH)', () => {
+    const r = vuelta({
+      remota: ok(JSON.stringify([{ ...ENTRADA_ALLA, enabled: false }])),
     });
     expect(r).toMatchObject({ estado: 'off', paso: 1 });
-    expect(r.detalle).toContain('en Mac esta máquina está desactivada');
+    expect(r.detalle).toContain('En Mac esta máquina está desactivada');
     expect(r.arreglo).toContain('En Mac, en una terminal: `herdr machine enable id-pc`.');
   });
-  it('activada, pero herdr no habla con el de allá: amarillo, con lo que herdr sugiere y las versiones', () => {
+  it('`machine status` marca error pero la prueba directa entra: verde, y lo dice', () => {
     const r = herdr({
-      estado: falla('', {
-        salida: JSON.stringify([
-          {
-            id: 'id-mac',
-            status: 'error',
-            error: 'remote Herdr server is stopped; run `herdr --remote mac-prueba`',
-          },
-        ]),
-      }),
-      remota: ok(
-        `herdr 0.9.0\n${JSON.stringify([{ id: 'id-pc', target: 'pc-prueba', enabled: true }])}`,
-      ),
+      estado: lista({ id: 'id-mac', status: 'error', error: INCOMPATIBLE }),
+      sonda: SONDA_BUENA,
+    });
+    expect(r.estado).toBe('ok');
+    expect(r.detalle).toContain('la prueba directa sí entra');
+    expect(r.arreglo).toBeUndefined();
+  });
+  it('ni la prueba directa entra: amarillo, con lo que herdr sugiere y las versiones', () => {
+    const r = herdr({
+      estado: lista({ id: 'id-mac', status: 'error', error: INCOMPATIBLE }),
+      sonda: falla('no server'),
+      remota: ok(`herdr 0.9.0\n${JSON.stringify([ENTRADA_ALLA])}`),
     });
     expect(r).toMatchObject({ estado: 'warn', paso: 2 });
-    expect(r.detalle).toContain('«remote Herdr server is stopped»');
+    expect(r.detalle).toContain('«remote Herdr server is stopped or incompatible»');
     expect(r.detalle).toContain('herdr 1.0.0 aquí y 0.9.0 en Mac');
     expect(r.arreglo?.join(' ')).toContain('`herdr --remote mac-prueba`');
     expect(r.arreglo?.join(' ')).toContain('`herdr update`');
+    expect(
+      herdr({
+        estado: lista({ id: 'id-mac', status: 'error' }),
+        sonda: ok('status: running\ncompatible: no\n'),
+      }).estado,
+    ).toBe('warn');
+  });
+  it('la vuelta: el error de allá se desmiente con su prueba directa, o queda en amarillo', () => {
+    const estadoAlla = lista({ id: 'id-pc', status: 'error', error: 'timed out' });
+    expect(vuelta({ estadoAlla, sondaAlla: SONDA_BUENA }).estado).toBe('ok');
+    const r = vuelta({ estadoAlla });
+    expect(r).toMatchObject({ estado: 'warn', paso: 2 });
+    expect(r.detalle).toContain('«timed out»');
   });
   it('sin SSH no se ve el otro lado: amarillo', () => {
-    const r = herdr({ remota: null });
+    const r = vuelta({ remota: null });
     expect(r.estado).toBe('warn');
-    expect(r.detalle).toContain('sin SSH no puedo ver');
+    expect(r.detalle).toContain('Sin SSH no puedo ver');
   });
   it('el servidor de aquí levantado por SSH (sesión 0): rojo con la receta', () => {
-    const procs = leerProcesosHerdr('500|0|\r\n');
-    const s = leerServidorHerdr(procs);
-    const r = herdr({ servidor: s });
+    const s = leerServidorHerdr(leerProcesosHerdr('500|0|\r\n'));
+    const r = vuelta({ servidor: s });
     expect(r).toMatchObject({ estado: 'off', paso: 3 });
     expect(r.detalle).toContain('sesión 0');
     expect(r.arreglo?.join(' ')).toContain('`herdr server stop`');
@@ -319,7 +338,16 @@ describe('Teclado compartido (Deskflow)', () => {
 function sistema(
   over: Partial<
     Record<
-      'tailscale' | 'ssh' | 'sshRemoto' | 'lista' | 'estado' | 'ps' | 'tasklist' | 'version',
+      | 'tailscale'
+      | 'ssh'
+      | 'sshRemoto'
+      | 'estadoAlla'
+      | 'sonda'
+      | 'lista'
+      | 'estado'
+      | 'ps'
+      | 'tasklist'
+      | 'version',
       Salida
     >
   > = {},
@@ -334,13 +362,19 @@ function sistema(
       corridos.push([bins[0] ?? '', ...args]);
       const b = bins[0] ?? '';
       if (b === 'tailscale') return over.tailscale ?? ts();
-      if (b === 'ssh')
-        return args.at(-1) === 'true'
-          ? (over.ssh ?? ok(''))
-          : (over.sshRemoto ??
-              ok(
-                `herdr 1.0.0\n${JSON.stringify([{ id: 'id-pc', target: 'pc-prueba', enabled: true }])}`,
-              ));
+      if (b === 'ssh') {
+        const remoto = args.at(-1) ?? '';
+        if (remoto === 'true') return over.ssh ?? ok('');
+        if (remoto.includes('machine status'))
+          return over.estadoAlla ?? lista({ id: 'id-pc', status: 'reachable' });
+        return (
+          over.sshRemoto ??
+          ok(
+            `herdr 1.0.0\n${JSON.stringify([{ id: 'id-pc', target: 'pc-prueba', enabled: true }])}`,
+          )
+        );
+      }
+      if (b === 'herdr' && args[0] === '--machine') return over.sonda ?? falla('no server');
       if (b === 'herdr' && args[0] === '--version') return over.version ?? ok('herdr 1.0.0');
       if (b === 'herdr' && args[1] === 'list')
         return over.lista ?? lista({ id: 'id-mac', target: 'mac-prueba', enabled: true });
@@ -365,16 +399,21 @@ function sistema(
   return { sis, corridos, tocados };
 }
 
-describe('revisarEncendido: las cuatro piezas en una vuelta', () => {
-  it('todo prendido: cuatro verdes, solo lectura y con tiempo límite', async () => {
+describe('revisarEncendido: todas las piezas en una vuelta', () => {
+  it('el falso error de `machine status` se desmiente con la prueba de solo lectura', async () => {
+    const { sis, corridos } = sistema({
+      estado: lista({ id: 'id-mac', status: 'error', error: 'stopped or incompatible' }),
+      sonda: ok('status: running\ncompatible: yes\n'),
+    });
+    expect((await revisarEncendido(O, sis)).herdr.estado).toBe('ok');
+    expect(corridos.map((c) => c.join(' '))).toContain('herdr --machine id-mac status server');
+  });
+  it('todo prendido: cinco verdes, solo lectura y con tiempo límite', async () => {
     const { sis, corridos, tocados } = sistema();
     const e = await revisarEncendido(O, sis);
-    expect([e.tailscale.estado, e.ssh.estado, e.herdr.estado, e.teclado.estado]).toEqual([
-      'ok',
-      'ok',
-      'ok',
-      'ok',
-    ]);
+    expect(Object.values(e).map((r) => r.estado)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
+    // With nothing wrong there is no direct probe
+    expect(corridos.some((c) => c[1] === '--machine')).toBe(false);
     expect(tocados).toEqual(['100.64.0.2:24800']);
     const planos = corridos.map((c) => c.join(' '));
     expect(planos).toContain('tailscale status --json');
@@ -408,7 +447,7 @@ describe('revisarEncendido: las cuatro piezas en una vuelta', () => {
     const e = await revisarEncendido(O, sis);
     expect(e.ssh.estado).toBe('off');
     expect(corridos.filter((c) => c[0] === 'ssh')).toHaveLength(1);
-    expect(e.herdr.detalle).toContain('sin SSH');
+    expect(e.herdrVuelta.detalle).toContain('Sin SSH');
   });
   it('en macOS no busca la sesión del servidor (es cosa de Windows) y busca Deskflow con pgrep', async () => {
     const { sis, corridos } = sistema({}, 'darwin');
@@ -466,7 +505,7 @@ describe('el tablero con el encendido', () => {
     });
   });
 
-  it('cuatro renglones en el grupo de la otra máquina, en orden de encendido, con su arreglo; el reloj no repite comandos', async () => {
+  it('cinco renglones en el grupo de la otra máquina, en orden de encendido, con su arreglo; el reloj no repite comandos', async () => {
     let llamadas = 0;
     let reloj = AHORA;
     const rojo: Encendido = {
@@ -478,6 +517,7 @@ describe('el tablero con el encendido', () => {
         paso: 1,
         arreglo: ['`herdr machine enable id-mac`'],
       },
+      herdrVuelta: { estado: 'ok', detalle: 'llega' },
       teclado: { estado: 'warn', detalle: 'IP de casa', paso: 2, arreglo: ['usa Tailscale'] },
     };
     const c: Comprobador = {
@@ -516,6 +556,7 @@ describe('el tablero con el encendido', () => {
       'otra-tailscale',
       'otra-ssh',
       'otra-enlace',
+      'otra-enlace-vuelta',
       'otra-teclado',
       'otra-red',
       'otra-oficina',

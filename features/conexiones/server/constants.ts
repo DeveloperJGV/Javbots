@@ -20,6 +20,7 @@ export const ENCENDIDO_FILAS = {
   tailscale: 'otra-tailscale',
   ssh: 'otra-ssh',
   herdr: 'otra-enlace',
+  herdrVuelta: 'otra-enlace-vuelta',
   teclado: 'otra-teclado',
 } as const;
 export const ENCENDIDO_IDS: ReadonlySet<string> = new Set(Object.values(ENCENDIDO_FILAS));

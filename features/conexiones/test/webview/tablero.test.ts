@@ -9,6 +9,7 @@ import {
   enOrdenDeEncendido,
   horaDigital,
   porGrupo,
+  dosMaquinas,
   porQueNoOtra,
   resumenTablero,
 } from '../../webview/connectionsText.js';
@@ -18,6 +19,7 @@ import {
   consolaVista,
   parteDeConsola,
 } from '../../webview/consolaFurniture.js';
+import { SIN_REVISAR } from '../../guia/guias.js';
 import {
   CONSOLE_BUTTON_HERE,
   CONSOLE_BUTTON_OTHER,
@@ -170,6 +172,7 @@ describe('la guía', () => {
   it('el botón de la otra oficina: sin configurar, caída o lista para abrir', () => {
     expect(porQueNoOtra(tablero([]))).toBeNull();
     expect(porQueNoOtra(tablero([], { estado: 'off', url: undefined }))).toContain('No responde');
+    expect(porQueNoOtra(tablero([], { url: undefined }))).toContain('no hay camino directo');
     expect(
       porQueNoOtra(tablero([], { configurada: false, estado: 'off', url: undefined })),
     ).toContain('Sin configurar');
@@ -258,5 +261,54 @@ describe('los stores', () => {
     });
     expect(mandoStore.get().revelados).toEqual({});
     expect(mandoStore.get().candadoHasta).toBeUndefined();
+  });
+});
+
+describe('las dos máquinas: enlaces y titular', () => {
+  const IDS = [
+    'otra-tailscale',
+    'otra-ssh',
+    'otra-enlace',
+    'otra-enlace-vuelta',
+    'otra-teclado',
+    'otra-oficina',
+  ];
+  const con = (cambios: Record<string, Partial<PiezaConexion>> = {}) =>
+    dosMaquinas(
+      tablero([
+        ...IDS.map((id) => p(id, 'ok', 'otra', cambios[id])),
+        p('spotify', 'off', 'cuartos'),
+      ]),
+    );
+
+  it('todo verde: «Todo conectado», sin contar los cuartos', () => {
+    const v = con()!;
+    expect(v.titular).toBe('Todo conectado');
+    expect(v.estado).toBe('ok');
+    expect(v.enlaces.map((e) => e.id)).toEqual(IDS);
+    expect(v.enlaces[3]).toMatchObject({
+      sentido: 'vuelta',
+      titulo: 'Terminales de Windows (herdr)',
+    });
+  });
+  it('una falla dice cuál; varias, cuántas y cuáles, y manda el color peor', () => {
+    expect(con({ 'otra-teclado': { estado: 'warn' } })).toMatchObject({
+      estado: 'warn',
+      titular: 'Falta 1 cosa: Teclado compartido',
+    });
+    expect(
+      con({ 'otra-teclado': { estado: 'warn' }, 'otra-ssh': { estado: 'off' } }),
+    ).toMatchObject({
+      estado: 'off',
+      titular: 'Faltan 2 cosas: Entrar a Mac (SSH) y Teclado compartido',
+    });
+  });
+  it('antes de la primera revisión dice que está revisando', () => {
+    const v = con({ 'otra-ssh': { estado: 'warn', detalle: SIN_REVISAR } })!;
+    expect(v.titular).toBe('Revisando la conexión…');
+    expect(v.estado).toBe('pendiente');
+  });
+  it('sin la revisión del camino no hay escena', () => {
+    expect(dosMaquinas(tablero([p('otra-red', 'ok', 'otra')]))).toBeNull();
   });
 });

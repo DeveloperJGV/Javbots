@@ -3,6 +3,16 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 5 de diciembre de 2026
+
+- **Las dos máquinas de un vistazo.** En el HQ, la pestaña Conexiones empieza con las dos computadoras frente a frente
+  y un cable por cada forma de estar enlazadas: corren paquetes cuando está bien, parpadea cuando falla y se parte
+  cuando está cortado. Arriba dice «Todo conectado» o qué falta, y tocar un cable abre su guía.
+- **La otra oficina contesta aunque solo escuche en su máquina.** Si no hay camino directo, se le pregunta por SSH,
+  sin abrir ningún puerto.
+- **herdr ya no sale ámbar sin motivo.** Se revisa cada sentido por separado y, si herdr dice que falla, se prueba el
+  enlace de verdad antes de creerle.
+
 ## 4 de diciembre de 2026
 
 - **Encendido revisa la otra máquina de verdad.** En Conexiones, la vista «Encendido» trae cuatro renglones nuevos,
