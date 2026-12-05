@@ -54,6 +54,92 @@ export function floorRows<T extends { level: number }>(topDown: readonly T[], co
   return rows;
 }
 
+/** Turns '#' rows into pixel runs (one per lit stretch). */
+function runsOf(rows: readonly string[]): PixelRuns {
+  const runs: PixelRuns = [];
+  rows.forEach((line, y) => {
+    for (const m of line.matchAll(/#+/g)) runs.push([m.index ?? 0, y, m[0].length]);
+  });
+  return runs;
+}
+
+/** 7×10 padlock for a guarded floor's button: shackle, body, keyhole (or, open, the shackle up and loose). */
+export const LOCK_W = 7;
+export const LOCK_H = 10;
+const LOCK_BODY_ROWS = [
+  '.......',
+  '.......',
+  '.......',
+  '.......',
+  '.......',
+  '#######',
+  '#######',
+  '#######',
+  '#######',
+  '#######',
+];
+export const LOCK_PARTS: Record<
+  'cerrado' | 'abierto',
+  { shackle: PixelRuns; body: PixelRuns; shade: PixelRuns; hole: PixelRuns }
+> = {
+  cerrado: {
+    shackle: runsOf(['.......', '..###..', '.#...#.', '.#...#.', '.#...#.']),
+    body: runsOf(LOCK_BODY_ROWS),
+    shade: runsOf([
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '#######',
+    ]),
+    hole: runsOf([
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '...#...',
+      '...#...',
+      '.......',
+      '.......',
+    ]),
+  },
+  abierto: {
+    shackle: runsOf(['..###..', '.#...#.', '.#...#.', '.#.....', '.#.....']),
+    body: runsOf(LOCK_BODY_ROWS),
+    shade: runsOf([
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '#######',
+    ]),
+    hole: runsOf([
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '.......',
+      '..###..',
+      '..###..',
+      '.......',
+      '.......',
+    ]),
+  },
+};
+
 /** 5×3 arrows for the display. */
 export const ARROW_UP: PixelRuns = [
   [2, 0, 1],

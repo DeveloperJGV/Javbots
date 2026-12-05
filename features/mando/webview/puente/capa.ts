@@ -13,7 +13,7 @@ import {
   PUENTE,
   TALLER_FORMAS,
 } from '../constants.js';
-import { hash, Lienzo } from '../personajes/lienzo.js';
+import { Lienzo } from '../personajes/lienzo.js';
 import { CONSOLAS, datoConsola, type FuentesPuente } from './datos.js';
 import {
   acomodaEstante,
@@ -34,6 +34,7 @@ import {
   pantallaConsola,
   pantallaGrande,
   type RenglonPantalla,
+  roca,
   VENTANAS,
   WS,
 } from './dibujo.js';
@@ -218,7 +219,7 @@ export function capaPuente(e: EntradaPuente): FurnitureInstance[] {
   return out;
 }
 
-/** El espacio con estrellas en las losetas vacías del piso (fuera de los cuartos), como afuera del octágono. */
+/** La roca en las losetas vacías del piso (fuera de los cuartos), como afuera del octágono: es el sótano. */
 let espacio: { mapa: TileType[][]; sprite: SpriteData } | null = null;
 export function espacioPiso(mapa: TileType[][]): FurnitureInstance | null {
   const rows = mapa.length;
@@ -233,7 +234,7 @@ export function espacioPiso(mapa: TileType[][]): FurnitureInstance | null {
           for (let x = 0; x < TILE; x++) {
             const X = k * TILE + x;
             const Y = r * TILE + y;
-            c.p(X, Y, hash(X, Y) > 0.985 ? PUENTE.star : PUENTE.bg);
+            c.p(X, Y, roca(X, Y));
           }
       }
     espacio = { mapa, sprite: c.sprite() };

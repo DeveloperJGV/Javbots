@@ -1,5 +1,8 @@
 /** The HQ floor (features/mando): the pieces that open the panel and the panel's parts. */
 
+/** The HQ floor's id, as the server declares it (features/mando/server/constants.ts MANDO_FLOOR_ID). */
+export const MANDO_PISO_ID = 'mando';
+
 /** The guide in the middle of the floor. */
 export const MANDO_GUIDE = 'MANDO_GUIDE';
 /** The main piece of each part of the floor. */
@@ -262,6 +265,10 @@ export const FLOTANTE_CUADRO = '#9ff4ff';
 export const FLOTANTE_CUADRO_SOMBRA = '#3aa9c4';
 export const FLOTANTE_CUADRO_PECHO = '#38c5e6';
 export const AVISO_CLARO = '#ffd6f6';
+/** Los ayudantes contentos (destellos), dormidos (la luz baja a este tono) y sus «z». */
+export const CONTENTO = '#7dffb0';
+export const DORMIDO = '#0b1020';
+export const ZETA = '#b9c6ff';
 
 /** El ayudante bajito con ruedas: cuerpo, pantalla, antena y lupa. */
 export const RODANTE: Record<string, string> = {
@@ -392,6 +399,20 @@ export const VENTANA_LETRERO = {
 } as const;
 
 /** Colores sueltos de la maqueta (los demás son PUENTE y TUBO). */
+/**
+ * El HQ es el sótano, la base secreta: alrededor del Puente hay roca (en capas, con motas, grietas y algún cristal) en
+ * vez del espacio, y las dos ventanas del muro dan al túnel, con sus lámparas que se prenden en fila.
+ */
+export const ROCA = {
+  capas: ['#14161b', '#1a1d23', '#101216'],
+  mota: '#262a32',
+  grieta: '#07080a',
+  cristal: '#2c6f8c',
+  tuboTunel: '#3b4252',
+  lampara: '#ffb84a',
+  lamparaApagada: '#4a3112',
+} as const;
+
 export const PUENTE_MAQUETA = {
   faceLine: '#1e5a8a',
   glass: '#020309',

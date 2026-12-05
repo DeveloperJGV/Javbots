@@ -8,8 +8,12 @@ import {
   floorCaption,
   floorRows,
   ledText,
+  LOCK_H,
+  LOCK_PARTS,
+  LOCK_W,
   pixelDisc,
 } from '../src/components/elevatorParts.js';
+import { floorLocksStore, setFloorLock } from '../src/floorLocks.js';
 
 // The elevator plate (components/Elevator.tsx): the round buttons' pixel discs, the display's arrow, the caption
 // under it and the order of the floor buttons.
@@ -94,4 +98,20 @@ test('floor buttons are drawn in LED pixels; unknown letters fall back to the fo
   assert.equal(ledText('HQ')?.w, 11, 'a feature floor can name its button in LED letters');
   assert.equal(ledText('TL'), null);
   assert.equal(ledText(''), null);
+});
+
+test('a guarded floor gets a padlock, closed or open, inside its 7x10 box; null takes it away', () => {
+  for (const lock of ['cerrado', 'abierto'] as const)
+    for (const runs of Object.values(LOCK_PARTS[lock]))
+      for (const [x, y, w] of runs) assert.ok(x >= 0 && y >= 0 && x + w <= LOCK_W && y < LOCK_H);
+  let calls = 0;
+  const off = floorLocksStore.subscribe(() => calls++);
+  setFloorLock('sotano', 'cerrado');
+  setFloorLock('sotano', 'cerrado');
+  assert.equal(floorLocksStore.get().sotano, 'cerrado');
+  setFloorLock('sotano', 'abierto');
+  setFloorLock('sotano', null);
+  assert.equal(floorLocksStore.get().sotano, undefined);
+  assert.equal(calls, 3, 'the same lock twice tells nobody');
+  off();
 });

@@ -1,6 +1,6 @@
 # HQ (feature opcional)
 
-Un piso propio de la oficina, arriba del piso Personal y abajo de la azotea, con **el guía** en el centro: una figura
+Un piso propio de la oficina, en el sótano (abajo de la planta baja: no cualquiera baja), con **el guía** en el centro: una figura
 holográfica dentro de un tubo de energía. Un clic en el guía abre el panel del HQ. Alrededor quedan los cuartos que
 el panel va a llenar por partes:
 
@@ -136,6 +136,11 @@ cambiarla pide la de ahora. Abierto con ella:
 Del candado se guarda solo un hash scrypt con sal en `~/.pixel-agents/mando-candado.json`, nunca la clave, y nada de
 eso va a los logs ni a los mensajes. Después de 3 intentos fallidos hay que esperar: 30 s, y luego el doble cada vez,
 hasta 15 min. La cuenta vive en memoria y empieza de nuevo al reiniciar el servidor.
+
+**El candado en el elevador.** Con clave puesta, el botón del HQ lleva un candado al lado (`webview-ui/src/floorLocks.ts`,
+que alimenta `useMando.ts`): cerrado, o abierto con una luz verde mientras esta página lo tiene abierto. Solo se ve:
+todavía no impide bajar. El botón dice «HQ»; con `ajustes.botonPiso: "S"` en `mando.json` dice «S», como cualquier
+sótano (se lee al arrancar).
 
 El HQ no crea, cambia ni avisa nada de otros lugares: lee con la misma sesión de Google de la oficina (o la fuente
 simulada) cada 10 minutos, al abrir la pestaña o con «Actualizar». Un nombre que no existe en Google se marca en el
