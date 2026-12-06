@@ -248,6 +248,46 @@ export const SPOTIFY_FETCH_TIMEOUT_MS = 8_000;
 /** The music log (~/.pixel-agents): song changes, rhythm and why, 429s, budget. Rotated to `.1` past this size. */
 export const MUSIC_LOG_FILE = 'musica-bitacora.log';
 export const MUSIC_LOG_MAX_BYTES = 256 * 1024;
+/**
+ * GET /api/music/now: Spotify repeating the same song without moving for this long (since its first repeated answer)
+ * stops counting as alive (`fresh: false`, reason "frozen"). A normal song end, where Spotify takes 1-3 s to turn,
+ * stays under it.
+ */
+export const SPOTIFY_FROZEN_AFTER_MS = 6_000;
+/** This many questions in a row without a good answer: "Spotify no contesta". */
+export const SPOTIFY_NO_ANSWER_AFTER = 2;
+
+// ── Optional second account (read-only, asked only while the main one is quiet or stuck) ──
+/** What it may do: read what plays. Nothing else (no commands, no lists). */
+export const SPOTIFY_GUEST_SCOPES = 'user-read-playback-state user-read-currently-playing';
+/** Default labels of the two accounts (music.json `spotifyMainLabel` / `spotifyGuestLabel` change them). */
+export const MUSIC_MAIN_LABEL = 'principal';
+export const MUSIC_GUEST_LABEL = 'invitada';
+export const MUSIC_ACCOUNT_LABEL_MAX = 24;
+/** The login link's `account` value for the second account. */
+export const SPOTIFY_GUEST_ACCOUNT = 'guest';
+/** Both accounts quiet: the second one is asked at most this often (the main one keeps its own rhythm). */
+export const SPOTIFY_GUEST_IDLE_CHECK_MS = 30_000;
+/** The second account plays: the main one is still asked this often, to take over as soon as it plays. */
+export const SPOTIFY_MAIN_CHECK_WHILE_GUEST_MS = 60_000;
+/** Reason of a refused command while the second account plays (the buttons only drive the main account). */
+export const GUEST_CONTROL_REFUSED = 'Suena la otra cuenta: los botones solo mandan a la principal';
+
+// ── Lyrics translated to Spanish (Google's free endpoint, no key, unofficial) ──
+export const TRANSLATE_URL = 'https://translate.googleapis.com/translate_a/single';
+/**
+ * `off` turns translation off (the tests set it: they never reach Google); a local URL (http://127.0.0.1:<port>)
+ * points it at a double (the isolated test office).
+ */
+export const TRANSLATE_URL_ENV = 'JAVBOTS_TRANSLATE_URL';
+export const TRANSLATE_TARGET = 'es';
+export const TRANSLATE_TIMEOUT_MS = 8_000;
+/** Cached translations, one file per song, in ~/.pixel-agents/<this>; the oldest go past the max. */
+export const TRANSLATE_CACHE_DIR = 'musica-traducciones';
+export const TRANSLATE_CACHE_MAX_FILES = 500;
+/** The request's longest text (characters): a whole song fits; past it, no translation. */
+export const TRANSLATE_MAX_CHARS = 12_000;
+
 /** Volume buttons without the extension: percent per press. */
 export const SPOTIFY_VOLUME_STEP = 10;
 

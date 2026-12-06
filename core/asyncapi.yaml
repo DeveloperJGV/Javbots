@@ -7018,6 +7018,24 @@ components:
           description: Where the current track comes from.
           type: string
           enum: [extension, spotify]
+        spotifyGuestConnected:
+          description: >-
+            The optional second Spotify account (read-only: what plays, never a command) is connected. Absent
+            when the office has no Spotify app configured.
+          type: boolean
+        spotifyGuestLabel:
+          description: What the second account is called ("invitada" unless music.json says otherwise).
+          type: string
+        spotifyAccount:
+          description: >-
+            Label of the account the current track comes from, when the Web API is the source
+            ("principal", "invitada").
+          type: string
+        reason:
+          description: >-
+            Why there are no lyrics or no live song right now, in a short Spanish line ("Spotify no
+            avanza…", "Pausa por tope de llamadas hasta las 18:40"). Absent when all is well.
+          type: string
 
     RefreshConcerts:
       description: Read the concerts calendar again now. Privileged connections only.
@@ -7065,6 +7083,11 @@ components:
       properties:
         type:
           const: disconnectSpotify
+        account:
+          description: >-
+            Absent: the main account. `guest`: only the optional second account (read-only) is
+            disconnected (any other value is ignored).
+          type: string
 
     # ── Playlist of the day (feature: features/musica, playlists) ──
 

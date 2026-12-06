@@ -571,6 +571,10 @@ export interface MusicStatus {
   spotifyConfigured?: boolean;
   spotifyConnected?: boolean;
   source?: AnonymousSchema_260;
+  spotifyGuestConnected?: boolean;
+  spotifyGuestLabel?: string;
+  spotifyAccount?: string;
+  reason?: string;
 }
 
 export type AnonymousSchema_260 = 'extension' | 'spotify';
@@ -582,11 +586,11 @@ export interface MusicLyrics {
   loading?: boolean;
   synced?: boolean;
   instrumental?: boolean;
-  source?: AnonymousSchema_267;
+  source?: AnonymousSchema_271;
   lines?: MusicLyricLine[];
 }
 
-export type AnonymousSchema_267 = 'spotify' | 'lrclib';
+export type AnonymousSchema_271 = 'spotify' | 'lrclib';
 
 export interface MusicLyricLine {
   text: string;
@@ -1110,7 +1114,7 @@ export interface FrascoStatus {
   type: 'frascoStatus';
   data: FrascoData;
   hoy: string;
-  frasco: AnonymousSchema_647;
+  frasco: AnonymousSchema_651;
   brilla: boolean;
   proximaCita?: FrascoCuenta;
   proximaFecha?: FrascoCuenta;
@@ -1147,29 +1151,29 @@ export interface FrascoIdea {
   link?: string | null;
   titulo: string;
   autor?: string | null;
-  origen: AnonymousSchema_588;
+  origen: AnonymousSchema_592;
   llego: string;
-  esCita: AnonymousSchema_590;
+  esCita: AnonymousSchema_594;
   lugar?: string | null;
   tipo?: string | null;
   precio?: string | null;
   porQue?: string | null;
-  estado: AnonymousSchema_595;
+  estado: AnonymousSchema_599;
   nota?: string | null;
   actualizado?: string;
 }
 
-export type AnonymousSchema_588 = 'pasada' | 'compartido' | 'manual';
+export type AnonymousSchema_592 = 'pasada' | 'compartido' | 'manual';
 
-export type AnonymousSchema_590 = 'si' | 'no' | 'revisar';
+export type AnonymousSchema_594 = 'si' | 'no' | 'revisar';
 
-export type AnonymousSchema_595 = 'vigente' | 'archivada' | 'usada';
+export type AnonymousSchema_599 = 'vigente' | 'archivada' | 'usada';
 
 export interface FrascoCita {
   id: string;
   ideaId?: string | null;
   titulo: string;
-  estado: AnonymousSchema_602;
+  estado: AnonymousSchema_606;
   fecha?: string | null;
   hora?: string | null;
   lugar?: string | null;
@@ -1181,7 +1185,7 @@ export interface FrascoCita {
   actualizado?: string;
 }
 
-export type AnonymousSchema_602 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
+export type AnonymousSchema_606 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
 
 export interface FrascoPasos {
   propuesta?: string;
@@ -1195,17 +1199,17 @@ export interface FrascoFecha {
   id: string;
   que: string;
   fecha: string;
-  repite: AnonymousSchema_620;
+  repite: AnonymousSchema_624;
   confirmada: boolean;
-  origen: AnonymousSchema_622;
+  origen: AnonymousSchema_626;
   eventoId?: string | null;
   nota?: string | null;
   actualizado?: string;
 }
 
-export type AnonymousSchema_620 = 'anual' | 'mensual' | 'no';
+export type AnonymousSchema_624 = 'anual' | 'mensual' | 'no';
 
-export type AnonymousSchema_622 = 'calendario' | 'manual';
+export type AnonymousSchema_626 = 'calendario' | 'manual';
 
 export interface FrascoRecuerdo {
   id: string;
@@ -1218,7 +1222,7 @@ export interface FrascoRecuerdo {
 
 export interface FrascoAviso {
   id: string;
-  tipo: AnonymousSchema_635;
+  tipo: AnonymousSchema_639;
   cuando: string;
   texto: string;
   ideaId?: string | null;
@@ -1226,18 +1230,18 @@ export interface FrascoAviso {
   visto?: string | null;
 }
 
-export type AnonymousSchema_635 = 'cita' | 'detallito' | 'fecha' | 'resumen';
+export type AnonymousSchema_639 = 'cita' | 'detallito' | 'fecha' | 'resumen';
 
 export interface FrascoPasada {
   cuando: string;
-  resultado: AnonymousSchema_643;
+  resultado: AnonymousSchema_647;
   nuevas: number;
   motivo?: string | null;
 }
 
-export type AnonymousSchema_643 = 'ok' | 'no-corrio';
+export type AnonymousSchema_647 = 'ok' | 'no-corrio';
 
-export type AnonymousSchema_647 = 'lleno' | 'medio' | 'vacio';
+export type AnonymousSchema_651 = 'lleno' | 'medio' | 'vacio';
 
 export interface FrascoCuenta {
   titulo: string;
@@ -2444,13 +2448,14 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1324;
+  action: AnonymousSchema_1328;
 }
 
-export type AnonymousSchema_1324 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1328 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
+  account?: string;
 }
 
 export interface PlaylistCommand {

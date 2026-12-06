@@ -39,6 +39,13 @@ export interface SpotifyApiOptions {
   sleep?: (ms: number) => Promise<void>;
   /** A line for the music log (429s, the hour's count): words only, never a token. */
   onEvent?: (line: string) => void;
+  /** Permissions asked at login (default SPOTIFY_SCOPES; a read-only second account asks less). */
+  requestScopes?: string;
+  /**
+   * The hour's count and Spotify's wait, shared by every session of the same app (the main account and the second
+   * one spend one budget, and a 429 to either silences both). Default: one of its own.
+   */
+  counter?: SpotifyCounter;
 }
 
 export type SpotifyErrorKind =
@@ -111,6 +118,7 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
   let grantedScopes = opts.scopes;
   let accessToken: string | undefined;
   let expiresAt = 0;
+  const counter = opts.counter ?? createSpotifyCounter({ now, onEvent: opts.onEvent });
   /** PKCE verifier of the login in progress, by state (a login that never comes back just expires). */
   const pending = new Map<string, { verifier: string; at: number }>();
 
@@ -171,7 +179,7 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
       code_challenge_method: 'S256',
       code_challenge: challenge,
       state,
-      scope: SPOTIFY_SCOPES,
+      scope: opts.requestScopes ?? SPOTIFY_SCOPES,
     });
     return `${accountsUrl}/authorize?${params}`;
   }
@@ -223,56 +231,6 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     return accessToken;
   }
 
-  /** Until when Spotify asked this app to stay quiet (a 429 with a long Retry-After), in `now()` time. */
-  let blockedUntil = 0;
-  /** Web API calls of the current hour, to measure when a 429 comes: all, the "what's playing" ones and the 429s. */
-  let hourStart = now();
-  let hourCalls = 0;
-  let hourPlayback = 0;
-  let hour429 = 0;
-  /** When the last 429 came (0 = never). */
-  let last429At = 0;
-
-  /** How long Spotify still asks to wait, in ms (0 when it doesn't). */
-  const blockedMs = (): number => Math.max(0, blockedUntil - now());
-
-  /** A new hour: the last one's count goes to the log and the count starts over. */
-  function rollHour(): void {
-    if (now() - hourStart < SPOTIFY_COUNT_PERIOD_MS) return;
-    const counted = `${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`;
-    console.log(`${LOG_PREFIX} Peticiones a Spotify en la última hora: ${counted}`);
-    opts.onEvent?.(`hora cerrada: ${counted} llamadas; la cuenta vuelve a 0`);
-    hourStart +=
-      Math.floor((now() - hourStart) / SPOTIFY_COUNT_PERIOD_MS) * SPOTIFY_COUNT_PERIOD_MS;
-    hourCalls = hourPlayback = hour429 = 0;
-  }
-
-  function countCall(url: string): void {
-    rollHour();
-    hourCalls++;
-    if (url.includes('/me/player?')) hourPlayback++;
-  }
-
-  /** The counts of this hour (no personal data): the rhythm, GET /api/music/now and the connections board read it. */
-  function stats(): SpotifyStats {
-    rollHour();
-    return {
-      total: hourCalls,
-      playback: hourPlayback,
-      r429: hour429,
-      last429At,
-      blockedUntil: blockedMs() > 0 ? blockedUntil : 0,
-      blockedMs: blockedMs(),
-      budget: SPOTIFY_HOUR_BUDGET,
-      hourEndsInMs: Math.max(0, hourStart + SPOTIFY_COUNT_PERIOD_MS - now()),
-    };
-  }
-
-  /** Someone else with the same app (the volume wheel) was told to wait: this one waits too. */
-  function blockUntil(until: number): void {
-    if (until > blockedUntil) blockedUntil = Math.min(until, now() + SPOTIFY_BLOCK_MAX_SEC * 1000);
-  }
-
   /**
    * One Web API call. While Spotify asked to wait, nothing goes out: the caller gets the same 429 with the time
    * left, so every route (what's playing, the buttons, the lists) respects the whole Retry-After.
@@ -281,28 +239,15 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     url: string,
     init: { method?: string; headers?: Record<string, string>; body?: string },
   ): Promise<Response> {
-    const left = blockedMs();
+    const left = counter.blockedMs();
     if (left > 0)
       return new Response(null, {
         status: 429,
         headers: { 'Retry-After': String(Math.ceil(left / 1000)) },
       });
-    countCall(url);
+    counter.count(url);
     const res = await call(url, init);
-    if (res.status === 429) {
-      hour429++;
-      last429At = now();
-      const wait = Number(res.headers.get('Retry-After') ?? '1');
-      opts.onEvent?.(
-        `429: Spotify pidió esperar ${Number.isFinite(wait) ? Math.round(wait) : '?'} s (llamada ${hourCalls} de la hora)`,
-      );
-      if (Number.isFinite(wait) && wait > SPOTIFY_RETRY_MAX_WAIT_SEC) {
-        blockedUntil = now() + Math.min(wait, SPOTIFY_BLOCK_MAX_SEC) * 1000;
-        console.warn(
-          `${LOG_PREFIX} Spotify pidió esperar ${Math.round(wait)} s: no le pregunto nada hasta entonces.`,
-        );
-      }
-    }
+    if (res.status === 429) counter.got429(Number(res.headers.get('Retry-After') ?? '1'));
     return res;
   }
 
@@ -487,9 +432,11 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
     scopes: (): string[] | undefined =>
       grantedScopes === undefined ? undefined : grantedScopes.split(/\s+/).filter(Boolean),
     playback,
-    blockedMs,
-    stats,
-    blockUntil,
+    blockedMs: counter.blockedMs,
+    stats: counter.stats,
+    blockUntil: counter.blockUntil,
+    /** This session started the login with that `state` (the callback is shared by both accounts). */
+    hasLogin: (state: string): boolean => pending.has(state),
     control,
     topArtists,
     /** There is a session (a refresh token) to poll with. */
@@ -504,6 +451,83 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
 }
 
 export type SpotifyApi = ReturnType<typeof createSpotifyApi>;
+
+/**
+ * Web API calls of the current hour and Spotify's wait, for one Spotify app. Every session of the app (the main
+ * account and the optional second one) counts here: one budget of SPOTIFY_HOUR_BUDGET, one Retry-After.
+ */
+export function createSpotifyCounter(
+  opts: { now?: () => number; onEvent?: (line: string) => void } = {},
+) {
+  const now = opts.now ?? Date.now;
+  /** Until when Spotify asked this app to stay quiet (a 429 with a long Retry-After), in `now()` time. */
+  let blockedUntil = 0;
+  /** Web API calls of the current hour, to measure when a 429 comes: all, the "what's playing" ones and the 429s. */
+  let hourStart = now();
+  let hourCalls = 0;
+  let hourPlayback = 0;
+  let hour429 = 0;
+  /** When the last 429 came (0 = never). */
+  let last429At = 0;
+
+  /** How long Spotify still asks to wait, in ms (0 when it doesn't). */
+  const blockedMs = (): number => Math.max(0, blockedUntil - now());
+
+  /** A new hour: the last one's count goes to the log and the count starts over. */
+  function rollHour(): void {
+    if (now() - hourStart < SPOTIFY_COUNT_PERIOD_MS) return;
+    const counted = `${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`;
+    console.log(`${LOG_PREFIX} Peticiones a Spotify en la última hora: ${counted}`);
+    opts.onEvent?.(`hora cerrada: ${counted} llamadas; la cuenta vuelve a 0`);
+    hourStart +=
+      Math.floor((now() - hourStart) / SPOTIFY_COUNT_PERIOD_MS) * SPOTIFY_COUNT_PERIOD_MS;
+    hourCalls = hourPlayback = hour429 = 0;
+  }
+
+  return {
+    blockedMs,
+    count(url: string): void {
+      rollHour();
+      hourCalls++;
+      if (url.includes('/me/player?')) hourPlayback++;
+    },
+    /** Spotify answered 429: a long Retry-After silences the app until then. */
+    got429(wait: number): void {
+      hour429++;
+      last429At = now();
+      opts.onEvent?.(
+        `429: Spotify pidió esperar ${Number.isFinite(wait) ? Math.round(wait) : '?'} s (llamada ${hourCalls} de la hora)`,
+      );
+      if (Number.isFinite(wait) && wait > SPOTIFY_RETRY_MAX_WAIT_SEC) {
+        blockedUntil = now() + Math.min(wait, SPOTIFY_BLOCK_MAX_SEC) * 1000;
+        console.warn(
+          `${LOG_PREFIX} Spotify pidió esperar ${Math.round(wait)} s: no le pregunto nada hasta entonces.`,
+        );
+      }
+    },
+    /** The counts of this hour (no personal data): the rhythm, GET /api/music/now and the connections board read it. */
+    stats(): SpotifyStats {
+      rollHour();
+      return {
+        total: hourCalls,
+        playback: hourPlayback,
+        r429: hour429,
+        last429At,
+        blockedUntil: blockedMs() > 0 ? blockedUntil : 0,
+        blockedMs: blockedMs(),
+        budget: SPOTIFY_HOUR_BUDGET,
+        hourEndsInMs: Math.max(0, hourStart + SPOTIFY_COUNT_PERIOD_MS - now()),
+      };
+    },
+    /** Someone else with the same app (the volume wheel) was told to wait: this one waits too. */
+    blockUntil(until: number): void {
+      if (until > blockedUntil)
+        blockedUntil = Math.min(until, now() + SPOTIFY_BLOCK_MAX_SEC * 1000);
+    },
+  };
+}
+
+export type SpotifyCounter = ReturnType<typeof createSpotifyCounter>;
 
 /** `/me/player` → the report body the extension would have sent. Exported for tests. */
 export function toPlayback(json: Record<string, unknown>): SpotifyPlayback {
