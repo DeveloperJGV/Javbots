@@ -81,6 +81,29 @@ avisa al instante); la cuenta se consulta cada 4 s solo cuando la extensión no 
 en otro aparato sí suena algo, gana ese. La letra entonces viene de LRCLIB. Los botones de la música (también los
 de otras pantallas) funcionan igual sin la extensión, a través de la API.
 
+Si Spotify se queda trabado repitiendo la misma canción sin avanzar, la oficina espacia sus preguntas (2 s, 5 s y
+luego el ritmo de pausa) y, pasados 6 s, deja de darla por viva. Lo que pasa con la música queda en
+`~/.pixel-agents/musica-bitacora.log`: cambios de canción, ritmo y por qué, 429, tope de la hora y cuenta que suena
+(sin tokens; pasando 256 KB rota a `.1`).
+
+### Una segunda cuenta (opcional, solo lectura)
+
+Si en la casa suena otra cuenta de Spotify, la oficina también puede seguirla: en Ajustes → Música, **Conectar otra
+cuenta** abre el mismo inicio de sesión de Spotify, pero pidiendo solo leer lo que suena (`user-read-playback-state`,
+`user-read-currently-playing`). Entra con la otra cuenta (en una ventana privada, para no usar la sesión que ya tiene
+el navegador). Con la app de Spotify en modo de desarrollo, esa cuenta tiene que estar agregada en _User Management_
+del panel de la app. La sesión queda aparte en `music.json` (`spotifyGuestRefreshToken`); **Desconectar la cuenta…**
+borra solo esa.
+
+- A la segunda cuenta solo se le pregunta cuando la principal está en pausa, sin nada o trabada (repitiendo lo
+  mismo). Si la segunda suena, la oficina la sigue y a la principal le pregunta una vez por minuto, para regresar a
+  ella en cuanto suene. Si las dos están quietas, a la segunda le pregunta a lo más cada 30 s.
+- Las dos cuentan en el mismo tope de 600 llamadas por hora, y un 429 a cualquiera calla a las dos (es la misma app).
+- Los botones siguen mandando solo a la cuenta principal. Mientras se ve la canción de la segunda, los botones por la
+  API no mandan nada (dicen «Suena la otra cuenta…»), para no arrancar o saltar algo en la principal sin querer.
+- Cada cuenta se llama con una etiqueta: `principal` e `invitada`, o lo que pongas en `music.json` con
+  `spotifyMainLabel` y `spotifyGuestLabel`. `/api/music/now` dice cuál suena en `account`.
+
 ## Playlist del día (opcional, con la cuenta conectada)
 
 Un clic en la **prensa de vinilos** de la sala de música (o en el neón "Hoy suena") abre el panel **Playlist del
@@ -212,6 +235,23 @@ canción, la letra y la carátula, y recibe los botones de reproducción. Viene 
 | `GET /api/music/now`      | `{ track, lyrics, lyricsLoading, lastControl? }`. `track.positionMs` ya viene adelantada al momento de pedirla; `track.volume` (0..1) y `track.tempo` (pulsos por minuto) si la fuente los sabe. `lastControl` (desde el primer botón): `{ action, ok, reason?, unconfirmed?, at }`                                             |
 | `GET /api/music/cover`    | La carátula (imagen)                                                                                                                                                                                                                                                                                                            |
 | `POST /api/music/control` | `{ "action": "previous" \| "togglePlay" \| "next" \| "volumeUp" \| "volumeDown" }`. Espera a Spotify (2.5 s como mucho): 200 `{ ok: true }` si lo hizo; 502 `{ error: "spotify", reason }` si no pudo; 200 `{ ok: true, unconfirmed: true }` si nadie contestó a tiempo. 409 si no hay extensión conectada ni cuenta de Spotify |
+
+Campos que se agregaron el 6 de diciembre de 2026 a `GET /api/music/now` (los de antes no cambian):
+
+| Campo         | Cuándo viene                   | Qué es                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reason`      | Sin letra o sin canción viva   | `{ code, text, until? }`. `code`: `frozen` (Spotify no avanza), `no-answer` (Spotify no contesta), `budget` (pausa por tope de llamadas, `until` = hasta cuándo, ms), `wait` (Spotify pidió esperar, `until`), `nothing` (nada sonando), `no-lyrics` (sin letra o instrumental). `text` es la frase en español, lista para mostrar. Mientras se busca la letra no viene. |
+| `account`     | La fuente es la Web API        | La etiqueta de la cuenta que suena (`principal`, `invitada`).                                                                                                                                                                                                                                                                                                            |
+| `translation` | Hay letra y no está en español | `{ from, to: "es", lines }`: `lines[i]` es la traducción de `lyrics.lines[i]` (los renglones vacíos o de ♪ quedan `""`).                                                                                                                                                                                                                                                 |
+
+`fresh` cambió en un caso: cuando Spotify repite la misma canción sin avanzar por más de 6 s, `fresh` es `false` y
+`reason.code` es `frozen`, aunque la oficina le acabe de preguntar. La canción y la letra siguen ahí: una pantalla que
+lea `reason.code === "frozen"` sabe que la oficina sí está viva y que preguntarle ella a Spotify daría lo mismo.
+
+La traducción usa el servicio gratis de Google sin llave (`translate_a/single?client=gtx`, no oficial): una consulta
+por canción, con tiempo límite de 8 s y sin reintentos; se guarda en `~/.pixel-agents/musica-traducciones/` (500
+canciones como mucho). Si la letra ya parece español no se pregunta nada. Si falla, la letra sale igual, sin
+traducción. `JAVBOTS_TRANSLATE_URL=off` la apaga (las pruebas lo hacen).
 
 Todas piden `Authorization: Bearer <token de música>`. Cualquiera en tu red que tenga ese token puede ver qué
 escuchas y cambiar de canción o de volumen (nada más): no lo compartas. Windows puede pedir permiso en el firewall la primera vez.

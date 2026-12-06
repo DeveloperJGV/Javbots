@@ -3,6 +3,22 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 6 de diciembre de 2026
+
+- **Spotify clavado ya no se come las llamadas.** Cuando Spotify repite la misma canción sin avanzar (a veces clavada
+  en el final por minutos), la oficina espacia sus preguntas (2 s, 5 s y luego el ritmo de pausa) en lugar de
+  preguntar cada segundo, y tras unos segundos deja de darla por viva en las pantallas.
+- **Por qué no hay letra.** `/api/music/now` trae un motivo corto en español: sin letra para esta canción, Spotify no
+  avanza, Spotify no contesta, pausa por tope de llamadas hasta tal hora, nada sonando. Sale también en Ajustes →
+  Música, y lo que es culpa de Spotify en el renglón de Conexiones.
+- **Bitácora de la música.** `~/.pixel-agents/musica-bitacora.log` guarda los cambios de canción, el ritmo y por qué,
+  los 429 y el tope de la hora (sin tokens, con tamaño acotado).
+- **Una segunda cuenta de Spotify, solo para ver.** En Ajustes → Música, «Conectar otra cuenta»: la oficina le
+  pregunta solo cuando la cuenta principal está en pausa o trabada, sigue a la que de verdad suena y no le manda
+  nada. Las dos gastan del mismo tope de 600 por hora.
+- **La letra en español.** Las pantallas reciben la traducción junto con la letra, renglón por renglón (una consulta
+  por canción, guardada en disco; si la letra ya está en español no se traduce).
+
 ## 5 de diciembre de 2026
 
 - **Las dos máquinas de un vistazo.** En el HQ, la pestaña Conexiones empieza con las dos computadoras frente a frente
