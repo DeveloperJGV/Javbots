@@ -1,0 +1,13 @@
+{
+  "id": "FARMACIA_CRUZ_GRANDE_OFF",
+  "name": "Cruz grande (apagada)",
+  "category": "wall",
+  "type": "asset",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "width": 32,
+  "height": 32,
+  "footprintW": 2,
+  "footprintH": 2
+}

@@ -80,6 +80,16 @@ export interface Lecturas {
   /** The HQ list as last read (origin 0). */
   mando: readonly TareaMando[];
   avisos: readonly AvisoFrasco[];
+  /** The pharmacy room's notices (features/farmacia), under its own origin; absent when the room isn't read. */
+  farmacia?: { origen: number; avisos: readonly AvisoFarmaciaHQ[] };
+}
+
+/** A notice of the pharmacy room (features/farmacia): an intake, or a medicine running out or expiring. */
+export interface AvisoFarmaciaHQ {
+  clave: string;
+  dia: string;
+  hora?: string;
+  titulo: string;
 }
 
 /** The last day shown. */
@@ -165,6 +175,19 @@ export function armarRenglones(l: Lecturas, revelar?: Map<string, string>): Mand
     const dia = diaDe(d);
     if (dia > fin) continue;
     out.push(dia < l.hoy ? discreto(l.hoy, undefined, a.texto) : discreto(dia, horaDe(d), a.texto));
+  }
+
+  // The pharmacy's notices: on their day, or today if it came before
+  for (const a of l.farmacia?.avisos ?? []) {
+    const dia = a.dia < l.hoy ? l.hoy : a.dia;
+    if (!dentro(dia)) continue;
+    out.push({
+      clave: `f:${a.clave}`,
+      dia,
+      ...(a.hora && dia === a.dia ? { hora: a.hora } : {}),
+      titulo: a.titulo,
+      origen: l.farmacia?.origen ?? 0,
+    });
   }
 
   return out.sort(

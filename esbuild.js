@@ -90,7 +90,7 @@ function copyFeatureFiles() {
     if (fs.existsSync(planos)) {
       fs.cpSync(planos, path.join(__dirname, 'dist', name, 'planos'), { recursive: true });
     }
-    for (const sub of ['spicetify', 'skill']) {
+    for (const sub of ['spicetify', 'skill', 'demo']) {
       const from = path.join(featuresDir, name, sub);
       if (fs.existsSync(from)) {
         fs.cpSync(from, path.join(__dirname, 'dist', name, sub), { recursive: true });

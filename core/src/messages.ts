@@ -56,6 +56,7 @@ export type ServerMessage =
   | JardinStatus
   | PomodoroStatus
   | FrascoStatus
+  | FarmaciaStatus
   | PerfilStatus
   | MandoStatus
   | EstudioStatus
@@ -167,6 +168,8 @@ export type ClientMessage =
   | DeleteFrascoRecuerdo
   | SeenFrascoAviso
   | SaveFrascoAjustes
+  | RefreshFarmacia
+  | SubirFarmaciaCompras
   | CreateSearchRequest
   | LaunchSearchAgent
   | MarkSearchResult
@@ -1258,6 +1261,118 @@ export interface FrascoGoogle {
   problema?: string;
 }
 
+export interface FarmaciaStatus {
+  type: 'farmaciaStatus';
+  estado: FarmaciaEstado;
+  fuente?: AnonymousSchema_662;
+  detalle?: string;
+  leida?: string;
+  ultimoCambio?: string;
+  hoy: string;
+  dueno?: string;
+  meds: FarmaciaMed[];
+  tomas: FarmaciaToma[];
+  compras: FarmaciaCompra[];
+  avisos: FarmaciaAviso[];
+  cuarto: FarmaciaCuarto;
+  lista?: boolean;
+  aviso?: string;
+}
+
+export type FarmaciaEstado = 'sinConectar' | 'cargando' | 'ok' | 'error';
+
+export type AnonymousSchema_662 = 'sembrada' | 'emulador';
+
+export interface FarmaciaMed {
+  id: string;
+  nombre: string;
+  dosis?: string;
+  paciente: string;
+  estante: FarmaciaEstante;
+  mascota: boolean;
+  personal: boolean;
+  caja: boolean;
+  caduca: string;
+  caducidad: AnonymousSchema_677;
+  cantidad?: number;
+  unidad?: string;
+  umbral?: number;
+  porToma?: number;
+  nivel?: number;
+  bajo: boolean;
+  horarios: string[];
+  enTratamiento?: boolean;
+  repeticion?: string;
+  tocaHoy: boolean;
+  proxima?: string;
+  alcanzaDias?: number;
+  alcanzaHasta?: string;
+  miniatura?: string;
+}
+
+export type FarmaciaEstante = 'dueno' | 'mascotas' | 'casa';
+
+export type AnonymousSchema_677 = 'vigente' | 'esteMes' | 'caducado';
+
+export interface FarmaciaToma {
+  clave: string;
+  medId: string;
+  nombre: string;
+  dosis?: string;
+  paciente: string;
+  porToma?: string;
+  hora?: string;
+  estado: AnonymousSchema_701;
+  tomadaA?: string;
+  quien?: string;
+}
+
+export type AnonymousSchema_701 = 'hecha' | 'atrasada' | 'pendiente';
+
+export interface FarmaciaCompra {
+  id: string;
+  nombre: string;
+  motivo: AnonymousSchema_707;
+  paciente?: string;
+  personal?: boolean;
+  detalle?: string;
+  nota?: string;
+  comprado: boolean;
+  enLista: boolean;
+}
+
+export type AnonymousSchema_707 = 'seAcaba' | 'caduca' | 'caducado' | 'aMano';
+
+export interface FarmaciaAviso {
+  clave: string;
+  tipo: AnonymousSchema_716;
+  dia: string;
+  hora?: string;
+  titulo: string;
+  detalle?: string;
+}
+
+export type AnonymousSchema_716 = 'toma' | 'sinMarcar' | 'seAcaba' | 'caduca' | 'caducado';
+
+export interface FarmaciaCuarto {
+  anaqueles: AnonymousSchema_721;
+  alerta: boolean;
+  semana: AnonymousSchema_724[];
+  porComprar: number;
+  tomaPendiente: boolean;
+  mascotaPendiente: boolean;
+}
+
+export interface AnonymousSchema_721 {
+  dueno: FarmaciaNivel;
+  mascotas: FarmaciaNivel;
+  casa: FarmaciaNivel;
+}
+
+export type FarmaciaNivel = 'lleno' | 'medio' | 'vacio';
+
+export type AnonymousSchema_724 = 'completo' | 'incompleto' | 'nada' | 'hoy';
+
 export interface PerfilStatus {
   type: 'perfilStatus';
   profile?: PerfilProfile;
@@ -1339,7 +1454,7 @@ export interface MandoOrigen {
   falta?: boolean;
 }
 
-export type MandoOrigenTipo = 'calendario' | 'lista' | 'mando' | 'frasco';
+export type MandoOrigenTipo = 'calendario' | 'lista' | 'mando' | 'frasco' | 'farmacia';
 
 export interface MandoRenglon {
   clave: string;
@@ -2444,10 +2559,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1324;
+  action: AnonymousSchema_1393;
 }
 
-export type AnonymousSchema_1324 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1393 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2830,6 +2945,14 @@ export interface SeenFrascoAviso {
 export interface SaveFrascoAjustes {
   type: 'saveFrascoAjustes';
   ajustes: FrascoAjustes;
+}
+
+export interface RefreshFarmacia {
+  type: 'refreshFarmacia';
+}
+
+export interface SubirFarmaciaCompras {
+  type: 'subirFarmaciaCompras';
 }
 
 export interface CreateSearchRequest {

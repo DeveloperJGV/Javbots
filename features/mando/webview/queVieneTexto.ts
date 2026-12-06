@@ -1,7 +1,7 @@
 /** How "what's coming" reads in the panel and on its board (features/mando). Pure. */
 import type { MandoOrigen, MandoRenglon } from '../../../core/src/messages.js';
 import { sumarDias } from '../core/repeticion.js';
-import { ORIGEN_COLORES, ORIGEN_FRASCO, ORIGEN_MANDO } from './constants.js';
+import { ORIGEN_COLORES, ORIGEN_FARMACIA, ORIGEN_FRASCO, ORIGEN_MANDO } from './constants.js';
 import { diasEntre } from './mandoTexto.js';
 
 /** A source's color: the HQ list cyan, the date jar grey, the others in turn. */
@@ -9,6 +9,7 @@ export function colorDeOrigen(origenes: readonly MandoOrigen[], i: number): stri
   const o = origenes[i];
   if (!o || o.tipo === 'mando') return ORIGEN_MANDO;
   if (o.tipo === 'frasco') return ORIGEN_FRASCO;
+  if (o.tipo === 'farmacia') return ORIGEN_FARMACIA;
   const n = origenes
     .slice(0, i)
     .filter((x) => x.tipo === 'calendario' || x.tipo === 'lista').length;
