@@ -234,6 +234,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   let lastApiSong: { key: string; positionMs: number; at: number } | undefined;
   /** Answers in a row that repeated the same song without moving while "playing" (the rhythm spaces them out). */
   let stuckRepeats = 0;
+  /** Questions in a row without a good answer (the rhythm backs off). */
+  let failedPolls = 0;
   /** Last LRCLIB lookup and last cover download (the connections board shows them). */
   let lastLrclibAt = 0;
   let lastCoverAt = 0;
@@ -672,6 +674,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       lastExtensionAt,
       playing: remainingMs === undefined ? null : { remainingMs },
       stuck: stuckRepeats,
+      failures: failedPolls,
       boostUntil,
       blockedMs: stats?.blockedMs ?? 0,
       idleMs: idlePollMs(config.spotifyIdlePollMs),
@@ -727,7 +730,11 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     const r = rhythm();
     if (!r.ask || r.reason === 'blocked') return;
     const playback = await api.playback();
-    if (!playback) return;
+    if (!playback) {
+      failedPolls++;
+      return;
+    }
+    failedPolls = 0;
     lastApiOkAt = now();
     noteApiSong(playback.track, lastApiOkAt);
     if (!playback.track) {

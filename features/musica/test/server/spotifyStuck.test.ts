@@ -232,6 +232,43 @@ describe('Spotify stuck on the same answer', () => {
   });
 });
 
+describe('Spotify failing', () => {
+  it('a song playing, then 5 min of 5xx answers: it backs off instead of asking every second', async () => {
+    const failFrom = START + 10_000;
+    const s = setup((t) =>
+      t < failFrom
+        ? { status: 200, title: 'Sonando', positionMs: 60_000 + (t - START), durationMs: SONG_MS, playing: true }
+        : { status: 500 },
+    );
+    await s.runFor(10_000 + 5 * MIN);
+    const failing = s.between(failFrom, failFrom + 5 * MIN);
+    counts.push(`5 min de errores 5xx con canción sonando: ${failing} llamadas`);
+    // Before: every 10 s until the song "should have ended", then every second (~130). Now: 2, 4, 8 s, then 15 s.
+    expect(failing).toBeLessThanOrEqual(30);
+    s.feature.dispose?.();
+  });
+
+  it('one failed answer while playing does not change the normal rhythm', async () => {
+    let fail = false;
+    const s = setup((t) =>
+      fail
+        ? { status: 500 }
+        : { status: 200, title: 'Sonando', positionMs: t - START, durationMs: SONG_MS, playing: true },
+    );
+    await s.feature.pollSpotify();
+    expect(s.feature.spotifyPollDelay()).toBe(10_000);
+    fail = true;
+    s.clock += 10_000;
+    await s.feature.pollSpotify();
+    expect(s.feature.spotifyPollDelay()).toBe(10_000);
+    fail = false;
+    s.clock += 10_000;
+    await s.feature.pollSpotify();
+    expect(s.feature.spotifyRhythm()).toMatchObject({ reason: 'playing', delayMs: 10_000 });
+    s.feature.dispose?.();
+  });
+});
+
 describe('the music log', () => {
   it('says when the song changes, when the rhythm changes and why, with no token', async () => {
     const lines: string[] = [];
