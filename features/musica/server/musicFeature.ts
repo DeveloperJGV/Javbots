@@ -44,7 +44,7 @@ import {
   type SpicetifyRunner,
   spicetifyUserdata,
 } from './spicetify.js';
-import { createSpotifyApi, type SpotifyApi } from './spotifyApi.js';
+import { createSpotifyApi, type SpotifyApi, type SpotifyPlayback } from './spotifyApi.js';
 import { idlePollMs, type Rhythm, spotifyRhythm } from './spotifyRhythm.js';
 import { timingSafeEqual } from './token.js';
 import { parseTrackReport } from './track.js';
@@ -215,6 +215,10 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   let supportsVolume: boolean | undefined;
   /** A command was just given: ask the Web API every second until then. */
   let boostUntil = 0;
+  /** The last Web API answer with a song playing: to tell an answer that moves from one stuck in place. */
+  let lastApiSong: { key: string; positionMs: number; at: number } | undefined;
+  /** Answers in a row that repeated the same song without moving while "playing" (the rhythm spaces them out). */
+  let stuckRepeats = 0;
   /** Last LRCLIB lookup and last cover download (the connections board shows them). */
   let lastLrclibAt = 0;
   let lastCoverAt = 0;
@@ -435,7 +439,12 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     const parsed = parseTrackReport(body);
     if (parsed === undefined) return false;
     // Spotify here sees the whole account (Connect devices included): while it reports, it is the source.
-    if (from === 'extension') lastExtensionAt = now();
+    if (from === 'extension') {
+      lastExtensionAt = now();
+      // The API's last answer is old news now: once the extension goes quiet, it starts judging afresh.
+      lastApiSong = undefined;
+      stuckRepeats = 0;
+    }
     lastReportAt = now();
     source = parsed ? from : undefined;
     armStaleTimer();
@@ -571,6 +580,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     if (action === 'setVolume' && value === undefined) return undefined;
     // See the outcome soon: the Web API is asked every second for a moment (when it is the source).
     boostUntil = now() + SPOTIFY_BOOST_FOR_MS;
+    // A command may well unstick Spotify: the next answers are judged afresh.
+    stuckRepeats = 0;
     scheduleSpotify();
     if (controlSockets.size > 0) {
       const id = ++controlSeq;
@@ -638,6 +649,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       now: t,
       lastExtensionAt,
       playing: remainingMs === undefined ? null : { remainingMs },
+      stuck: stuckRepeats,
       boostUntil,
       blockedMs: stats?.blockedMs ?? 0,
       idleMs: idlePollMs(config.spotifyIdlePollMs),
@@ -661,6 +673,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     const playback = await spotify.playback();
     if (!playback) return;
     lastApiOkAt = now();
+    noteApiSong(playback.track, lastApiOkAt);
     if (!playback.track) {
       if (track) await report({ track: null }, 'spotify');
     } else {
@@ -668,6 +681,30 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     }
     // Fresh until the next question is due (however far the budget pushed it), plus a margin.
     apiFreshForMs = rhythm().delayMs + SPOTIFY_API_FRESH_MARGIN_MS;
+  }
+
+  /**
+   * Spotify sometimes keeps answering the same song, "playing", without moving (often stuck at its very end) for
+   * minutes. Same song, not paused, and less than half the time that passed went by in it: one more repeat. It
+   * moved, changed, paused or stopped: back to the normal rhythm. A jump back (the song restarted) counts as moving.
+   */
+  function noteApiSong(song: SpotifyPlayback['track'], at: number): void {
+    if (!song || song.isPaused) {
+      lastApiSong = undefined;
+      stuckRepeats = 0;
+      return;
+    }
+    const key = songKey(song.title, song.artist);
+    const prev = lastApiSong;
+    const moved = song.positionMs - (prev?.positionMs ?? 0);
+    const frozen =
+      prev !== undefined &&
+      prev.key === key &&
+      at > prev.at &&
+      moved >= 0 &&
+      moved < (at - prev.at) / 2;
+    stuckRepeats = frozen ? stuckRepeats + 1 : 0;
+    lastApiSong = { key, positionMs: song.positionMs, at };
   }
 
   function spotifyPollDelay(): number {

@@ -215,6 +215,12 @@ export const SPOTIFY_PLAYING_POLL_MAX_MS = 10_000;
 export const SPOTIFY_SONG_END_MARGIN_MS = 500;
 /** Never faster than this. */
 export const SPOTIFY_POLL_MIN_MS = 1_000;
+/**
+ * Spotify keeps answering the same song without moving (stuck, often at its very end, while it says "playing"):
+ * the 1st and 2nd repeats wait these, later ones the paused rhythm (spotifyIdlePollMs, 15 s by default). A frozen
+ * player behaves like a paused one; the short first steps still catch a song end Spotify takes a moment to turn.
+ */
+export const SPOTIFY_STUCK_STEPS_MS: readonly number[] = [2_000, 5_000];
 /** After a command (a button, a screen, the login): this fast for a moment, so it feels immediate. */
 export const SPOTIFY_BOOST_POLL_MS = 1_000;
 export const SPOTIFY_BOOST_FOR_MS = 5_000;
