@@ -364,7 +364,7 @@ function armarAvisos(meds: FarmaciaMed[], tomas: FarmaciaToma[], hoy: string): F
         clave: `bajo:${m.id}`,
         tipo: 'seAcaba',
         dia: hoy,
-        titulo: `Se está acabando: ${nombreConDosis(m)}`,
+        titulo: `Se está acabando: ${nombreConDosis(m)} · ${m.paciente}`,
         detalle: `quedan ${cantidad(m.cantidad, m.unidad)}`,
       });
     if (m.caducidad === 'caducado')
@@ -372,7 +372,7 @@ function armarAvisos(meds: FarmaciaMed[], tomas: FarmaciaToma[], hoy: string): F
         clave: `cad:${m.id}`,
         tipo: 'caducado',
         dia: hoy,
-        titulo: `Ya caducó: ${nombreConDosis(m)}`,
+        titulo: `Ya caducó: ${nombreConDosis(m)} · ${m.paciente}`,
       });
     else if (m.caducidad === 'pronto') {
       const [mes, anio] = m.caduca.split('/').map(Number);
@@ -380,7 +380,7 @@ function armarAvisos(meds: FarmaciaMed[], tomas: FarmaciaToma[], hoy: string): F
         clave: `cad:${m.id}`,
         tipo: 'caduca',
         dia: ultimoDiaDelMes(anio, mes),
-        titulo: `Caduca: ${nombreConDosis(m)}`,
+        titulo: `Caduca: ${nombreConDosis(m)} · ${m.paciente}`,
       });
     }
   }

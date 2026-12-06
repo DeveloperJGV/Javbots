@@ -369,8 +369,8 @@ describe('el botiquín de ejemplo', () => {
     });
     // Each one that expires soon, on the last day of its month
     expect(s.avisos.filter((a) => a.tipo === 'caduca').map((a) => [a.titulo, a.dia])).toEqual([
-      ['Caduca: Ibuprofeno 400 mg', '2027-01-31'],
-      ['Caduca: Paracetamol 500 mg', '2026-12-31'],
+      ['Caduca: Ibuprofeno 400 mg · Casa', '2027-01-31'],
+      ['Caduca: Paracetamol 500 mg · Casa', '2026-12-31'],
     ]);
     expect(s.avisos.some((a) => a.tipo === 'caducado' && a.titulo.includes('Amoxicilina'))).toBe(
       true,
