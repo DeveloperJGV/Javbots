@@ -9,7 +9,7 @@
  * `households/{hid}/private/{OWNER_UID}/…`. The owner's uid is fixed when the source is made; no call takes a uid, the
  * `private` collection is never listed, and there are no collection group queries.
  */
-import fs from 'node:fs';
+import * as fs from 'node:fs';
 
 import { sumarDias } from '../core/botiquin.js';
 

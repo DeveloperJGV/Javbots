@@ -318,7 +318,7 @@ describe('el botiquín de ejemplo', () => {
       estado: 'hecha',
       tomadaA: '07:04',
       quien: 'Daniel',
-      porToma: '½ tableta',
+      porToma: '1/2 tableta',
     });
     expect(de('med-gotas', '08:00')).toMatchObject({ estado: 'hecha', quien: 'Sofía' });
     expect(de('med-vitd')).toMatchObject({ estado: 'atrasada', hora: '14:00' });

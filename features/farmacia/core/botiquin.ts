@@ -175,13 +175,14 @@ export function numero(n: number): string {
   return String(Math.round(n * 100) / 100);
 }
 
-/** A fraction the way a person says it: ½, ¼, ¾ (alone or after a whole number), else the number. */
+/** A fraction the way a person writes it: 1/2, 1/4, 3/4 (alone or after a whole number), else the number. Plain
+ *  digits, because the office's pixel font has no ½ glyph. */
 export function fraccion(n: number): string {
   const entero = Math.floor(n + 1e-9);
   const resto = Math.round((n - entero) * 100) / 100;
-  const simbolo = resto === 0.5 ? '½' : resto === 0.25 ? '¼' : resto === 0.75 ? '¾' : null;
+  const simbolo = resto === 0.5 ? '1/2' : resto === 0.25 ? '1/4' : resto === 0.75 ? '3/4' : null;
   if (simbolo === null) return numero(n);
-  return entero === 0 ? simbolo : `${entero}${simbolo}`;
+  return entero === 0 ? simbolo : `${entero} ${simbolo}`;
 }
 
 const UNIDADES_CANTIDAD: Record<string, [string, string]> = {
@@ -200,7 +201,7 @@ export function cantidad(n: number, unidad?: string | null): string {
   return `${numero(n)} ${n === 1 ? u[0] : u[1]}`;
 }
 
-/** "½ tableta", "1 cápsula", "2 gotas" (an amount per intake). */
+/** "1/2 tableta", "1 cápsula", "2 gotas" (an amount per intake). */
 export function porTomaTexto(n: number, unidad?: string | null): string {
   const u = unidad ? UNIDADES_CANTIDAD[unidad] : undefined;
   if (!u) return fraccion(n);
@@ -220,10 +221,22 @@ const UNIDADES_DOSIS: Record<string, string> = {
   pieces: 'piezas',
 };
 
+/** The same units for exactly one ("1 tableta", not "1 tabletas"). */
+const UNIDADES_DOSIS_UNA: Record<string, string> = {
+  capsules: 'cápsula',
+  tablets: 'tableta',
+  drops: 'gota',
+  puffs: 'disparo',
+  pieces: 'pieza',
+};
+
 /** "500 mg", "1000 UI"; empty when the medicine has no dose. */
 export function dosis(valor?: string | null, unidad?: string | null): string {
   const v = (valor ?? '').trim();
   if (!v) return '';
-  const u = unidad ? (UNIDADES_DOSIS[unidad] ?? '') : '';
+  const una = Number(v.replace(',', '.')) === 1;
+  const u = unidad
+    ? ((una ? UNIDADES_DOSIS_UNA[unidad] : undefined) ?? UNIDADES_DOSIS[unidad] ?? '')
+    : '';
   return u ? `${v} ${u}` : v;
 }

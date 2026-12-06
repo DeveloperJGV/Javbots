@@ -11,6 +11,7 @@ import { decksStore } from '../../../../features/decks/webview/decksStore.js';
 import { directorioStore } from '../../../../features/directorio/webview/directorioStore.js';
 import { estudioStore } from '../../../../features/estudio/webview/estudioStore.js';
 import { hintEstudio } from '../../../../features/estudio/webview/estudioText.js';
+import { farmaciaStore } from '../../../../features/farmacia/webview/farmaciaStore.js';
 import { FRASCO_CORCHO, FRASCO_CUENTA } from '../../../../features/frasco/webview/constants.js';
 import { frascoStore } from '../../../../features/frasco/webview/frascoStore.js';
 import { freelanceStore } from '../../../../features/freelance/webview/freelanceStore.js';
@@ -108,6 +109,11 @@ export function furnitureTargetAt(
   // Date jar room (features/frasco): the jar opens the ideas, the cork board the memories, the countdown the dates.
   const frasco = os.frascoFurnitureAt(worldX, worldY);
   if (frasco !== null) return target(frascoHint(frasco), () => frascoStore.openFor(frasco));
+
+  // Pharmacy room of floor 1 (features/farmacia): each piece opens the panel on its tab.
+  const farmacia = os.farmaciaFurnitureAt(worldX, worldY);
+  if (farmacia !== null)
+    return target(farmaciaHint(farmacia), () => farmaciaStore.openFor(farmacia));
 
   // Video studio of the ground floor (features/estudio): each piece says its number; the microphone opens the
   // open questions, the rest the work.
@@ -212,6 +218,14 @@ function jardinHint(type: string): string {
   const id = plantOfFurniture(type, status);
   const name = status?.plants.find((p) => p.id === id)?.name;
   return name ? `${HINT_LABELS.jardinPlantPrefix}${name}` : HINT_LABELS.jardinToday;
+}
+
+/** The pharmacy's sign: which tab the piece opens. */
+function farmaciaHint(type: string): string {
+  const tab = farmaciaStore.tabOf(type);
+  if (tab === 'tomas') return HINT_LABELS.farmaciaTomas;
+  if (tab === 'compras') return HINT_LABELS.farmaciaCompras;
+  return HINT_LABELS.farmacia;
 }
 
 /** The date jar room's sign: what the piece opens. */

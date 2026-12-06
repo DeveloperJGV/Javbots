@@ -28,10 +28,10 @@ describe('cantidades con decimales', () => {
   });
 
   it('dice las fracciones como una persona', () => {
-    expect(fraccion(0.5)).toBe('½');
-    expect(fraccion(1.5)).toBe('1½');
-    expect(fraccion(0.75)).toBe('¾');
-    expect(porTomaTexto(0.5, 'tablets')).toBe('½ tableta');
+    expect(fraccion(0.5)).toBe('1/2');
+    expect(fraccion(1.5)).toBe('1 1/2');
+    expect(fraccion(0.75)).toBe('3/4');
+    expect(porTomaTexto(0.5, 'tablets')).toBe('1/2 tableta');
     expect(porTomaTexto(2, 'drops')).toBe('2 gotas');
   });
 
@@ -47,7 +47,7 @@ describe('días que alcanza', () => {
   const base = { inTreatment: true, repeatEvery: 1, repeatUnit: 'DAYS', repeatStart: '2026-11-01' };
 
   it('diario, una vez al día, con la de hoy ya pasada', () => {
-    // 4.5 tabletas, ½ por toma = 9 tomas; hoy a las 12 ya pasó la de las 07:00 → mañana y 8 días más
+    // 4.5 tabletas, 1/2 por toma = 9 tomas; hoy a las 12 ya pasó la de las 07:00 → mañana y 8 días más
     const a = alcance(
       { ...base, quantity: 4.5, amountPerIntake: 0.5, reminderTimes: ['07:00'] },
       en(2026, 12, 5),
