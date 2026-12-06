@@ -245,6 +245,9 @@ export const SPOTIFY_COUNT_PERIOD_MS = 60 * 60_000;
 /** A report from the extension newer than this means Spotify runs on this computer: it stays the source. */
 export const SPOTIFY_EXTENSION_FRESH_MS = 20_000;
 export const SPOTIFY_FETCH_TIMEOUT_MS = 8_000;
+/** The music log (~/.pixel-agents): song changes, rhythm and why, 429s, budget. Rotated to `.1` past this size. */
+export const MUSIC_LOG_FILE = 'musica-bitacora.log';
+export const MUSIC_LOG_MAX_BYTES = 256 * 1024;
 /** Volume buttons without the extension: percent per press. */
 export const SPOTIFY_VOLUME_STEP = 10;
 

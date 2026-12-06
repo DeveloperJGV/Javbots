@@ -5,6 +5,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { CoverCache } from '../../server/cover.js';
 import { readMusicConfig, writeMusicConfig } from '../../server/musicConfig.js';
 import { createMusicFeature } from '../../server/musicFeature.js';
+import { createMusicLog, musicLogPath } from '../../server/musicLog.js';
 import type { SpicetifyRunner } from '../../server/spicetify.js';
 import { createFakeSpotify } from '../dobles/fakeSpotify.js';
 
@@ -19,7 +20,8 @@ const SONG_MS = 248_000;
 /** What the fake Spotify answers to "what's playing" at a given time. */
 type Answer =
   | { status: 200; title: string; positionMs: number; durationMs: number; playing: boolean }
-  | { status: 204 | 500 };
+  | { status: 204 | 500 }
+  | { status: 429; retryAfterSec: number };
 
 const noSpicetify: SpicetifyRunner = async () => {
   throw new Error('spicetify: not found');
@@ -28,7 +30,7 @@ const noSpicetify: SpicetifyRunner = async () => {
 /** Calls per scenario, printed at the end (the report quotes them). */
 const counts: string[] = [];
 
-function setup(script: (t: number) => Answer) {
+function setup(script: (t: number) => Answer, opts: { log?: (line: string) => void } = {}) {
   writeMusicConfig({
     ...readMusicConfig(),
     enabled: true,
@@ -45,6 +47,8 @@ function setup(script: (t: number) => Answer) {
     if (!url.includes('/me/player')) return fake.fetcher(url, init);
     calls.push(clock);
     const a = script(clock);
+    if (a.status === 429)
+      return new Response(null, { status: 429, headers: { 'Retry-After': String(a.retryAfterSec) } });
     if (a.status !== 200) return new Response(null, { status: a.status });
     return new Response(
       JSON.stringify({
@@ -71,6 +75,7 @@ function setup(script: (t: number) => Answer) {
     pollSpotify: false,
     fetchLyrics: async () => undefined,
     rueda: { dataDir: ruedaDir, platform: 'win32', timers: false, now: () => clock },
+    ...(opts.log ? { log: opts.log } : {}),
   });
   const reasons: string[] = [];
   return {
@@ -79,6 +84,9 @@ function setup(script: (t: number) => Answer) {
     reasons,
     get clock() {
       return clock;
+    },
+    set clock(v: number) {
+      clock = v;
     },
     /** What the timer does, for `ms`: ask, then wait what the rhythm says. */
     async runFor(ms: number) {
@@ -97,7 +105,7 @@ function setup(script: (t: number) => Answer) {
 
 const stuckAt = (positionMs: number) => (): Answer => ({
   status: 200,
-  title: 'La de Javier',
+  title: 'La que se clavó',
   positionMs,
   durationMs: SONG_MS,
   playing: true,
@@ -221,5 +229,61 @@ describe('Spotify stuck on the same answer', () => {
     expect(s.calls.length - before).toBeLessThanOrEqual(14);
     expect(s.reasons.at(-1)).toBe('stuck');
     s.feature.dispose?.();
+  });
+});
+
+describe('the music log', () => {
+  it('says when the song changes, when the rhythm changes and why, with no token', async () => {
+    const lines: string[] = [];
+    const turn = START + 2 * MIN;
+    const s = setup(
+      (t) =>
+        t < turn
+          ? stuckAt(SONG_MS)()
+          : { status: 200, title: 'Otra', positionMs: t - turn, durationMs: 200_000, playing: true },
+      { log: (line) => lines.push(line) },
+    );
+    await s.runFor(3 * MIN);
+    const text = lines.join('\n');
+    expect(text).toContain('canción: La que se clavó — Marea Norte (API)');
+    expect(text).toContain('ritmo: Spotify repite la misma respuesta sin avanzar');
+    expect(text).toContain('canción: Otra — Marea Norte (API)');
+    expect(text).toContain('ritmo: sonando');
+    // A line per change, not per question.
+    expect(lines.length).toBeLessThanOrEqual(8);
+    expect(text).not.toContain(readMusicConfig().token);
+    expect(text).not.toMatch(/Bearer|access_token|refresh/i);
+    s.feature.dispose?.();
+  });
+
+  it('a 429, a long wait and the spent budget go to the log', async () => {
+    const lines: string[] = [];
+    let answer: Answer = { status: 429, retryAfterSec: 3 };
+    const s = setup(() => answer, { log: (line) => lines.push(line) });
+    await s.feature.pollSpotify();
+    expect(lines.join('\n')).toContain('429: Spotify pidió esperar 3 s');
+    answer = { status: 429, retryAfterSec: 600 };
+    await s.feature.pollSpotify();
+    expect(lines.join('\n')).toContain('ritmo: Spotify pidió esperar');
+    // Ten minutes later the wait is over; then the hour's budget is spent with commands.
+    s.clock += 10 * MIN + 1_000;
+    answer = { status: 204 };
+    for (let i = 0; i < 600; i++) await s.feature.runControl('next');
+    await s.feature.pollSpotify();
+    expect(lines.join('\n')).toMatch(/tope de la hora alcanzado \(esta hora \d+ de 600\)/);
+    s.feature.dispose?.();
+  });
+
+  it('the file stays small: past its size it moves to .1 and starts over', () => {
+    const file = path.join(path.dirname(musicLogPath()), 'prueba-bitacora.log');
+    fs.rmSync(file, { force: true });
+    fs.rmSync(`${file}.1`, { force: true });
+    const log = createMusicLog({ file, now: () => START, maxBytes: 1_000 });
+    for (let i = 0; i < 100; i++) log(`renglón ${i} con algo de texto para llenar`);
+    expect(fs.statSync(file).size).toBeLessThanOrEqual(1_000);
+    expect(fs.statSync(`${file}.1`).size).toBeLessThanOrEqual(1_000);
+    expect(fs.readFileSync(file, 'utf8')).toContain('renglón 99');
+    fs.rmSync(file, { force: true });
+    fs.rmSync(`${file}.1`, { force: true });
   });
 });

@@ -22,6 +22,7 @@ import {
   SCREEN_NOW_PATH,
   SPOTIFY_API_FRESH_MARGIN_MS,
   SPOTIFY_BOOST_FOR_MS,
+  SPOTIFY_BUDGET_SLOW_AT,
   SPOTIFY_BUDGET_WARN_AT,
   SPOTIFY_CALLBACK_PATH,
   SPOTIFY_EXTENSION_FRESH_MS,
@@ -34,6 +35,7 @@ import {
 import { CoverCache } from './cover.js';
 import { cleanLines, fetchLrclib, type Lyrics, songKey } from './lyrics.js';
 import { type MusicConfig, readMusicConfig, writeMusicConfig } from './musicConfig.js';
+import { createMusicLog, type MusicLog } from './musicLog.js';
 import { createPlaylists, type Playlists } from './playlists/playlistFeature.js';
 import { createRueda, type Rueda, type RuedaOptions } from './rueda/ruedaFeature.js';
 import { type ControlOutcome, startScreenServer } from './screenServer.js';
@@ -73,7 +75,19 @@ export interface MusicFeatureOptions {
   rueda?: RuedaOptions;
   /** The local Claude Code CLI the playlist talks with (tests pass one over a fake CLI). */
   playlistClaude?: (model: () => string) => Runner;
+  /** The music log; default ~/.pixel-agents/musica-bitacora.log, null to keep none. */
+  log?: MusicLog | null;
 }
+
+/** The rhythm's reasons, in words for the music log. */
+const RHYTHM_WORDS: Record<Rhythm['reason'], string> = {
+  blocked: 'Spotify pidió esperar',
+  extension: 'reporta la extensión, no se pregunta a la API',
+  boost: 'tras un comando',
+  stuck: 'Spotify repite la misma respuesta sin avanzar',
+  playing: 'sonando',
+  idle: 'en pausa o sin música',
+};
 
 /** Who reported the current track. */
 export type TrackSource = 'extension' | 'spotify';
@@ -200,6 +214,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   const run = opts.run ?? runSpicetify;
   const covers = opts.covers ?? new CoverCache();
   const now = opts.now ?? Date.now;
+  const log: MusicLog = opts.log === null ? () => {} : (opts.log ?? createMusicLog({ now }));
   let config: MusicConfig = readMusicConfig();
   let track: MusicTrack | undefined;
   /** CDN URL of the current track's cover (to tell a new cover from the same one). */
@@ -252,6 +267,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         fetcher: opts.spotifyFetch,
         sleep: opts.spotifySleep,
         now,
+        onEvent: log,
         onRefreshToken: (refresh) => {
           const { spotifyRefreshToken: _old, spotifyScopes: scopes, ...rest } = config;
           // Spotify rotates the refresh token on every refresh: the session is the same one and keeps its
@@ -454,7 +470,10 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       volume = undefined;
       tempo = undefined;
       supportsVolume = undefined;
-      if (songNow) songChanged(undefined);
+      if (songNow) {
+        log(`sin canción (${from === 'extension' ? 'extensión' : 'API'})`);
+        songChanged(undefined);
+      }
     } else {
       // The same cover as before: keep it (no re-download, no flicker between reports).
       const sameCover = Boolean(track?.cover) && parsed.coverUrl === trackCoverUrl;
@@ -475,7 +494,10 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       supportsVolume = parsed.supportsVolume;
       trackCoverUrl = parsed.coverUrl;
       const key = songKey(parsed.title, parsed.artist);
-      if (key !== songNow) songChanged(key);
+      if (key !== songNow) {
+        log(`canción: ${parsed.title} — ${parsed.artist} (${from === 'extension' ? 'extensión' : 'API'})`);
+        songChanged(key);
+      }
       if (parsed.coverUrl && !sameCover) {
         void covers.get(parsed.coverUrl).then((cover) => {
           if (cover) lastCoverAt = now();
@@ -668,9 +690,43 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
    */
   async function pollSpotify(): Promise<void> {
     if (!spotify?.connected() || !isEnabled()) return;
+    try {
+      await askSpotify(spotify);
+    } finally {
+      noteRhythm();
+    }
+  }
+
+  /** What the last line of the log said about the rhythm (a line only when it changes). */
+  let loggedRhythm = '';
+  function noteRhythm(): void {
+    const r = rhythm();
+    const stats = spotify?.stats();
+    const used = stats?.total ?? 0;
+    const limit = stats?.budget ?? 0;
+    const state =
+      !r.ask && r.reason !== 'extension'
+        ? 'full'
+        : limit > 0 && used >= limit * SPOTIFY_BUDGET_SLOW_AT
+          ? 'slow'
+          : 'ok';
+    const label = `${r.reason}|${state}`;
+    if (label === loggedRhythm) return;
+    loggedRhythm = label;
+    const budget = `esta hora ${used} de ${limit}`;
+    if (state === 'full') {
+      log(`tope de la hora alcanzado (${budget}): nada hasta dentro de ${waitText(r.delayMs)}`);
+      return;
+    }
+    const every = r.ask ? `pregunta cada ${waitText(r.delayMs)}` : 'sin preguntar';
+    const slow = state === 'slow' ? ', frenada por pasar del 80 %' : '';
+    log(`ritmo: ${RHYTHM_WORDS[r.reason]}; ${every}${slow} (${budget})`);
+  }
+
+  async function askSpotify(api: SpotifyApi): Promise<void> {
     const r = rhythm();
     if (!r.ask || r.reason === 'blocked') return;
-    const playback = await spotify.playback();
+    const playback = await api.playback();
     if (!playback) return;
     lastApiOkAt = now();
     noteApiSong(playback.track, lastApiOkAt);

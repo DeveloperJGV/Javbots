@@ -37,6 +37,8 @@ export interface SpotifyApiOptions {
   onScopes?: (scopes: string) => void;
   /** Waits before a retry (tests pass one that doesn't really wait). */
   sleep?: (ms: number) => Promise<void>;
+  /** A line for the music log (429s, the hour's count): words only, never a token. */
+  onEvent?: (line: string) => void;
 }
 
 export type SpotifyErrorKind =
@@ -237,9 +239,9 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
   /** A new hour: the last one's count goes to the log and the count starts over. */
   function rollHour(): void {
     if (now() - hourStart < SPOTIFY_COUNT_PERIOD_MS) return;
-    console.log(
-      `${LOG_PREFIX} Peticiones a Spotify en la última hora: ${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`,
-    );
+    const counted = `${hourCalls} (qué suena ${hourPlayback}, 429 ${hour429})`;
+    console.log(`${LOG_PREFIX} Peticiones a Spotify en la última hora: ${counted}`);
+    opts.onEvent?.(`hora cerrada: ${counted} llamadas; la cuenta vuelve a 0`);
     hourStart +=
       Math.floor((now() - hourStart) / SPOTIFY_COUNT_PERIOD_MS) * SPOTIFY_COUNT_PERIOD_MS;
     hourCalls = hourPlayback = hour429 = 0;
@@ -291,6 +293,9 @@ export function createSpotifyApi(opts: SpotifyApiOptions) {
       hour429++;
       last429At = now();
       const wait = Number(res.headers.get('Retry-After') ?? '1');
+      opts.onEvent?.(
+        `429: Spotify pidió esperar ${Number.isFinite(wait) ? Math.round(wait) : '?'} s (llamada ${hourCalls} de la hora)`,
+      );
       if (Number.isFinite(wait) && wait > SPOTIFY_RETRY_MAX_WAIT_SEC) {
         blockedUntil = now() + Math.min(wait, SPOTIFY_BLOCK_MAX_SEC) * 1000;
         console.warn(
