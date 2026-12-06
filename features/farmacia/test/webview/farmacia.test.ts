@@ -232,6 +232,13 @@ describe('farmacia (page): texts', () => {
   it('what is left keeps its decimals without ".0", and how long it lasts', () => {
     expect(quedanTexto({ cantidad: 4.5, unidad: 'tablets' })).toBe('Quedan 4.5 tabletas');
     expect(quedanTexto({ cantidad: 20, unidad: 'ml' })).not.toContain('.0');
+    // With the full box (packageSize)
+    expect(quedanTexto({ cantidad: 9, unidad: 'tablets', tamanoCaja: 21 })).toBe(
+      'Quedan 9 de 21 tabletas',
+    );
+    expect(quedanTexto({ cantidad: 4.5, unidad: 'tablets', tamanoCaja: 30 })).toBe(
+      'Quedan 4.5 de 30 tabletas',
+    );
     expect(quedanTexto({})).toBe('');
     expect(alcanceTexto({ alcanzaDias: 10, alcanzaHasta: '2026-12-14' })).toBe(
       'Alcanza 10 días · hasta el 14 dic',
@@ -262,7 +269,7 @@ describe('farmacia (page): texts', () => {
         paciente: 'Hunter',
         estante: 'mascotas',
         mascota: true,
-        caducidad: 'esteMes',
+        caducidad: 'pronto',
       }),
       med({ id: 'c', paciente: 'Casa', caducidad: 'caducado', caduca: '10/2026' }),
       med({ id: 'd', paciente: 'Sofía', estante: 'casa' }),
@@ -274,7 +281,7 @@ describe('farmacia (page): texts', () => {
     expect(filtrarMeds(meds, null, 'caducadas').map((m) => m.id)).toEqual(['c']);
     expect(filtrarMeds(meds, 'Daniel', 'caducadas')).toEqual([]);
     expect(caducidadTexto(meds[2])).toBe('Caducó 10/2026');
-    expect(caducidadTexto(meds[1])).toBe('Caduca este mes');
+    expect(caducidadTexto(meds[1])).toBe('Caduca pronto');
   });
 
   it("today's intakes: who marked it, late, pending", () => {

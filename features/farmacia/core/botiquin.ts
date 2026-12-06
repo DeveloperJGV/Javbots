@@ -104,14 +104,21 @@ export const esDiario = (r: Repeticion): boolean =>
 
 // ── Expiry ──────────────────────────────────────────────────────────────────
 
-export type EstadoCaducidad = 'vigente' | 'esteMes' | 'caducado';
+export type EstadoCaducidad = 'vigente' | 'pronto' | 'caducado';
 
-/** Expired if its month is before this month; "this month" if it is this month; valid if later (like the app). */
+/** Days before the end of the expiry month that count as "expires soon" (the app's rule since 5-dic). */
+export const DIAS_CADUCA_PRONTO = 90;
+
+/** Expired if its month is before this month; "soon" within the last 90 days before the end of its month; valid if
+ *  later (like the app). */
 export function estadoCaducidad(anio: number, mes: number, ahora: number): EstadoCaducidad {
   const d = new Date(ahora);
   const este = d.getFullYear() * 12 + d.getMonth();
   const suyo = anio * 12 + (mes - 1);
-  return suyo < este ? 'caducado' : suyo === este ? 'esteMes' : 'vigente';
+  if (suyo < este) return 'caducado';
+  const hoy = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const finDeMes = Date.UTC(anio, mes, 0); // day 0 of the next month = the last day of its month
+  return (finDeMes - hoy) / 86_400_000 <= DIAS_CADUCA_PRONTO ? 'pronto' : 'vigente';
 }
 
 // ── Stock ───────────────────────────────────────────────────────────────────

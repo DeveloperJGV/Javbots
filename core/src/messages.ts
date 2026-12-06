@@ -1295,6 +1295,7 @@ export interface FarmaciaMed {
   caduca: string;
   caducidad: AnonymousSchema_677;
   cantidad?: number;
+  tamanoCaja?: number;
   unidad?: string;
   umbral?: number;
   porToma?: number;
@@ -1312,7 +1313,7 @@ export interface FarmaciaMed {
 
 export type FarmaciaEstante = 'dueno' | 'mascotas' | 'casa';
 
-export type AnonymousSchema_677 = 'vigente' | 'esteMes' | 'caducado';
+export type AnonymousSchema_677 = 'vigente' | 'pronto' | 'caducado';
 
 export interface FarmaciaToma {
   clave: string;
@@ -1322,17 +1323,17 @@ export interface FarmaciaToma {
   paciente: string;
   porToma?: string;
   hora?: string;
-  estado: AnonymousSchema_701;
+  estado: AnonymousSchema_702;
   tomadaA?: string;
   quien?: string;
 }
 
-export type AnonymousSchema_701 = 'hecha' | 'atrasada' | 'pendiente';
+export type AnonymousSchema_702 = 'hecha' | 'atrasada' | 'pendiente';
 
 export interface FarmaciaCompra {
   id: string;
   nombre: string;
-  motivo: AnonymousSchema_707;
+  motivo: AnonymousSchema_708;
   paciente?: string;
   personal?: boolean;
   detalle?: string;
@@ -1341,29 +1342,29 @@ export interface FarmaciaCompra {
   enLista: boolean;
 }
 
-export type AnonymousSchema_707 = 'seAcaba' | 'caduca' | 'caducado' | 'aMano';
+export type AnonymousSchema_708 = 'seAcaba' | 'caduca' | 'caducado' | 'aMano';
 
 export interface FarmaciaAviso {
   clave: string;
-  tipo: AnonymousSchema_716;
+  tipo: AnonymousSchema_717;
   dia: string;
   hora?: string;
   titulo: string;
   detalle?: string;
 }
 
-export type AnonymousSchema_716 = 'toma' | 'sinMarcar' | 'seAcaba' | 'caduca' | 'caducado';
+export type AnonymousSchema_717 = 'toma' | 'sinMarcar' | 'seAcaba' | 'caduca' | 'caducado';
 
 export interface FarmaciaCuarto {
-  anaqueles: AnonymousSchema_721;
+  anaqueles: AnonymousSchema_722;
   alerta: boolean;
-  semana: AnonymousSchema_724[];
+  semana: AnonymousSchema_725[];
   porComprar: number;
   tomaPendiente: boolean;
   mascotaPendiente: boolean;
 }
 
-export interface AnonymousSchema_721 {
+export interface AnonymousSchema_722 {
   dueno: FarmaciaNivel;
   mascotas: FarmaciaNivel;
   casa: FarmaciaNivel;
@@ -1371,7 +1372,7 @@ export interface AnonymousSchema_721 {
 
 export type FarmaciaNivel = 'lleno' | 'medio' | 'vacio';
 
-export type AnonymousSchema_724 = 'completo' | 'incompleto' | 'nada' | 'hoy';
+export type AnonymousSchema_725 = 'completo' | 'incompleto' | 'nada' | 'hoy';
 
 export interface PerfilStatus {
   type: 'perfilStatus';
@@ -2559,10 +2560,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1393;
+  action: AnonymousSchema_1394;
 }
 
-export type AnonymousSchema_1393 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1394 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

@@ -263,7 +263,7 @@ function Frasquito({ m }: { m: FarmaciaMed }) {
   let h = 0;
   for (const ch of m.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const c =
-    m.caducidad === 'caducado' || m.caducidad === 'esteMes'
+    m.caducidad === 'caducado' || m.caducidad === 'pronto'
       ? P.frascoBlanco
       : colores[h % colores.length];
   return (
@@ -332,7 +332,7 @@ function Botiquin({
       {texto}
     </button>
   );
-  const prontas = s.meds.filter((m) => m.caducidad === 'esteMes').length;
+  const prontas = s.meds.filter((m) => m.caducidad === 'pronto').length;
   const caducadas = s.meds.filter((m) => m.caducidad === 'caducado').length;
   return (
     <div className="flex flex-col gap-10">
@@ -345,7 +345,7 @@ function Botiquin({
         <span className="w-12" />
         {chip(
           caducidad === 'pronto',
-          `Caduca este mes · ${prontas}`,
+          `Caduca pronto · ${prontas}`,
           () => farmaciaStore.setCaducidad(caducidad === 'pronto' ? 'todas' : 'pronto'),
           AMBAR,
         )}
@@ -380,7 +380,7 @@ function FilaMed({ m, hoy }: { m: FarmaciaMed; hoy: string }) {
     .filter(Boolean)
     .join(' · ');
   const rep = repeticionTexto(m, hoy);
-  const colorCad = m.caducidad === 'caducado' ? ROJO : m.caducidad === 'esteMes' ? AMBAR : VERDE;
+  const colorCad = m.caducidad === 'caducado' ? ROJO : m.caducidad === 'pronto' ? AMBAR : VERDE;
   const quedan = [quedanTexto(m).toLowerCase(), m.bajo ? 'se está acabando' : '']
     .filter(Boolean)
     .join(' · ');
@@ -565,7 +565,7 @@ function FilaToma({ t }: { t: FarmaciaToma }) {
 
 const GRUPOS: { motivo: FarmaciaCompra['motivo']; titulo: string; color: string }[] = [
   { motivo: 'seAcaba', titulo: 'Se está acabando', color: ROJO },
-  { motivo: 'caduca', titulo: 'Caduca este mes', color: AMBAR },
+  { motivo: 'caduca', titulo: 'Caduca pronto', color: AMBAR },
   { motivo: 'caducado', titulo: 'Ya caducó', color: P.caducado },
   { motivo: 'aMano', titulo: 'Anotado a mano', color: P.frascoBlanco },
 ];

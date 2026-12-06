@@ -76,11 +76,11 @@ describe('la farmacia en el HQ', () => {
         .tareas()
         .filter((t) => t.marca?.o === ORIGEN_LISTA)
         .map((t) => t.titulo);
-    expect(titulos()).toHaveLength(6);
+    expect(titulos()).toHaveLength(7);
     expect(titulos()).toContain('Comprar Omeprazol 20 mg');
     expect(titulos()).not.toContain('Comprar Termómetro');
     await farmacia.subirCompras();
-    expect(titulos()).toHaveLength(6);
+    expect(titulos()).toHaveLength(7);
     expect(farmacia.status().compras.find((c) => c.nombre === 'Curitas')?.enLista).toBe(true);
   });
 });

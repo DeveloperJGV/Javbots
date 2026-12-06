@@ -148,10 +148,16 @@ describe('«toca hoy»', () => {
 });
 
 describe('caducidad', () => {
-  it('antes de este mes caducado, este mes, después vigente', () => {
+  it('antes de este mes caducado; pronto en los últimos 90 días antes del fin de su mes; después vigente', () => {
     const ahora = en(2026, 12, 5);
     expect(estadoCaducidad(2026, 11, ahora)).toBe('caducado');
-    expect(estadoCaducidad(2026, 12, ahora)).toBe('esteMes');
-    expect(estadoCaducidad(2027, 1, ahora)).toBe('vigente');
+    expect(estadoCaducidad(2026, 12, ahora)).toBe('pronto');
+    expect(estadoCaducidad(2027, 1, ahora)).toBe('pronto');
+    // The end of February is 85 days away; the end of March, 116
+    expect(estadoCaducidad(2027, 2, ahora)).toBe('pronto');
+    expect(estadoCaducidad(2027, 3, ahora)).toBe('vigente');
+    // Exactly 90 days before the end of its month counts; 91 does not (31 mar 2027)
+    expect(estadoCaducidad(2027, 3, en(2026, 12, 31))).toBe('pronto');
+    expect(estadoCaducidad(2027, 3, en(2026, 12, 30))).toBe('vigente');
   });
 });

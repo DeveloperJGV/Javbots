@@ -5,7 +5,7 @@ import type {
   FarmaciaStatus,
   FarmaciaToma,
 } from '../../../core/src/messages.js';
-import { cantidad, diasEntre } from '../core/botiquin.js';
+import { cantidad, diasEntre, numero } from '../core/botiquin.js';
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -43,20 +43,24 @@ export function filtrarMeds(
     (m) =>
       (paciente === null || m.paciente === paciente) &&
       (caducidad === 'todas' ||
-        (caducidad === 'pronto' && m.caducidad === 'esteMes') ||
+        (caducidad === 'pronto' && m.caducidad === 'pronto') ||
         (caducidad === 'caducadas' && m.caducidad === 'caducado')),
   );
 }
 
 export function caducidadTexto(m: Pick<FarmaciaMed, 'caducidad' | 'caduca'>): string {
   if (m.caducidad === 'caducado') return `Caducó ${m.caduca}`;
-  if (m.caducidad === 'esteMes') return `Caduca este mes`;
+  if (m.caducidad === 'pronto') return `Caduca pronto`;
   return `Caduca ${m.caduca}`;
 }
 
 /** "Quedan 4.5 tabletas"; empty when the app doesn't count it. */
-export function quedanTexto(m: Pick<FarmaciaMed, 'cantidad' | 'unidad'>): string {
-  return m.cantidad === undefined ? '' : `Quedan ${cantidad(m.cantidad, m.unidad)}`;
+export function quedanTexto(m: Pick<FarmaciaMed, 'cantidad' | 'unidad' | 'tamanoCaja'>): string {
+  if (m.cantidad === undefined) return '';
+  // "Quedan 9 de 21 tabletas" when the app knows the full box (packageSize)
+  if (m.tamanoCaja !== undefined)
+    return `Quedan ${numero(m.cantidad)} de ${cantidad(m.tamanoCaja, m.unidad)}`;
+  return `Quedan ${cantidad(m.cantidad, m.unidad)}`;
 }
 
 /** "Alcanza 10 días · hasta el 14 dic", "Alcanza solo para hoy", "Ya no alcanza ni una toma". */

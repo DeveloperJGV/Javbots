@@ -4011,7 +4011,21 @@ components:
       description: One medicine of the cabinet, as the panel shows it.
       type: object
       additionalProperties: false
-      required: [id, nombre, paciente, estante, mascota, personal, caja, caduca, caducidad, horarios, tocaHoy, bajo]
+      required:
+        [
+          id,
+          nombre,
+          paciente,
+          estante,
+          mascota,
+          personal,
+          caja,
+          caduca,
+          caducidad,
+          horarios,
+          tocaHoy,
+          bajo,
+        ]
       properties:
         id:
           type: string
@@ -4038,10 +4052,14 @@ components:
           description: MM/YYYY.
         caducidad:
           type: string
-          enum: [vigente, esteMes, caducado]
+          enum: [vigente, pronto, caducado]
+          description: pronto = within the last 90 days before the end of its expiry month (the app's rule).
         cantidad:
           type: number
           description: What is left (may have decimals); none when no count is kept.
+        tamanoCaja:
+          type: number
+          description: packageSize, what a full box holds ("quedan 9 de 21"); none when unknown.
         unidad:
           type: string
           description: tablets, capsules, ml, drops, sachets or applications.

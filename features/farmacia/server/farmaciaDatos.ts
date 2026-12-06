@@ -109,8 +109,10 @@ export function repeticionTexto(m: Doc): string | undefined {
 function nivelDe(m: Doc): number | undefined {
   const q = num(m.quantity);
   if (q === null) return undefined;
-  const umbral = Math.max(1, num(m.lowStockThreshold) ?? 1);
-  return Math.max(0, Math.min(1, q / (umbral * 3)));
+  // Against a full box when the app knows it (packageSize); otherwise against three times the low-stock warning
+  const caja = num(m.packageSize);
+  const lleno = caja !== null && caja > 0 ? caja : Math.max(1, num(m.lowStockThreshold) ?? 1) * 3;
+  return Math.max(0, Math.min(1, q / lleno));
 }
 
 function repeticionDe(m: Doc) {
@@ -131,12 +133,18 @@ function armarMed(m: Doc, nombreDueno: string | undefined, ahora: number): Farma
   // A box: the household's PERSONAL_BOX document, with no dose, schedule or patient
   const caja = nivel(m) === 'PERSONAL_BOX' && !('reminderTimes' in m) && !('patientName' in m);
   const mascota = str(m.patientCategory) === 'PET';
-  const paciente = str(m.patientName).trim() || (personal ? (nombreDueno ?? 'Yo') : 'Casa');
+  // The house (HOUSEHOLD): what belongs to everyone, with no patient. Old phones wrote it as HUMAN without a name.
+  const deLaCasa = str(m.patientCategory) === 'HOUSEHOLD' && !personal;
+  const paciente = deLaCasa
+    ? 'Casa'
+    : str(m.patientName).trim() || (personal ? (nombreDueno ?? 'Yo') : 'Casa');
   const estante: FarmaciaEstante = mascota
     ? 'mascotas'
-    : personal || (nombreDueno !== undefined && paciente === nombreDueno)
-      ? 'dueno'
-      : 'casa';
+    : deLaCasa
+      ? 'casa'
+      : personal || (nombreDueno !== undefined && paciente === nombreDueno)
+        ? 'dueno'
+        : 'casa';
   const anio = num(m.expiryYear) ?? 0;
   const mes = num(m.expiryMonth) ?? 1;
   const q = num(m.quantity);
@@ -157,6 +165,7 @@ function armarMed(m: Doc, nombreDueno: string | undefined, ahora: number): Farma
   );
   const texto = repeticionTexto(m);
   const miniatura = str(m.thumbnail);
+  const tamanoCaja = num(m.packageSize);
   const nv = nivelDe(m);
   return {
     id: m.id,
@@ -173,6 +182,7 @@ function armarMed(m: Doc, nombreDueno: string | undefined, ahora: number): Farma
     caducidad: estadoCaducidad(anio, mes, ahora),
     ...(q !== null ? { cantidad: q } : {}),
     ...(str(m.quantityUnit) ? { unidad: str(m.quantityUnit) } : {}),
+    ...(tamanoCaja !== null && tamanoCaja > 0 ? { tamanoCaja } : {}),
     ...(umbral !== null ? { umbral } : {}),
     ...(num(m.amountPerIntake) !== null ? { porToma: num(m.amountPerIntake) as number } : {}),
     ...(nv !== undefined ? { nivel: Math.round(nv * 100) / 100 } : {}),
@@ -364,7 +374,7 @@ function armarAvisos(meds: FarmaciaMed[], tomas: FarmaciaToma[], hoy: string): F
         dia: hoy,
         titulo: `Ya caducó: ${nombreConDosis(m)}`,
       });
-    else if (m.caducidad === 'esteMes') {
+    else if (m.caducidad === 'pronto') {
       const [mes, anio] = m.caduca.split('/').map(Number);
       out.push({
         clave: `cad:${m.id}`,

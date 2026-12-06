@@ -327,11 +327,31 @@ describe('el botiquín de ejemplo', () => {
     expect(de('med-paracetamol')).toMatchObject({ estado: 'hecha', tomadaA: '11:20' });
   });
 
+  it('la casa (HOUSEHOLD), el tamaño de la caja y lo que caduca en 90 días', async () => {
+    const s = (await leidaCon(sembrada())).status();
+    const de = (id: string) => s.meds.find((m) => m.id === id);
+    // HOUSEHOLD: the house's shelf, patient «Casa»; the old form (HUMAN without a name) still reads the same
+    expect(de('med-ibuprofeno')).toMatchObject({
+      paciente: 'Casa',
+      estante: 'casa',
+      mascota: false,
+    });
+    expect(de('med-omeprazol')).toMatchObject({ paciente: 'Casa', estante: 'casa' });
+    // packageSize: the level is against the full box
+    expect(de('med-ibuprofeno')).toMatchObject({ cantidad: 14, tamanoCaja: 20, nivel: 0.7 });
+    expect(de('med-levo')).toMatchObject({ tamanoCaja: 30, nivel: 0.15 });
+    expect(de('med-omeprazol')?.tamanoCaja).toBeUndefined();
+    // Next month is within the 90 days; nine months is not
+    expect(de('med-ibuprofeno')?.caducidad).toBe('pronto');
+    expect(de('med-condro')?.caducidad).toBe('vigente');
+  });
+
   it('compras, avisos para el HQ y el cuarto', async () => {
     const s = (await leidaCon(sembrada())).status();
     expect(s.compras.map((c) => c.nombre)).toEqual([
       'Levotiroxina 100 mcg',
       'Omeprazol 20 mg',
+      'Ibuprofeno 400 mg',
       'Paracetamol 500 mg',
       'Amoxicilina 5 ml',
       'Curitas',
@@ -342,12 +362,16 @@ describe('el botiquín de ejemplo', () => {
       comprado: true,
       nota: 'comprado hoy',
     });
-    expect(s.cuarto.porComprar).toBe(6);
+    expect(s.cuarto.porComprar).toBe(7);
     expect(s.avisos.find((a) => a.tipo === 'sinMarcar')).toMatchObject({
       titulo: 'Vitamina D3 1000 UI · Sofía',
       hora: '14:00',
     });
-    expect(s.avisos.find((a) => a.tipo === 'caduca')).toMatchObject({ dia: '2026-12-31' });
+    // Each one that expires soon, on the last day of its month
+    expect(s.avisos.filter((a) => a.tipo === 'caduca').map((a) => [a.titulo, a.dia])).toEqual([
+      ['Caduca: Ibuprofeno 400 mg', '2027-01-31'],
+      ['Caduca: Paracetamol 500 mg', '2026-12-31'],
+    ]);
     expect(s.avisos.some((a) => a.tipo === 'caducado' && a.titulo.includes('Amoxicilina'))).toBe(
       true,
     );
@@ -370,8 +394,8 @@ describe('el cuarto y su botón', () => {
     const { lista, tareas } = listaFalsa();
     const f = await leidaCon(sembrada(), lista);
     await f.subirCompras();
-    expect(tareas).toHaveLength(6);
-    expect(f.status().aviso).toBe('Subí 6 cosas a la Lista.');
+    expect(tareas).toHaveLength(7);
+    expect(f.status().aviso).toBe('Subí 7 cosas a la Lista.');
     expect(
       f
         .status()
@@ -379,7 +403,7 @@ describe('el cuarto y su botón', () => {
         .every((c) => c.enLista),
     ).toBe(true);
     await f.subirCompras();
-    expect(tareas).toHaveLength(6);
+    expect(tareas).toHaveLength(7);
     expect(f.status().aviso).toBe('Ya estaban todas en la Lista.');
   });
 

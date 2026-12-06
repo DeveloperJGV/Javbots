@@ -13,7 +13,7 @@ las compras a la Lista del HQ, y solo cuando el dueño aprieta el botón.
 | Pieza                                                  | Reacciona a                                                                                             | Abre         |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------ |
 | Anaqueles (izquierda a derecha: dueño, mascotas, casa) | lleno, a medias o casi vacío, según lo que queda contra el aviso de la app                              | Botiquín     |
-| Frasco del mostrador                                   | parpadea en rojo mientras algo caduca este mes o ya caducó                                              | Botiquín     |
+| Frasco del mostrador                                   | parpadea en rojo mientras algo caduca pronto (90 días) o ya caducó                                      | Botiquín     |
 | Cruz grande                                            | prendida mientras se lee el botiquín; apagada si no hay conexión                                        | —            |
 | Pastillero                                             | los 6 días pasados (azul: completos, rojo: faltó alguna) y hoy (ámbar, titila si hay una toma atrasada) | Tomas de hoy |
 | Plato de mascota                                       | tiene pastillas mientras le toca una toma a Hunter o a Tango                                            | Tomas de hoy |

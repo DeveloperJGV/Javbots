@@ -14,7 +14,7 @@
           "ownerUid": "uid-daniel", "visibility": "PERSONAL_BOX",
           "name": "Losartán", "patientCategory": "HUMAN",
           "expiryYear": "@anio +15", "expiryMonth": "@mes +15",
-          "quantity": 18, "quantityUnit": "tablets", "lowStockThreshold": 5,
+          "quantity": 18, "quantityUnit": "tablets", "lowStockThreshold": 5, "packageSize": 30,
           "createdAt": "@dia -60 09:00", "updatedAt": "@dia -2 09:00", "updatedBy": "uid-daniel", "deleted": false
         },
         "med-levo-tombstone": {
@@ -52,7 +52,7 @@
           "patientCategory": "PET", "patientName": "Hunter",
           "inTreatment": true, "reminderTimes": ["21:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +14", "expiryMonth": "@mes +14",
-          "quantity": 22, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 5,
+          "quantity": 22, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 5, "packageSize": 30,
           "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-daniel",
           "createdAt": "@dia -30 09:00", "updatedAt": "@dia -1 21:02", "updatedBy": "uid-daniel", "deleted": false
         },
@@ -67,7 +67,7 @@
         },
         "med-paracetamol": {
           "name": "Paracetamol", "dosageValue": "500", "dosageUnit": "mg",
-          "patientCategory": "HUMAN", "patientName": null,
+          "patientCategory": "HOUSEHOLD", "patientName": null,
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +0", "expiryMonth": "@mes +0",
           "quantity": 6, "quantityUnit": "tablets", "amountPerIntake": null, "lowStockThreshold": 4,
@@ -76,16 +76,16 @@
         },
         "med-ibuprofeno": {
           "name": "Ibuprofeno", "dosageValue": "400", "dosageUnit": "mg",
-          "patientCategory": "HUMAN", "patientName": null,
+          "patientCategory": "HOUSEHOLD", "patientName": null,
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
-          "expiryYear": "@anio +9", "expiryMonth": "@mes +9",
-          "quantity": 14, "quantityUnit": "tablets", "amountPerIntake": null, "lowStockThreshold": 4,
+          "expiryYear": "@anio +1", "expiryMonth": "@mes +1",
+          "quantity": 14, "quantityUnit": "tablets", "amountPerIntake": null, "lowStockThreshold": 4, "packageSize": 20,
           "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-sofia",
           "createdAt": "@dia -100 09:00", "updatedAt": "@dia -20 09:00", "updatedBy": "uid-sofia", "deleted": false
         },
         "med-amoxicilina": {
           "name": "Amoxicilina", "dosageValue": "5", "dosageUnit": "ml",
-          "patientCategory": "HUMAN", "patientName": null,
+          "patientCategory": "HOUSEHOLD", "patientName": null,
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio -2", "expiryMonth": "@mes -2",
           "quantity": 20, "quantityUnit": "ml", "amountPerIntake": null, "lowStockThreshold": 10,
@@ -112,6 +112,7 @@
       "shopping": {
         "auto-med-omeprazol": { "name": "Omeprazol", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-omeprazol", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false },
         "auto-med-paracetamol": { "name": "Paracetamol", "source": "AUTO", "reason": "EXPIRING", "medicationId": "med-paracetamol", "checked": false, "checkedAt": null, "createdAt": "@dia -3 09:00", "updatedAt": "@dia -3 09:00", "updatedBy": "uid-daniel", "deleted": false },
+        "auto-med-ibuprofeno": { "name": "Ibuprofeno", "source": "AUTO", "reason": "EXPIRING", "medicationId": "med-ibuprofeno", "checked": false, "checkedAt": null, "createdAt": "@dia -2 09:00", "updatedAt": "@dia -2 09:00", "updatedBy": "uid-sofia", "deleted": false },
         "auto-med-amoxicilina": { "name": "Amoxicilina", "source": "AUTO", "reason": "EXPIRED", "medicationId": "med-amoxicilina", "checked": false, "checkedAt": null, "createdAt": "@dia -40 09:00", "updatedAt": "@dia -40 09:00", "updatedBy": "uid-sofia", "deleted": false },
         "auto-med-sofia-caja": { "name": "Cajita Secreta de Sofía", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-sofia-caja", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false },
         "manual-curitas": { "name": "Curitas", "source": "MANUAL", "reason": null, "medicationId": null, "checked": false, "checkedAt": null, "createdAt": "@dia -2 18:00", "updatedAt": "@dia -2 18:00", "updatedBy": "uid-sofia", "deleted": false },
@@ -127,7 +128,7 @@
               "patientCategory": "HUMAN", "patientName": "Daniel",
               "inTreatment": true, "reminderTimes": ["08:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
               "expiryYear": "@anio +15", "expiryMonth": "@mes +15",
-              "quantity": 18, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 5,
+              "quantity": 18, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 5, "packageSize": 30,
               "photoId": null, "thumbnail": null, "visibility": "PERSONAL_BOX", "ownerUid": "uid-daniel",
               "createdAt": "@dia -60 09:00", "updatedAt": "@hoy 08:02", "updatedBy": "uid-daniel", "deleted": false
             },
@@ -136,7 +137,7 @@
               "patientCategory": "HUMAN", "patientName": "Daniel",
               "inTreatment": true, "reminderTimes": ["07:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
               "expiryYear": "@anio +11", "expiryMonth": "@mes +11",
-              "quantity": 4.5, "quantityUnit": "tablets", "amountPerIntake": 0.5, "lowStockThreshold": 5,
+              "quantity": 4.5, "quantityUnit": "tablets", "amountPerIntake": 0.5, "lowStockThreshold": 5, "packageSize": 30,
               "photoId": null, "thumbnail": null, "visibility": "PERSONAL_HIDDEN", "ownerUid": "uid-daniel",
               "createdAt": "@dia -60 09:00", "updatedAt": "@hoy 07:04", "updatedBy": "uid-daniel", "deleted": false
             }
