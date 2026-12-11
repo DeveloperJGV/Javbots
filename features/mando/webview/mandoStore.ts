@@ -222,13 +222,17 @@ class MandoStore {
 export const mandoStore = new MandoStore();
 
 /** A piece that opens the panel: the guide, a helper, the main piece of a part of the floor or a bridge window. */
+/** A helper drawn as visiting another floor (the roof). */
+export const isMandoVisita = (type: string | undefined): boolean =>
+  baseType(type) in MANDO_HELPER_VISITA_TYPES;
+
 /** A visiting helper walks, and runs when it leaves: a click anywhere on its box (and a little around) is on it. */
 export function tocaVisita(
   f: Pick<FurnitureInstance, 'type' | 'x' | 'y' | 'sprite'>,
   worldX: number,
   worldY: number,
 ): boolean {
-  if (!MANDO_HELPER_VISITA_TYPES[baseType(f.type)]) return false;
+  if (!isMandoVisita(f.type)) return false;
   const m = VISITA_MARGEN;
   const w = f.sprite[0]?.length ?? 0;
   return (

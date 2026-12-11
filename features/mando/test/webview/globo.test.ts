@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { OfficeState } from '../../../../webview-ui/src/office/engine/officeState.js';
+import { furnitureTargetAt } from '../../../../webview-ui/src/office/hint/furnitureTargets.js';
 import { TileType } from '../../../../webview-ui/src/office/types.js';
 import {
   GLOBO_EN_ORDEN,
@@ -98,6 +100,43 @@ describe('el globito de los ayudantes en la azotea', () => {
     expect(tocaVisita(f, 98, 49)).toBe(true);
     expect(tocaVisita(f, 110, 51)).toBe(false);
     expect(tocaVisita({ ...f, type: MANDO_HELPER_A }, 101, 51)).toBe(false);
+  });
+
+  it('delante de una pieza de la azotea, el clic en él es suyo; junto a él, sigue siendo de la pieza', () => {
+    const os = new OfficeState({
+      version: 1,
+      cols: 4,
+      rows: 4,
+      tiles: new Array<TileType>(16).fill(TileType.FLOOR_1),
+      furniture: [],
+    });
+    const p = 'p';
+    os.furniture = [
+      {
+        type: 'POMODORO_TIMER',
+        x: 0,
+        y: 0,
+        zY: 10,
+        sprite: Array.from({ length: 12 }, () => new Array(12).fill(p)),
+      },
+      {
+        type: MANDO_HELPER_VISITA_A,
+        x: 4,
+        y: 2,
+        zY: 20,
+        sprite: [
+          ['', p, ''],
+          ['', p, ''],
+        ],
+      },
+    ];
+    const acciones = { openBoard: () => {}, onIsaacDance: () => {} };
+    // Sobre su pixel pintado: el globito, no el pomodoro
+    furnitureTargetAt(os, 5.5, 2.5, acciones)?.open();
+    expect(globosEn(1, GLOBO_SEG).a).toBe(true);
+    olvidarGlobos();
+    // En su margen pero sobre el pomodoro: el pomodoro sigue mandando
+    expect(furnitureTargetAt(os, 3.5, 2.5, acciones)?.hint).toBe('Pomodoro');
   });
 
   it('al pasar el cursor solo dice su nombre, no lo que tiene pendiente', () => {

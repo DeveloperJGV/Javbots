@@ -73,6 +73,15 @@ export function furnitureTargetAt(
   worldY: number,
   actions: FurnitureTargetActions,
 ): FurnitureTarget | null {
+  // A helper visiting from the HQ (features/mando) walks like a character: a click on its painted pixels is its own,
+  // even in front of a garden piece. Its looser box is checked with the rest of the HQ, after the pieces.
+  const visita = os.mandoVisitaAt(worldX, worldY);
+  if (visita !== null)
+    return target(
+      mandoHint(visita, mandoStore.get().guia, skyPhase(currentAmbient(getDayNightMode()))),
+      () => mandoStore.openFor(visita),
+    );
+
   // Music player (features/musica): its menu (style, show / hide the music column).
   const playerUid = os.musicPlayerUidAt(worldX, worldY);
   if (playerUid)

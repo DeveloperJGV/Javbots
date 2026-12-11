@@ -59,6 +59,7 @@ import {
 } from '../../../../features/mando/webview/mandoFurniture.js';
 import {
   isMandoFurniture,
+  isMandoVisita,
   mandoStore,
   tocaVisita,
 } from '../../../../features/mando/webview/mandoStore.js';
@@ -1653,6 +1654,14 @@ export class OfficeState {
       this.furniture.find((f) => isMandoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY)) ??
       // A visiting helper walks (or runs out): its whole box and a little more, so a click does not miss it
       this.furniture.find((f) => tocaVisita(f, worldX, worldY));
+    return hit?.type ?? null;
+  }
+
+  /** A visiting HQ helper painted under a world point, or null (features/mando). */
+  mandoVisitaAt(worldX: number, worldY: number): string | null {
+    const hit = this.furniture.find(
+      (f) => isMandoVisita(f.type) && hitsPaintedPixel(f, worldX, worldY),
+    );
     return hit?.type ?? null;
   }
 
