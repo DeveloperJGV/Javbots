@@ -84,3 +84,13 @@
     animation: none;
   }
 }
+/* A helper's bubble: its little tail is a 4-step pixel triangle in the border's color */
+.dm-globo-cola {
+  width: 2px;
+  height: 2px;
+  background: currentColor;
+  box-shadow:
+    -2px -2px 0 currentColor,
+    0 -2px 0 currentColor,
+    2px -2px 0 currentColor;
+}

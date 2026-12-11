@@ -924,6 +924,13 @@ export const ELEVATOR_DISPLAY_DIM = '#2e160a';
 /** Building lamps: lit = the one you're in. */
 export const ELEVATOR_LAMP_OFF = '#2a2c3e';
 export const ELEVATOR_LAMP_ON = '#ff7a2e';
+/** A guarded floor's padlock next to its button (webview-ui/src/floorLocks.ts): brass body, steel shackle. */
+export const ELEVATOR_LOCK_BODY = '#d9a441';
+export const ELEVATOR_LOCK_BODY_DARK = '#8a5f1c';
+export const ELEVATOR_LOCK_SHACKLE = '#c3c8da';
+export const ELEVATOR_LOCK_HOLE = '#2a1a00';
+/** Open: a green light where the keyhole was. */
+export const ELEVATOR_LOCK_OPEN_LIGHT = '#5fe07a';
 /** Sizes (CSS px). Floor button = disc of FLOOR_DISC_PX sprite pixels drawn at ELEVATOR_PX each. */
 export const ELEVATOR_PX = 2;
 export const ELEVATOR_FLOOR_DISC_PX = 16;

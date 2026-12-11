@@ -1,8 +1,10 @@
 import * as fs from 'fs';
-import * as vm from 'vm';
 import { describe, expect, it } from 'vitest';
+import * as vm from 'vm';
 
 import type { SpriteData } from '../../../../webview-ui/src/office/types.js';
+import { PUENTE, PUENTE_MAQUETA, ROCA } from '../../webview/constants.js';
+import { Lienzo } from '../../webview/personajes/lienzo.js';
 import {
   acomodaEstante,
   CONS,
@@ -28,7 +30,6 @@ import {
   VENTANAS,
   WS,
 } from '../../webview/puente/dibujo.js';
-import { Lienzo } from '../../webview/personajes/lienzo.js';
 
 /**
  * El Puente contra la maqueta, pixel por pixel. La maqueta no vive en el repo: con MAQUETA_PUENTE (la ruta de su HTML)
@@ -48,8 +49,8 @@ function huella(s: SpriteData): string {
 
 /** Lo fijo del Puente con sus muebles en la maqueta (su buildStatic), con los aparatos que se le den. */
 function estatico(dev: readonly { tipo: string }[] | null, devMaqueta?: unknown[]): SpriteData {
-  const c = fondoPuente(PASOS_MAQUETA);
-  for (const wx of VENTANAS) drawVentana(c, wx);
+  const c = fondoPuente(PASOS_MAQUETA, 'espacio');
+  for (const wx of VENTANAS) drawVentana(c, wx, 'espacio');
   drawWallScreen(c, WS[0], WS[1], WS[2]);
   for (const k of CONS) drawConsole(c, k.x, k.y);
   drawMain(c, MAIN.x, MAIN.y);
@@ -85,7 +86,7 @@ function cuadro(
 ): SpriteData {
   const c = new Lienzo(HW, HH);
   base.forEach((row, y) => row.forEach((col, x) => col && c.p(x, y, col)));
-  drawEstrellas(c, t);
+  drawEstrellas(c, t, 'espacio');
   drawWallScreenRows(c, WS[0], WS[1], WS[2], t, renglonesMaqueta(open));
   CONS.forEach((k, i) => drawConsoleScreen(c, k.x, k.y, t, i, lit === i, night));
   drawMainScreen(c, MAIN.x, MAIN.y, t, 3, false, open ? '4:59' : null);
@@ -220,5 +221,17 @@ describe('el Puente, pixel por pixel', () => {
     expect(CUADROS.map(([t, o, l, n]) => huella(cuadro(estatico([]), t, o, l, n)))).toEqual(
       HUELLAS.cuadros,
     );
+  });
+
+  it('en el sótano, afuera es roca: ni una estrella fuera del octágono ni tras las ventanas', () => {
+    const c = fondoPuente(PASOS_MAQUETA);
+    for (const wx of VENTANAS) drawVentana(c, wx);
+    for (let t = 0; t < 32; t++) drawEstrellas(c, t);
+    const s = c.sprite();
+    const estrella = new Set([PUENTE.star, PUENTE_MAQUETA.starHi]);
+    let vistas = 0;
+    for (const row of s) for (const px of row) if (estrella.has(px.toLowerCase())) vistas++;
+    expect(vistas).toBe(0);
+    expect(s.flat().filter((px) => px.toLowerCase() === ROCA.capas[0]).length).toBeGreaterThan(500);
   });
 });

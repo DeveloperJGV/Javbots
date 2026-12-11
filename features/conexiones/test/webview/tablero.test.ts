@@ -5,6 +5,7 @@ import { mandoStore } from '../../../mando/webview/mandoStore.js';
 import { guiaDe, GUIAS } from '../../guia/guias.js';
 import { connectionsStore } from '../../webview/connectionsStore.js';
 import {
+  animosDosMaquinas,
   conteo,
   enOrdenDeEncendido,
   horaDigital,
@@ -310,5 +311,35 @@ describe('las dos máquinas: enlaces y titular', () => {
   });
   it('sin la revisión del camino no hay escena', () => {
     expect(dosMaquinas(tablero([p('otra-red', 'ok', 'otra')]))).toBeNull();
+  });
+  it('los ayudantes: contentos con todo, señala el lado de la falla, dormido si la otra no contesta', () => {
+    expect(animosDosMaquinas(con()!, true)).toEqual({
+      aqui: { animo: 'contento' },
+      otra: { animo: 'contento' },
+    });
+    // Lo que sale de aquí (o va en los dos sentidos) lo señala esta máquina; la otra mira
+    expect(
+      animosDosMaquinas(
+        con({ 'otra-ssh': { estado: 'off' }, 'otra-teclado': { estado: 'warn' } })!,
+        true,
+      ),
+    ).toEqual({
+      aqui: { animo: 'senala', globo: 'Faltan SSH y el teclado' },
+      otra: { animo: 'atento' },
+    });
+    // Lo que regresa es de la otra
+    expect(animosDosMaquinas(con({ 'otra-enlace-vuelta': { estado: 'warn' } })!, true)).toEqual({
+      aqui: { animo: 'atento' },
+      otra: { animo: 'senala', globo: 'Falta herdr' },
+    });
+    expect(animosDosMaquinas(con({ 'otra-tailscale': { estado: 'off' } })!, false)).toEqual({
+      aqui: { animo: 'senala', globo: 'No contesta' },
+      otra: { animo: 'dormido' },
+    });
+    const revisando = con({ 'otra-ssh': { estado: 'warn', detalle: SIN_REVISAR } })!;
+    expect(animosDosMaquinas(revisando, true)).toEqual({
+      aqui: { animo: 'atento' },
+      otra: { animo: 'atento' },
+    });
   });
 });

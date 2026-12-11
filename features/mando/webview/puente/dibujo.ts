@@ -1,4 +1,4 @@
-import { PUENTE, PUENTE_MAQUETA, TALLER_DETALLE, TALLER_FORMAS, TUBO } from '../constants.js';
+import { PUENTE, PUENTE_MAQUETA, ROCA, TALLER_DETALLE, TALLER_FORMAS, TUBO } from '../constants.js';
 import { hash, Lienzo } from '../personajes/lienzo.js';
 
 /**
@@ -36,6 +36,24 @@ export const TUBO_BOT = 78;
 /** Dónde se estaciona cada ayudante (sus pies) y el enchufe del cable del de ruedas. */
 export const PARK = { a: { x: 52, y: 76 }, b: { x: 100, y: 84 } } as const;
 export const SOCKET = { x: 91, y: 83 } as const;
+
+/**
+ * La roca alrededor de la base (el HQ es el sótano): capas onduladas, motas, grietas y, muy de vez en cuando, un
+ * cristal. Fija por posición: la misma roca en cada cuadro.
+ */
+export function roca(x: number, y: number): string {
+  const h = hash(x, y);
+  if (h > 0.9993) return ROCA.cristal;
+  if (h > 0.94) return ROCA.mota;
+  // Grietas: diagonales cortas que salen de pocos puntos
+  const g = hash((x - y) >> 3, (x + y) >> 4);
+  if (g > 0.92 && (x - y) % 8 === 0) return ROCA.grieta;
+  const capa = Math.floor((y + Math.sin(x / 9) * 2 + Math.sin(x / 23) * 3) / 7);
+  return ROCA.capas[((capa % 3) + 3) % 3];
+}
+
+/** Qué hay afuera del Puente: la roca del sótano (lo de siempre) o el espacio de la maqueta original. */
+export type AfueraPuente = 'roca' | 'espacio';
 
 /** Dentro de un octágono de esquinas cortadas `k` pixeles. */
 export function octIn(
@@ -87,7 +105,10 @@ export const PASOS_PISO: PasosPuente = { izquierda: true, abajo: 6 };
  * con su piso, la cuadrícula y el anillo, los muros, la cara del muro de arriba, el taller (cuarto, tablero de
  * herramientas y rótulo), el enchufe del cable y los pasos.
  */
-export function fondoPuente(pasos: PasosPuente = PASOS_PISO): Lienzo {
+export function fondoPuente(
+  pasos: PasosPuente = PASOS_PISO,
+  afuera: AfueraPuente = 'roca',
+): Lienzo {
   const c = new Lienzo(HW, HH);
   for (let y = 0; y < HH; y++)
     for (let x = 0; x < HW; x++) {
@@ -97,7 +118,7 @@ export function fondoPuente(pasos: PasosPuente = PASOS_PISO): Lienzo {
         if (!shopF(x, y)) col = !shopO(x, y - 1) || !shopO(x - 1, y) ? p.wallEdge : p.wall;
         else if (y <= 18) col = y === 18 ? p.face2 : p.face;
         else col = (x + y) % 4 === 0 && (x - y) % 4 === 0 ? p.shop2 : p.shop;
-      } else if (!inO(x, y)) col = h > 0.985 ? p.star : p.bg;
+      } else if (!inO(x, y)) col = afuera === 'roca' ? roca(x, y) : h > 0.985 ? p.star : p.bg;
       else if (!inF(x, y))
         col = !inO(x, y - 1) || !inO(x - 1, y) || !inO(x + 1, y) ? p.wallEdge : p.wall;
       else if (y <= 19) col = y === 19 ? m.faceLine : y % 5 === 0 ? p.face2 : p.face;
@@ -330,10 +351,15 @@ export function drawWallScreenRows(
   if ((t >> 2) & 1) c.r(x + 3 + ((t >> 3) % (((w - 8) / 2) | 0)) * 2, y + 1, 2, 1, p.on);
 }
 
-/** El marco y el vidrio de una ventana al espacio. */
-export function drawVentana(c: Lienzo, wx: number): void {
+/** El marco de una ventana del muro y, tras el vidrio, el túnel (roca y un tubo que lo cruza) o el espacio. */
+export function drawVentana(c: Lienzo, wx: number, afuera: AfueraPuente = 'roca'): void {
   c.r(wx, 8, 19, 10, p.metalD);
-  c.r(wx + 1, 9, 17, 8, m.glass);
+  if (afuera === 'espacio') {
+    c.r(wx + 1, 9, 17, 8, m.glass);
+    return;
+  }
+  for (let y = 9; y < 17; y++) for (let x = wx + 1; x < wx + 18; x++) c.p(x, y, roca(x, y));
+  c.r(wx + 1, 15, 17, 1, ROCA.tuboTunel);
 }
 
 /** Las 16 estrellas de las ventanas, como la maqueta: [x, y, fase]. */
@@ -342,10 +368,23 @@ export const ESTRELLAS: readonly (readonly [number, number, number])[] = Array.f
   (_, i) => [((i * 37) % 17) + 1 + (i % 2 ? 106 : 26), 9 + ((i * 13) % 8), i] as const,
 );
 
-/** Las estrellas que titilan en las ventanas. */
-export function drawEstrellas(c: Lienzo, t: number): void {
-  for (const s of ESTRELLAS)
-    if (((t >> 2) + s[2]) % 5) c.p(s[0], s[1], ((t >> 3) + s[2]) % 3 ? p.star : m.starHi);
+/**
+ * Lo que se mueve tras las ventanas: en el sótano, las lámparas del túnel, que se prenden en fila una tras otra; en
+ * el espacio, las 16 estrellas que titilan.
+ */
+export function drawEstrellas(c: Lienzo, t: number, afuera: AfueraPuente = 'roca'): void {
+  if (afuera === 'espacio') {
+    for (const s of ESTRELLAS)
+      if (((t >> 2) + s[2]) % 5) c.p(s[0], s[1], ((t >> 3) + s[2]) % 3 ? p.star : m.starHi);
+    return;
+  }
+  for (const wx of VENTANAS)
+    for (let i = 0; i < 4; i++) {
+      const x = wx + 3 + i * 4;
+      const on = ((t >> 3) & 3) === i;
+      c.p(x, 11, on ? ROCA.lampara : ROCA.lamparaApagada);
+      if (on) c.p(x, 12, ROCA.lamparaApagada);
+    }
 }
 
 /* ============================ el taller ============================ */

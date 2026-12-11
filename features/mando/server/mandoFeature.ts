@@ -19,6 +19,7 @@ import {
   MANDO_DEFAULT_HELPER_B,
   MANDO_FIRST_SYNC_MS,
   MANDO_FLOOR_BUTTON,
+  MANDO_FLOOR_BUTTON_LEVEL,
   MANDO_FLOOR_ID,
   MANDO_FLOOR_LABEL,
   MANDO_FLOOR_LEVEL,
@@ -110,6 +111,23 @@ export interface MandoFeatureOptions {
   timers?: boolean;
   now?: () => number;
   random?: () => number;
+}
+
+/**
+ * The HQ's elevator button from mando.json (ajustes.botonPiso): undefined when it should say its level ("S"), the
+ * floor's own "HQ" otherwise. Only reads.
+ */
+export function readFloorButton(dataFile: string): string | undefined {
+  try {
+    const data = JSON.parse(fs.readFileSync(dataFile, 'utf8')) as unknown;
+    const ajustes = (data as { ajustes?: unknown } | null)?.ajustes;
+    const boton = (ajustes as { botonPiso?: unknown } | null | undefined)?.botonPiso;
+    if (typeof boton === 'string' && boton.trim().toUpperCase() === MANDO_FLOOR_BUTTON_LEVEL)
+      return undefined;
+  } catch {
+    // No file yet, or one that doesn't parse: "HQ"
+  }
+  return MANDO_FLOOR_BUTTON;
 }
 
 /** The guide's name from mando.json (ajustes.guia), or the default. Only reads: a missing or broken file is no error. */
@@ -412,11 +430,12 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     },
 
     floors() {
+      const boton = readFloorButton(dataFile);
       return [
         {
           id: MANDO_FLOOR_ID,
           level: MANDO_FLOOR_LEVEL,
-          button: MANDO_FLOOR_BUTTON,
+          ...(boton ? { button: boton } : {}),
           label: MANDO_FLOOR_LABEL,
           defaultLayout: opts.floorLayout?.() ?? null,
         },

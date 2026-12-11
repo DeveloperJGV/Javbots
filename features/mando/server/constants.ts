@@ -4,12 +4,17 @@ import { AGENDA_DAYS } from '../../agenda/server/constants.js';
 
 /** The HQ floor (features/mando): where it sits in the building and what its files are called. */
 
-/** Its floor: above the Personal floor (1) and below the roof, which the registry always keeps on top. */
+/** Its floor: the basement, under the ground floor (PB). Not everyone goes down there. */
 export const MANDO_FLOOR_ID = 'mando';
-export const MANDO_FLOOR_LEVEL = 2;
+export const MANDO_FLOOR_LEVEL = -1;
 export const MANDO_FLOOR_LABEL = 'HQ';
 /** Its elevator button says what the floor is, not its level. */
 export const MANDO_FLOOR_BUTTON = 'HQ';
+/**
+ * mando.json `ajustes.botonPiso`: with "S" the button says the level, like any basement ("S"), instead of "HQ".
+ * Anything else keeps "HQ".
+ */
+export const MANDO_FLOOR_BUTTON_LEVEL = 'S';
 /** Its starting layout, in features/mando/planos/ (copied to dist/mando/planos/ by esbuild.js). */
 export const MANDO_FLOOR_LAYOUT_FILE = 'piso.json';
 

@@ -31,6 +31,11 @@ import {
   ELEVATOR_LIT_RING,
   ELEVATOR_LIT_SHINE,
   ELEVATOR_LIT_TEXT,
+  ELEVATOR_LOCK_BODY,
+  ELEVATOR_LOCK_BODY_DARK,
+  ELEVATOR_LOCK_HOLE,
+  ELEVATOR_LOCK_OPEN_LIGHT,
+  ELEVATOR_LOCK_SHACKLE,
   ELEVATOR_PLATE_BG,
   ELEVATOR_PLATE_DARK,
   ELEVATOR_PLATE_LIGHT,
@@ -43,6 +48,7 @@ import {
   GROUND_FLOOR_LABEL,
   MAIN_OFFICE_LABEL,
 } from '../constants.js';
+import { type FloorLock, floorLocksStore } from '../floorLocks.js';
 import { floorsOf, officesStore, switchFloor, switchOffice } from '../offices.js';
 import { isBrowserRuntime } from '../runtime.js';
 import type { PixelRuns } from './elevatorParts.js';
@@ -55,6 +61,9 @@ import {
   LED_GLYPH_H,
   LED_GLYPH_W,
   ledText,
+  LOCK_H,
+  LOCK_PARTS,
+  LOCK_W,
   pixelDisc,
 } from './elevatorParts.js';
 
@@ -142,6 +151,28 @@ function FloorDisc({ lit }: { lit: boolean }) {
       <Runs runs={FACE} fill={lit ? ELEVATOR_LIT_FACE : ELEVATOR_BUTTON_FACE} />
       <Runs runs={SHINE} fill={lit ? ELEVATOR_LIT_SHINE : ELEVATOR_BUTTON_SHINE} />
     </Sprite>
+  );
+}
+
+/** The padlock next to a guarded floor's button (floorLocks.ts): closed, or open with a green light. */
+function Padlock({ lock }: { lock: FloorLock }) {
+  const p = LOCK_PARTS[lock];
+  return (
+    <span
+      className="absolute top-1/2 -translate-y-1/2 pointer-events-none"
+      style={{ left: `calc(100% + ${2 * ELEVATOR_PX}px)` }}
+      data-candado={lock}
+    >
+      <Sprite w={LOCK_W} h={LOCK_H}>
+        <Runs runs={p.shackle} fill={ELEVATOR_LOCK_SHACKLE} />
+        <Runs runs={p.body} fill={ELEVATOR_LOCK_BODY} />
+        <Runs runs={p.shade} fill={ELEVATOR_LOCK_BODY_DARK} />
+        <Runs
+          runs={p.hole}
+          fill={lock === 'abierto' ? ELEVATOR_LOCK_OPEN_LIGHT : ELEVATOR_LOCK_HOLE}
+        />
+      </Sprite>
+    </span>
   );
 }
 
@@ -243,6 +274,7 @@ function Groove() {
 export function Elevator({ children }: { children?: ReactNode }) {
   const state = useSyncExternalStore(officesStore.subscribe, officesStore.get);
   const { current, floor, offices, mainLabel, mainTitle } = state;
+  const locks = useSyncExternalStore(floorLocksStore.subscribe, floorLocksStore.get);
   const buildings = [
     { id: MAIN_OFFICE, label: mainLabel ?? MAIN_OFFICE_LABEL, title: mainTitle },
     ...offices,
@@ -343,7 +375,10 @@ export function Elevator({ children }: { children?: ReactNode }) {
                 <div key={row[0].id} className="flex gap-6 justify-center">
                   {row.map((f) => {
                     const lit = f.id === hereFloor.id;
-                    const caption = floorCaption(f);
+                    const lock = current === MAIN_OFFICE ? locks[f.id] : undefined;
+                    const caption = `${floorCaption(f)}${
+                      lock ? (lock === 'cerrado' ? ' (con candado)' : ' (candado abierto)') : ''
+                    }`;
                     return (
                       <button
                         key={f.id}
@@ -355,6 +390,7 @@ export function Elevator({ children }: { children?: ReactNode }) {
                         onClick={() => switchFloor(f.id)}
                       >
                         <FloorDisc lit={lit} />
+                        {lock && <Padlock lock={lock} />}
                         <span
                           className="absolute inset-0 flex items-center justify-center text-base leading-none"
                           style={{ color: lit ? ELEVATOR_LIT_TEXT : ELEVATOR_BUTTON_TEXT }}

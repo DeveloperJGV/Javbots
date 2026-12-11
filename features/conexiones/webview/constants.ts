@@ -66,3 +66,5 @@ export const PC_PRENDIDA: readonly string[] = [1, 2, 3].map(
 );
 /** Sprite pixels to screen pixels (whole, so the pixels stay square). */
 export const PC_ESCALA = 4;
+/** The helpers by each computer: sprite pixels to screen pixels (under the computer, a bit smaller than it). */
+export const AYUDANTE_ESCALA = 3;

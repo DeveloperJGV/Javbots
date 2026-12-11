@@ -11,7 +11,7 @@ import {
   MANDO_FLOOR_LABEL,
   MANDO_FLOOR_LEVEL,
 } from '../../server/constants.js';
-import { createMandoFeature, readGuideName } from '../../server/mandoFeature.js';
+import { createMandoFeature, readFloorButton, readGuideName } from '../../server/mandoFeature.js';
 
 const FEATURE_DIR = path.resolve(__dirname, '..', '..');
 const REPO = path.resolve(FEATURE_DIR, '..', '..');
@@ -72,24 +72,36 @@ describe('mando (server)', () => {
     setOffices([]);
   });
 
-  it('declares the HQ floor, above Personal and under the roof', () => {
+  it('declares the HQ floor in the basement, under the ground floor', () => {
     const layout = { version: 1, cols: 1, rows: 1, tiles: [1], furniture: [] };
     const feature = createMandoFeature({
       floorLayout: () => layout,
       dataFile: path.join(home, 'x'),
     });
     expect(feature.floors?.()).toEqual([
-      { id: 'mando', level: 2, button: 'HQ', label: 'HQ', defaultLayout: layout },
+      { id: 'mando', level: -1, button: 'HQ', label: 'HQ', defaultLayout: layout },
     ]);
-    expect([MANDO_FLOOR_ID, MANDO_FLOOR_LEVEL, MANDO_FLOOR_LABEL]).toEqual(['mando', 2, 'HQ']);
-    // Next to the Personal floor and the roof garden, it gets its own button between them
+    expect([MANDO_FLOOR_ID, MANDO_FLOOR_LEVEL, MANDO_FLOOR_LABEL]).toEqual(['mando', -1, 'HQ']);
+    // Next to the Personal floor and the roof garden, it goes last: R, 1, (PB,) HQ
     addFloors(feature.floors!(), 'mando');
     addFloors([{ id: 'agenda', level: 1, label: 'Personal' }], 'agenda');
     addFloors([{ id: 'azotea', level: 0, roof: true, label: 'Roof garden' }], 'jardin');
-    expect(getFloors(MAIN_OFFICE).map((f) => f.id)).toEqual(['azotea', 'mando', 'agenda']);
+    expect(getFloors(MAIN_OFFICE).map((f) => f.id)).toEqual(['azotea', 'agenda', 'mando']);
     // Its button says "HQ", not its level
     const hq = getFloors(MAIN_OFFICE).find((f) => f.id === 'mando')!;
     expect(floorButton(hq)).toBe('HQ');
+  });
+
+  it('says its level on the button ("S") when mando.json asks for it (ajustes.botonPiso)', () => {
+    const dataFile = path.join(home, 'mando.json');
+    fs.writeFileSync(dataFile, JSON.stringify({ ajustes: { botonPiso: 's' } }));
+    expect(readFloorButton(dataFile)).toBeUndefined();
+    const [piso] = createMandoFeature({ dataFile, timers: false }).floors!();
+    expect(piso.button).toBeUndefined();
+    expect(floorButton(piso)).toBe('S');
+    fs.writeFileSync(dataFile, JSON.stringify({ ajustes: { botonPiso: 'otro' } }));
+    expect(readFloorButton(dataFile)).toBe('HQ');
+    expect(readFloorButton(path.join(home, 'no-existe.json'))).toBe('HQ');
   });
 
   it('tells a privileged page the guide name from mando.json, the default without it', () => {
