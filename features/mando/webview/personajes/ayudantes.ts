@@ -73,6 +73,8 @@ export interface FlotanteOpts {
   happy?: boolean;
   /** Dormido: la cabeza apagada y unas «z» que suben. */
   sleep?: boolean;
+  /** Se desliza hacia ese lado (-1, 1): sube y baja más y deja una estela detrás de la punta. */
+  glide?: -1 | 1;
 }
 
 /** (x, y): el punto del piso bajo él. Devuelve dónde quedó la cabeza. */
@@ -83,7 +85,11 @@ export function drawFlotante(
   o: FlotanteOpts,
 ): { hx: number; top: number } {
   const t = o.t;
-  const bob = o.still ? 0 : Math.round(Math.sin(t / 7) * 1);
+  const bob = o.still
+    ? 0
+    : o.glide
+      ? Math.round(Math.sin(t / 4) * 1.6)
+      : Math.round(Math.sin(t / 7) * 1);
   const fl = 4 - (o.dip || 0) + bob;
   const top = y - fl - 16;
   const L = x - 3;
@@ -91,6 +97,12 @@ export function drawFlotante(
     // Sombra: no toca el piso
     const sw = fl > 4 ? 3 : 5;
     c.r(x - (sw >> 1), y, sw, 1, PUENTE.shadow);
+  }
+  if (o.glide && !o.headOnly) {
+    // La estela: dos chispas que se quedan atrás de la punta, una más tenue
+    const py = top + 6 + PXL.length - 1;
+    c.p(x - o.glide * 3, py - ((t >> 1) & 1), mix(FLOTANTE_CUERPO.c, PUENTE.shadow, 0.35));
+    c.p(x - o.glide * 5, py + 1 - ((t >> 2) & 1), mix(FLOTANTE_CUERPO.c, PUENTE.shadow, 0.7));
   }
   // Cuadritos (Javbots) en órbita: los de atrás primero
   const n = o.orbit || 0;

@@ -482,3 +482,40 @@ export const AMBIENTE = {
  * entrevera la orilla entre una y otra.
  */
 export const AMBIENTE_LAMPARAS = { cada: 80, plena: 9, media: 24, difuso: 14 } as const;
+
+/* ============================ los ayudantes pasean ============================ */
+
+/**
+ * Los ayudantes en otro piso que no es el HQ (la azotea): se ven y caminan, pero no abren el panel del HQ (así un
+ * clic arriba no se salta el candado del elevador).
+ */
+export const MANDO_HELPER_VISITA_A = 'MANDO_HELPER_VISITA_A';
+export const MANDO_HELPER_VISITA_B = 'MANDO_HELPER_VISITA_B';
+/** Los pisos donde andan: el HQ (su casa, con su consola) y la azotea. */
+export const AYUDANTES_PISO_HQ = 'mando';
+export const AYUDANTES_PISO_AZOTEA = 'azotea';
+/**
+ * Cuándo sube cada ayudante a la azotea: minutos de cada hora del reloj de la computadora, [desde, hasta). Uno a la
+ * vez, para que el HQ nunca quede vacío. Si tiene algo que avisar, se queda (o baja) en el HQ. Sin azotea en el
+ * edificio, nunca sube.
+ */
+export const AYUDANTES_TURNO_AZOTEA: Readonly<Record<'a' | 'b', readonly [number, number]>> = {
+  a: [15, 30],
+  b: [45, 60],
+};
+/** Velocidad al pasear (pixeles por segundo): el que flota se desliza despacio, el de ruedas va más aprisa. */
+export const PASEO_VELOCIDAD: Readonly<Record<'a' | 'b', number>> = { a: 16, b: 24 };
+/** Cuánto más aprisa van cuando corren a su consola a avisar o al elevador. */
+export const PASEO_PRISA = 2.4;
+/** Cuánto se quedan en su consola antes de salir a pasear (segundos, al azar entre los dos). */
+export const PASEO_EN_CASA_SEC: readonly [number, number] = [25, 60];
+/** Cuántas paradas hacen en cada paseo antes de volver a su consola. */
+export const PASEO_PARADAS: readonly [number, number] = [2, 4];
+/** Cuánto se quedan en cada parada (segundos). */
+export const PASEO_PAUSA_SEC: readonly [number, number] = [3, 9];
+/** Hasta qué tan lejos (losetas) eligen la siguiente parada. */
+export const PASEO_ALCANCE = 9;
+/** Cuánto tardan en aparecer o desaparecer en la puerta del elevador (segundos). */
+export const PASEO_DESVANECER_SEC = 0.7;
+/** Si no llegan al elevador en este tiempo, se desvanecen donde estén (segundos). */
+export const PASEO_SALIDA_MAX_SEC = 12;

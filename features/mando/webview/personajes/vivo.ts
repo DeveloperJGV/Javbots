@@ -1,12 +1,21 @@
 import { areParticlesEnabled } from '../../../../webview-ui/src/office/effects/effectsSettings.js';
 import type { FurnitureInstance, TileType } from '../../../../webview-ui/src/office/types.js';
-import { AMBIENTE_BASE } from '../constants.js';
+import { floorsOf, officesStore } from '../../../../webview-ui/src/offices.js';
+import { AMBIENTE_BASE, AYUDANTES_PISO_AZOTEA, AYUDANTES_PISO_HQ } from '../constants.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
 import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
 import { PARK } from '../puente/dibujo.js';
 import { agentesOficina } from './agentesOficina.js';
-import { type AnclaGuia, CUADRO_SEC, escenaMando, GUIA_HABLA_SEC } from './escena.js';
+import {
+  type AnclaGuia,
+  casaJuntoGuia,
+  CUADRO_SEC,
+  escenaMando,
+  GUIA_HABLA_SEC,
+} from './escena.js';
+import { clearHelperState, type HelperEstado, type HelperId, setHelperState } from './estados.js';
+import { type Losa, PaseoAyudantes, type PoseAyudante } from './paseo.js';
 
 /**
  * La capa viva del HQ para la oficina: la pieza del guía del plano marca el lugar (`anclarGuia`, al armar los
@@ -57,15 +66,91 @@ function candado(hasta: number | undefined, ahora: number): string | null {
 
 let ultima: { clave: string; capa: FurnitureInstance[] } | null = null;
 
+/** Lo que la oficina le pasa al paseo de los ayudantes: los muebles que estorban y la puerta del elevador. */
+export interface MundoOficina {
+  bloqueadas: Set<string>;
+  puerta: () => Losa | null;
+}
+
+const paseo = new PaseoAyudantes();
+let antesSec: number | null = null;
+let mundoDe: { mapa: TileType[][]; bloqueadas: Set<string>; puerta: Losa | null } | null = null;
+
+/** Dónde andan los ayudantes en este cuadro (null: en el HQ sin paseo, cada uno parado en su consola). */
+function posesAyudantes(
+  timeSec: number,
+  mapa: TileType[][] | undefined,
+  mundo: MundoOficina | undefined,
+  estados: Record<HelperId, HelperEstado>,
+): { poses: Record<HelperId, PoseAyudante | null>; piso: string } | null {
+  const dt = antesSec === null ? 0 : Math.max(0, timeSec - antesSec);
+  antesSec = timeSec;
+  if (!mapa || !mundo) return null;
+  const of = officesStore.get();
+  const pisos = floorsOf(of, of.current).map((f) => f.id);
+  // Solo en el edificio del HQ, y solo en el HQ y en la azotea
+  if (!pisos.includes(AYUDANTES_PISO_HQ)) return null;
+  const piso = of.floor;
+  if (piso !== AYUDANTES_PISO_HQ && piso !== AYUDANTES_PISO_AZOTEA) return null;
+  const enHQ = piso === AYUDANTES_PISO_HQ;
+  if (enHQ && !ancla) return null;
+  // Las mismas losetas que el dueño y las mascotas: en el Puente, el plano ya deja vacío lo pintado
+  if (mundoDe?.mapa !== mapa || mundoDe.bloqueadas !== mundo.bloqueadas) {
+    mundoDe = { mapa, bloqueadas: mundo.bloqueadas, puerta: mundo.puerta() };
+  }
+  const casa = enHQ ? casaAyudantes() : null;
+  const poses = paseo.update(
+    quieto() ? 0 : dt,
+    {
+      piso,
+      mapa,
+      bloqueadas: mundoDe.bloqueadas,
+      puerta: mundoDe.puerta,
+      casa,
+      hayAzotea: pisos.includes(AYUDANTES_PISO_AZOTEA),
+      ahora: relojAyudantes(),
+    },
+    estados,
+  );
+  ultimasPoses = poses;
+  return { poses, piso };
+}
+
+let ultimasPoses: Record<HelperId, PoseAyudante | null> | null = null;
+
+/** Dónde se para cada uno en su consola: en el Puente, su lugar de la maqueta; sin Puente, junto al guía. */
+function casaAyudantes(): Record<HelperId, { x: number; y: number }> | null {
+  if (puente)
+    return {
+      a: { x: puente.x + PARK.a.x, y: puente.y + PARK.a.y },
+      b: { x: puente.x + PARK.b.x, y: puente.y + PARK.b.y },
+    };
+  return ancla ? casaJuntoGuia(ancla) : null;
+}
+
+/** El reloj del turno en la azotea (las pruebas y las capturas lo adelantan con `relojAyudantesPrueba`). */
+let corrimientoMs = 0;
+function relojAyudantes(): Date {
+  return new Date(Date.now() + corrimientoMs);
+}
+/** Solo para pruebas y capturas: adelanta (o atrasa) el reloj de los turnos. */
+export function relojAyudantesPrueba(ms: number): void {
+  corrimientoMs = ms;
+}
+
 /** Los personajes vivos del HQ en este instante (nada si el piso que se ve no es el HQ). */
-export function mandoVivos(timeSec: number, mapa?: TileType[][]): FurnitureInstance[] {
+export function mandoVivos(
+  timeSec: number,
+  mapa?: TileType[][],
+  mundo?: MundoOficina,
+): FurnitureInstance[] {
   if (pideHablar) {
     hablaHasta = timeSec + GUIA_HABLA_SEC;
     pideHablar = false;
   }
   const s = mandoStore.get();
   const tSec = quieto() ? CUADRO_QUIETO * CUADRO_SEC : timeSec;
-  const escena = escenaMando({
+  const entrada = {
     ancla,
     timeSec: tSec,
     agentes: agentesOficina(),
@@ -75,6 +160,13 @@ export function mandoVivos(timeSec: number, mapa?: TileType[][]): FurnitureInsta
     local: s.ayudantes.local,
     puente,
     chispas: areParticlesEnabled(),
+  };
+  // Primero el estado de cada uno (decide en qué piso anda); luego dónde está
+  const estados = escenaMando({ ...entrada, ancla: null }).ayudantes;
+  const paso = posesAyudantes(timeSec, mapa, mundo, { a: estados.a.estado, b: estados.b.estado });
+  const escena = escenaMando({
+    ...entrada,
+    ...(paso ? { poses: paso.poses, visita: paso.piso !== AYUDANTES_PISO_HQ } : {}),
   });
   mandoStore.setAyudantesInfo(escena.ayudantes);
   if (!puente) return escena.instancias;
@@ -86,8 +178,12 @@ export function mandoVivos(timeSec: number, mapa?: TileType[][]): FurnitureInsta
   const lock = s.abierto ? candado(s.candadoHasta, ahora.getTime()) : null;
   const avisando =
     escena.ayudantes.a.estado === 'avisando' || escena.ayudantes.b.estado === 'avisando';
+  // El cable del de ruedas solo cuando trabaja parado en su consola
+  const bEnCasa = !paso || !!paso.poses.b?.enCasa;
   const cable =
-    escena.ayudantes.b.estado === 'trabajando' ? { x: PARK.b.x - 6, y: PARK.b.y - 2 } : null;
+    escena.ayudantes.b.estado === 'trabajando' && bEnCasa
+      ? { x: PARK.b.x - 6, y: PARK.b.y - 2 }
+      : null;
   const clave = JSON.stringify([t, puente, hora, lock, avisando, !!cable]);
   const cambio = cambiaron(fuentes);
   if (ultima?.clave !== clave || cambio) {
@@ -114,4 +210,22 @@ function cambiaron(f: ReturnType<typeof fuentesPuente>): boolean {
   const distinto = ahora.some((v, i) => v !== antes[i]);
   antes = ahora;
   return distinto;
+}
+
+/**
+ * Solo en las pruebas de punta a punta (`__PIXEL_AGENTS_E2E`): mover el reloj de los turnos, poner o quitar un aviso
+ * y leer dónde anda cada ayudante, para grabar el paseo sin esperar una hora.
+ */
+if (
+  typeof window !== 'undefined' &&
+  (window as { __PIXEL_AGENTS_E2E?: boolean }).__PIXEL_AGENTS_E2E
+) {
+  const inicial = (window as { __mandoAyudantesReloj?: number }).__mandoAyudantesReloj;
+  if (typeof inicial === 'number') relojAyudantesPrueba(inicial);
+  (window as unknown as { __mandoAyudantes: unknown }).__mandoAyudantes = {
+    reloj: (ms: number) => relojAyudantesPrueba(ms),
+    aviso: (id: HelperId, detalle: string | null) =>
+      detalle ? setHelperState(id, 'avisando', detalle) : clearHelperState(id),
+    poses: () => ultimasPoses,
+  };
 }

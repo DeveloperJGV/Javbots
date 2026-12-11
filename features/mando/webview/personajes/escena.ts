@@ -1,6 +1,12 @@
 import type { MandoLista } from '../../../../core/src/messages.js';
 import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
-import { MANDO_GUIDE, MANDO_HELPER_A, MANDO_HELPER_B } from '../constants.js';
+import {
+  MANDO_GUIDE,
+  MANDO_HELPER_A,
+  MANDO_HELPER_B,
+  MANDO_HELPER_VISITA_A,
+  MANDO_HELPER_VISITA_B,
+} from '../constants.js';
 import { PARK } from '../puente/dibujo.js';
 import { drawFlotante, drawJavbot, drawRodante } from './ayudantes.js';
 import {
@@ -16,6 +22,7 @@ import {
 } from './estados.js';
 import { GUIA_H, guiaSprite } from './guia.js';
 import { Lienzo } from './lienzo.js';
+import type { PoseAyudante } from './paseo.js';
 
 /**
  * Los personajes vivos del piso HQ, cuadro por cuadro: el guía en su tubo (en el lugar de la pieza MANDO_GUIDE del
@@ -49,6 +56,17 @@ const RODANTE_Y = 18;
 const JAVBOT_X0 = 18;
 const JAVBOT_PASO = 5;
 
+/** Sin el Puente de la maqueta: dónde se para cada ayudante junto a la pieza del guía (sus pies). */
+export function casaJuntoGuia(a: {
+  x: number;
+  y: number;
+}): Record<HelperId, { x: number; y: number }> {
+  return {
+    a: { x: a.x + FLOTANTE_PIES[0], y: a.y + FLOTANTE_PIES[1] },
+    b: { x: a.x + RODANTE_PIES[0], y: a.y + RODANTE_PIES[1] },
+  };
+}
+
 /** Dónde quedó la pieza del guía en el piso que se ve (null: el piso no tiene guía). */
 export interface AnclaGuia {
   x: number;
@@ -71,6 +89,13 @@ export interface EscenaEntrada {
   puente?: { x: number; y: number } | null;
   /** Las chispas del tubo (el ajuste de partículas de la oficina). */
   chispas?: boolean;
+  /**
+   * Dónde anda cada ayudante (personajes/paseo.ts; null: en otro piso). Sin esto, cada uno parado en su consola, como
+   * antes.
+   */
+  poses?: Record<HelperId, PoseAyudante | null>;
+  /** Fuera del HQ (la azotea): se ven, pero un clic no abre el panel del HQ. */
+  visita?: boolean;
 }
 
 export interface Escena {
@@ -86,28 +111,81 @@ export function javbotsDe(agentes: readonly AgenteResumen[]): boolean[] {
     .map((a) => a.subagentes > 0);
 }
 
+/** Andando: hacia dónde va y si corre. */
+export interface Andar {
+  dir: 1 | -1;
+  prisa: boolean;
+}
+
 export function flotanteSprite(
   estado: HelperEstado,
   t: number,
   chispas: readonly boolean[],
+  andar?: Andar | null,
 ): SpriteData {
   const c = new Lienzo(FLOTANTE_W, FLOTANTE_H);
-  drawFlotante(c, FLOTANTE_X, FLOTANTE_Y, flotantePose(estado, t, chispas.length, chispas));
+  const pose = flotantePose(estado, t, chispas.length, chispas);
+  // Al andar flota: sube y baja más, ladea la cabeza hacia donde va y deja una estela
+  if (andar) Object.assign(pose, { still: false, tilt: andar.dir, glide: andar.dir });
+  drawFlotante(c, FLOTANTE_X, FLOTANTE_Y, pose);
   return c.sprite();
 }
+
+/** El lienzo del de ruedas cuando anda: ancho, para que sus Javbots lo sigan por detrás hacia cualquier lado. */
+const RODANTE_ANDA_W = 80;
+const RODANTE_ANDA_X = 40;
 
 export function rodanteSprite(
   estado: HelperEstado,
   t: number,
   chispas: readonly boolean[],
+  andar?: Andar | null,
 ): SpriteData {
-  const c = new Lienzo(RODANTE_W, RODANTE_H);
-  drawRodante(c, RODANTE_X, RODANTE_Y, rodantePose(estado, t, chispas.length));
+  if (!andar) {
+    const c = new Lienzo(RODANTE_W, RODANTE_H);
+    drawRodante(c, RODANTE_X, RODANTE_Y, rodantePose(estado, t, chispas.length));
+    if (estado !== 'esperando')
+      chispas.forEach((chispa, i) =>
+        drawJavbot(c, RODANTE_X + JAVBOT_X0 + i * JAVBOT_PASO, RODANTE_Y, t + i * 3, false, chispa),
+      );
+    return c.sprite();
+  }
+  // Al andar rueda: las ruedas giran, mira hacia donde va y guarda la lupa; sus Javbots van detrás, caminando
+  const c = new Lienzo(RODANTE_ANDA_W, RODANTE_H);
+  const pose = rodantePose(estado, t, chispas.length);
+  drawRodante(c, RODANTE_ANDA_X, RODANTE_Y, {
+    ...pose,
+    screen: pose.screen === 'blocks' ? 'eyes' : pose.screen,
+    look: [andar.dir, 0],
+    dir: andar.dir,
+    lupa: 0,
+    moving: true,
+  });
   if (estado !== 'esperando')
     chispas.forEach((chispa, i) =>
-      drawJavbot(c, RODANTE_X + JAVBOT_X0 + i * JAVBOT_PASO, RODANTE_Y, t + i * 3, false, chispa),
+      drawJavbot(
+        c,
+        RODANTE_ANDA_X - andar.dir * (JAVBOT_X0 - 6 + i * JAVBOT_PASO),
+        RODANTE_Y,
+        t + i * 3,
+        true,
+        chispa,
+      ),
     );
   return c.sprite();
+}
+
+/** Medio aparecer: solo una parte de los pixeles, en un tramado fijo (como si se materializara). */
+const TRAMA = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+export function desvanecer(s: SpriteData, visible: number): SpriteData {
+  if (visible >= 1) return s;
+  const k = Math.max(0, visible) * 16;
+  return s.map((fila, y) => fila.map((col, x) => (TRAMA[y & 3][x & 3] < k ? col : '')));
 }
 
 let ultima: { clave: string; escena: Escena } | null = null;
@@ -119,7 +197,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
     a: helperInfo('a', e.local, e.agentes, vencidas),
     b: helperInfo('b', e.local, e.agentes, vencidas),
   };
-  if (!e.ancla) return { instancias: [], ayudantes };
+  if (!e.ancla && !e.poses) return { instancias: [], ayudantes };
   const t = Math.floor(e.timeSec / CUADRO_SEC);
   const bots = javbotsDe(e.agentes);
   const chispas = { a: e.local === 'a' ? bots : [], b: e.local === 'b' ? bots : [] };
@@ -132,20 +210,25 @@ export function escenaMando(e: EscenaEntrada): Escena {
     chispas,
     e.puente ?? null,
     e.chispas ?? true,
+    e.poses ?? null,
+    e.visita ?? false,
   ]);
   if (ultima?.clave === clave) return ultima.escena;
 
-  const { x, y, zY } = e.ancla;
+  const instancias: FurnitureInstance[] = [];
   const o = e.puente;
-  // En el Puente de la maqueta: el tubo en su lugar (su sprite empieza en 51, 22) y los ayudantes estacionados
-  const gx = o ? o.x + PUENTE_GUIA[0] : x;
-  const gy = o ? o.y + PUENTE_GUIA[1] : y + PIEZA_GUIA_H - GUIA_H;
-  const fx = o ? o.x + PARK.a.x : x + FLOTANTE_PIES[0];
-  const fy = o ? o.y + PARK.a.y : y + FLOTANTE_PIES[1];
-  const rx = o ? o.x + PARK.b.x : x + RODANTE_PIES[0];
-  const ry = o ? o.y + PARK.b.y : y + RODANTE_PIES[1];
-  const instancias: FurnitureInstance[] = [
-    {
+  // Dónde se para cada uno en su consola (sin paseo, o mientras está en ella)
+  let parado: Record<HelperId, { x: number; y: number }> | null = null;
+  if (e.ancla) {
+    const { x, y, zY } = e.ancla;
+    // En el Puente de la maqueta: el tubo en su lugar (su sprite empieza en 51, 22) y los ayudantes estacionados
+    const gx = o ? o.x + PUENTE_GUIA[0] : x;
+    const gy = o ? o.y + PUENTE_GUIA[1] : y + PIEZA_GUIA_H - GUIA_H;
+    parado = {
+      a: o ? { x: o.x + PARK.a.x, y: o.y + PARK.a.y } : casaJuntoGuia({ x, y }).a,
+      b: o ? { x: o.x + PARK.b.x, y: o.y + PARK.b.y } : casaJuntoGuia({ x, y }).b,
+    };
+    instancias.push({
       type: MANDO_GUIDE,
       sprite: guiaSprite({
         t,
@@ -157,22 +240,39 @@ export function escenaMando(e: EscenaEntrada): Escena {
       x: gx,
       y: gy,
       zY: o ? o.y + PUENTE_GUIA_Z : zY,
-    },
-    {
-      type: MANDO_HELPER_A,
-      sprite: flotanteSprite(ayudantes.a.estado, t, chispas.a),
-      x: fx - FLOTANTE_X,
-      y: fy - FLOTANTE_Y,
-      zY: fy,
-    },
-    {
-      type: MANDO_HELPER_B,
-      sprite: rodanteSprite(ayudantes.b.estado, t, chispas.b),
-      x: rx - RODANTE_X,
-      y: ry - RODANTE_Y,
-      zY: ry,
-    },
-  ];
+    });
+  }
+  const donde = (id: HelperId) => {
+    if (!e.poses) return parado ? { ...parado[id], andar: null, visible: 1 } : null;
+    const p = e.poses[id];
+    if (!p) return null;
+    return {
+      x: p.x,
+      y: p.y,
+      andar: p.moviendo ? { dir: p.dir, prisa: p.prisa } : null,
+      visible: p.visible,
+    };
+  };
+  const fa = donde('a');
+  if (fa)
+    instancias.push({
+      type: e.visita ? MANDO_HELPER_VISITA_A : MANDO_HELPER_A,
+      sprite: desvanecer(flotanteSprite(ayudantes.a.estado, t, chispas.a, fa.andar), fa.visible),
+      x: fa.x - FLOTANTE_X,
+      y: fa.y - FLOTANTE_Y,
+      zY: fa.y,
+    });
+  const rb = donde('b');
+  if (rb) {
+    const x0 = rb.andar ? RODANTE_ANDA_X : RODANTE_X;
+    instancias.push({
+      type: e.visita ? MANDO_HELPER_VISITA_B : MANDO_HELPER_B,
+      sprite: desvanecer(rodanteSprite(ayudantes.b.estado, t, chispas.b, rb.andar), rb.visible),
+      x: rb.x - x0,
+      y: rb.y - RODANTE_Y,
+      zY: rb.y,
+    });
+  }
   const escena = { instancias, ayudantes };
   ultima = { clave, escena };
   return escena;

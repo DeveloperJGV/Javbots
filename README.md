@@ -25,12 +25,11 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 ## Novedades
 
+- **11 de diciembre de 2026**: **los ayudantes del HQ pasean** por el piso y, si tienen algo que avisar, **corren a
+  su consola** a señalarlo. Cada uno **sube un rato a la azotea** cada hora, nunca los dos a la vez.
 - **10 de diciembre de 2026**: **Isaac regresa a su cuarto** y vuelve a bailar, **el HQ baja al sótano** con sus
   ayudantes en sus consolas, hay una **farmacia** en el piso 1 con el botiquín, y **las mascotas suben y bajan
   contigo** entre los pisos.
-- **5 de diciembre de 2026**: en Conexiones se ven **las dos máquinas de un vistazo**, frente a frente y con un cable
-  por cada forma de estar enlazadas, con «Todo conectado» o lo que falta. La otra oficina contesta también por SSH, y
-  herdr ya no sale ámbar sin motivo.
 
 Todo lo nuevo, por fecha, en [NOVEDADES.md](NOVEDADES.md).
 

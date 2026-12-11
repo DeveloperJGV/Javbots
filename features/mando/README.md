@@ -63,9 +63,9 @@ plano solo dice por dónde se camina (lo demás es vacío). Tiene:
 - **El octágono**, con estrellas afuera; el espacio sigue en todas las losetas vacías del piso.
 - **Dos ventanas** con estrellas que titilan y **la pantalla de la pared**, con los renglones de hoy de «Qué viene»
   (lo discreto es una viñeta sola; con el candado abierto, en magenta).
-- **El tubo del guía** en su sitio y cada ayudante parado en su consola (el que flota en la de en medio de la
+- **El tubo del guía** en su sitio y la consola de cada ayudante, su casa (el que flota en la de en medio de la
   izquierda, el de ruedas en la de en medio de la derecha); el de ruedas se conecta con un cable al enchufe del piso
-  cuando trabaja.
+  cuando trabaja parado en ella. Los dos pasean por el piso (ver «Los ayudantes pasean»).
 - **Seis consolas**, cada una con su dato vivo (`puente/datos.ts`): Lista (para hoy y vencidas), Qué viene (lo de
   hoy), Proyectos (con pendientes), Taller (por probar), Conexiones (rojos y amarillos) y Agenda (lo de hoy). La
   pantalla enciende un cuadrito por cosa (hasta 6) y un punto magenta si algo urge; el letrero lo dice en palabras.
@@ -195,6 +195,29 @@ dónde está el guía; en el Puente cada ayudante se para en su consola (`PARK`,
   agente tiene sub-agentes.
 - **El reloj de puntos** (`webview/personajes/reloj.ts`): la hora real con la letra de 3x5, en el reloj de pared del
   piso.
+
+### Los ayudantes pasean
+
+Los dos ayudantes caminan libres por el HQ y por la azotea (`webview/personajes/paseo.ts`), por las mismas losetas que
+el dueño y las mascotas (en el Puente, el plano ya deja vacío lo que está pintado: consolas y tubo).
+
+- **En el HQ** su consola es su casa: se quedan en ella un rato, salen a dar unas vueltas con paradas y regresan.
+  **Cuando tienen algo que avisar corren a su consola de inmediato** y ahí se quedan mientras dure el aviso (la falla
+  de su máquina que cuenta «Las dos máquinas», un permiso pendiente, tareas vencidas).
+- **Un piso a la vez.** Cada uno sube a la azotea en su turno de cada hora (`AYUDANTES_TURNO_AZOTEA`: el que flota de
+  :15 a :30, el de ruedas de :45 a :00, por el reloj de la computadora); el resto del tiempo anda en el HQ. Con algo
+  que avisar se queda (o baja) al HQ. Como lo decide el reloj, dos páginas en pisos distintos nunca lo ven doble.
+  Sin azotea en el edificio, nunca sube.
+- **Llegan y se van por el elevador**: al acabar su turno caminan a la puerta del elevador y se desvanecen; en el
+  otro piso aparecen ahí, en un tramado que se va llenando.
+- **Al andar**, el que flota sube y baja más, ladea la cabeza y deja una estela; el de ruedas gira las ruedas, mira
+  hacia donde va y sus Javbots lo siguen por detrás.
+- **En la azotea** son de visita: no responden al cursor ni al clic, para que un clic arriba no abra el panel del HQ
+  saltándose el candado del elevador.
+- Con el movimiento reducido del sistema se quedan quietos.
+
+Para ajustar a ojo, al final de `webview/constants.ts`: `AYUDANTES_TURNO_AZOTEA`, `PASEO_VELOCIDAD`, `PASEO_PRISA`,
+`PASEO_EN_CASA_SEC`, `PASEO_PARADAS`, `PASEO_PAUSA_SEC`, `PASEO_ALCANCE` y `PASEO_DESVANECER_SEC`.
 
 ## Taller
 

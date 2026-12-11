@@ -3,6 +3,17 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 11 de diciembre de 2026
+
+- **Los ayudantes del HQ pasean.** Ya no se quedan parados: salen de su consola, dan unas vueltas por el piso con
+  paradas y regresan. El que flota sube y baja más y deja una estela; el de ruedas gira las ruedas y sus Javbots lo
+  siguen.
+- **Con algo que avisar, corren a su consola.** Si su máquina falla o hay un aviso, el ayudante deja el paseo, corre a
+  su lugar y ahí lo señala hasta que se resuelve.
+- **También suben a la azotea.** Cada uno sube un rato cada hora (el que flota de :15 a :30, el de ruedas de :45 a
+  :00), así que nunca está en dos pisos a la vez y el HQ nunca se queda solo. Caminan al elevador, se desvanecen y
+  aparecen arriba; con algo que avisar, bajan.
+
 ## 10 de diciembre de 2026
 
 - **Isaac regresa a su cuarto.** El estudio de video se queda como está y el muñeco vuelve a su lugar, en medio.

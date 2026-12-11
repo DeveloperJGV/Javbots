@@ -184,7 +184,7 @@ import {
 } from '../leisure/leisure.js';
 import { ownerCovered, ownerCoverReady } from '../owner/ownerCover.js';
 import type { OwnerMode, OwnerWorld } from '../owner/ownerPresence.js';
-import { ownerBoxAt, OwnerPresence } from '../owner/ownerPresence.js';
+import { ownerBoxAt, ownerExitTile, OwnerPresence } from '../owner/ownerPresence.js';
 import type { DiscoLight, PartyBounds, PartyState } from '../party/party.js';
 import { discoLights, partyBounds } from '../party/party.js';
 import { PetTrips, type PetTripWorld } from '../pets/petTrips.js';
@@ -1493,7 +1493,10 @@ export class OfficeState {
       ...this.staff.instances(),
       ...packTick(dt, this, this.packLiveSprites),
       // Optional feature: the HQ's guide and its two helpers, drawn every frame (features/mando)
-      ...mandoVivos(this.furnitureAnimTimer, this.tileMap),
+      ...mandoVivos(this.furnitureAnimTimer, this.tileMap, {
+        bloqueadas: this.blockedTiles,
+        puerta: () => ownerExitTile(this.ownerWorld()),
+      }),
     ];
     if (next.length === 0 && this.liveSprites.length === 0) return;
     const old = new Set(this.liveSprites);
