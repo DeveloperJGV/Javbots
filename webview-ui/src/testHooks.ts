@@ -79,6 +79,8 @@ declare global {
         x: number;
         y: number;
         bubbleType: 'heart' | null;
+        alpha?: number;
+        visitor?: boolean;
       }>;
       petClick?: (petId: string) => void;
       addAgentLog?: Array<{
@@ -172,6 +174,8 @@ export function installTestHooks(officeStateRef: { current: OfficeState | null }
       x: pet.x,
       y: pet.y,
       bubbleType: pet.bubbleType,
+      alpha: pet.alpha,
+      visitor: pet.visitor,
     }));
   };
 

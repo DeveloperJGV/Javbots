@@ -17,6 +17,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   lista de compras, y sus avisos en el HQ. Puede enseñar datos de ejemplo; sin conexión, los anaqueles quedan vacíos
   con su letrero «sin conectar».
 - **Media pastilla se lee «½».** La letra pixel de la oficina ya tiene un «½» claro.
+- **Las mascotas suben y bajan contigo.** En un edificio con pisos, las mascotas de la planta baja van al piso que
+  estás viendo: salen del elevador una por una, poco después de tu personaje, van a saludarlo y luego pasean libres
+  como siempre. Al cambiar de piso corren al elevador, esperan en la puerta y se van contigo. En los otros pisos son
+  visitas: no se guardan en el plano de ese piso.
 
 ## 5 de diciembre de 2026
 

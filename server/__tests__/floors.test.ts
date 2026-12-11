@@ -227,6 +227,30 @@ describe('clientMessageHandler per floor', () => {
     expect(layoutSent()).toEqual(MAIN_DEFAULT);
   });
 
+  it('brings the ground floor pets up as visitors on any other floor', () => {
+    const session: ClientSession = { office: MAIN_OFFICE, known: false };
+    const visitsSent = (): unknown => sent.find((m) => m.type === 'layoutLoaded')?.visitingPets;
+
+    // No pets on the ground floor: nothing extra
+    ready(session, { office: MAIN_OFFICE, floor: 'azotea' });
+    expect(visitsSent()).toBeUndefined();
+
+    const dir = path.join(tempHome, '.pixel-agents');
+    fs.mkdirSync(dir, { recursive: true });
+    const pets = [
+      { id: 'p1', petType: 0 },
+      { id: 'p2', petType: 1 },
+    ];
+    fs.writeFileSync(path.join(dir, 'layout.json'), JSON.stringify({ ...MAIN_DEFAULT, pets }));
+    ready(session, { office: MAIN_OFFICE, floor: 'azotea' });
+    expect(visitsSent()).toEqual(pets);
+    expect(layoutSent()).toEqual(ROOM); // the floor's own layout is untouched
+
+    // On the ground floor they are already in its layout
+    ready(session, { office: MAIN_OFFICE });
+    expect(visitsSent()).toBeUndefined();
+  });
+
   it('saves the layout of the floor the page shows, in its own file', () => {
     const edited = { ...ROOM, cols: 7 };
     handleClientMessage(

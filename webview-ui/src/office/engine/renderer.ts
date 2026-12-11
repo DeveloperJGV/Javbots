@@ -502,6 +502,7 @@ export function renderScene(
 
   // ── Pets ──────────────────────────────────────────────
   for (const pet of pets) {
+    if (pet.alpha !== undefined && pet.alpha <= 0) continue; // out of sight by the elevator (office/pets)
     const petSprites = getPetSprites(pet.petType);
     const spriteData = getPetSpriteData(pet, petSprites);
     if (!spriteData) continue;
@@ -515,10 +516,18 @@ export function renderScene(
     // pet.y is the pixel center, so + TILE_SIZE/2 lifts us to the row's bottom edge.
     const petZY = pet.y + TILE_SIZE / 2;
 
+    const alpha = pet.alpha;
     drawables.push({
       zY: petZY,
       draw: (c) => {
+        if (alpha === undefined) {
+          c.drawImage(cached, drawX, drawY);
+          return;
+        }
+        c.save();
+        c.globalAlpha = alpha;
         c.drawImage(cached, drawX, drawY);
+        c.restore();
       },
     });
   }
@@ -868,7 +877,7 @@ function renderPetBubbles(
   zoom: number,
 ): void {
   for (const pet of pets) {
-    if (!pet.bubbleType) continue;
+    if (!pet.bubbleType || pet.alpha === 0) continue;
 
     const sprite = BUBBLE_HEART_SPRITE;
 

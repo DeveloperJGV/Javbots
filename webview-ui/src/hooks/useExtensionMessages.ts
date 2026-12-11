@@ -29,9 +29,9 @@ import {
   isSubagentToolName,
   setProviderCapabilities,
 } from '../office/toolUtils.js';
-import type { CharacterAttention, OfficeLayout, ToolActivity } from '../office/types.js';
+import type { CharacterAttention, OfficeLayout, PlacedPet, ToolActivity } from '../office/types.js';
 import { setWallSprites } from '../office/wallTiles.js';
-import { officesStore, requestedFloor, requestedOffice } from '../offices.js';
+import { floorsOf, officesStore, requestedFloor, requestedOffice } from '../offices.js';
 import { setPackOffice } from '../packs/registry.js';
 import { isBrowserRuntime, isE2E } from '../runtime.js';
 import { transport } from '../transport/index.js';
@@ -319,6 +319,14 @@ export function useExtensionMessages(
           if (p.isHeadless) os.setHeadless(p.id, true);
         }
         pendingAgents = [];
+        if (!layoutReadyRef.current) {
+          // The building's pets come with the page, by the elevator when it has floors (office/pets)
+          const offices = officesStore.get();
+          os.petsArrive(
+            msg.visitingPets as PlacedPet[] | undefined,
+            floorsOf(offices, offices.current).length > 0,
+          );
+        }
         layoutReadyRef.current = true;
         setLayoutReady(true);
         if (msg.wasReset) {

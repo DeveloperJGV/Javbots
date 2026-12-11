@@ -368,6 +368,12 @@ export interface LayoutLoaded {
   type: 'layoutLoaded';
   layout: Record<string, any> | null;
   wasReset?: boolean;
+  visitingPets?: VisitingPet[];
+}
+
+export interface VisitingPet {
+  id: string;
+  petType: number;
 }
 
 export interface OfficesLoaded {
@@ -573,10 +579,10 @@ export interface MusicStatus {
   message?: string;
   spotifyConfigured?: boolean;
   spotifyConnected?: boolean;
-  source?: AnonymousSchema_260;
+  source?: AnonymousSchema_263;
 }
 
-export type AnonymousSchema_260 = 'extension' | 'spotify';
+export type AnonymousSchema_263 = 'extension' | 'spotify';
 
 export interface MusicLyrics {
   type: 'musicLyrics';
@@ -585,11 +591,11 @@ export interface MusicLyrics {
   loading?: boolean;
   synced?: boolean;
   instrumental?: boolean;
-  source?: AnonymousSchema_267;
+  source?: AnonymousSchema_270;
   lines?: MusicLyricLine[];
 }
 
-export type AnonymousSchema_267 = 'spotify' | 'lrclib';
+export type AnonymousSchema_270 = 'spotify' | 'lrclib';
 
 export interface MusicLyricLine {
   text: string;
@@ -1113,7 +1119,7 @@ export interface FrascoStatus {
   type: 'frascoStatus';
   data: FrascoData;
   hoy: string;
-  frasco: AnonymousSchema_647;
+  frasco: AnonymousSchema_650;
   brilla: boolean;
   proximaCita?: FrascoCuenta;
   proximaFecha?: FrascoCuenta;
@@ -1150,29 +1156,29 @@ export interface FrascoIdea {
   link?: string | null;
   titulo: string;
   autor?: string | null;
-  origen: AnonymousSchema_588;
+  origen: AnonymousSchema_591;
   llego: string;
-  esCita: AnonymousSchema_590;
+  esCita: AnonymousSchema_593;
   lugar?: string | null;
   tipo?: string | null;
   precio?: string | null;
   porQue?: string | null;
-  estado: AnonymousSchema_595;
+  estado: AnonymousSchema_598;
   nota?: string | null;
   actualizado?: string;
 }
 
-export type AnonymousSchema_588 = 'pasada' | 'compartido' | 'manual';
+export type AnonymousSchema_591 = 'pasada' | 'compartido' | 'manual';
 
-export type AnonymousSchema_590 = 'si' | 'no' | 'revisar';
+export type AnonymousSchema_593 = 'si' | 'no' | 'revisar';
 
-export type AnonymousSchema_595 = 'vigente' | 'archivada' | 'usada';
+export type AnonymousSchema_598 = 'vigente' | 'archivada' | 'usada';
 
 export interface FrascoCita {
   id: string;
   ideaId?: string | null;
   titulo: string;
-  estado: AnonymousSchema_602;
+  estado: AnonymousSchema_605;
   fecha?: string | null;
   hora?: string | null;
   lugar?: string | null;
@@ -1184,7 +1190,7 @@ export interface FrascoCita {
   actualizado?: string;
 }
 
-export type AnonymousSchema_602 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
+export type AnonymousSchema_605 = 'propuesta' | 'aprobada' | 'hecha' | 'calificada' | 'cancelada';
 
 export interface FrascoPasos {
   propuesta?: string;
@@ -1198,17 +1204,17 @@ export interface FrascoFecha {
   id: string;
   que: string;
   fecha: string;
-  repite: AnonymousSchema_620;
+  repite: AnonymousSchema_623;
   confirmada: boolean;
-  origen: AnonymousSchema_622;
+  origen: AnonymousSchema_625;
   eventoId?: string | null;
   nota?: string | null;
   actualizado?: string;
 }
 
-export type AnonymousSchema_620 = 'anual' | 'mensual' | 'no';
+export type AnonymousSchema_623 = 'anual' | 'mensual' | 'no';
 
-export type AnonymousSchema_622 = 'calendario' | 'manual';
+export type AnonymousSchema_625 = 'calendario' | 'manual';
 
 export interface FrascoRecuerdo {
   id: string;
@@ -1221,7 +1227,7 @@ export interface FrascoRecuerdo {
 
 export interface FrascoAviso {
   id: string;
-  tipo: AnonymousSchema_635;
+  tipo: AnonymousSchema_638;
   cuando: string;
   texto: string;
   ideaId?: string | null;
@@ -1229,18 +1235,18 @@ export interface FrascoAviso {
   visto?: string | null;
 }
 
-export type AnonymousSchema_635 = 'cita' | 'detallito' | 'fecha' | 'resumen';
+export type AnonymousSchema_638 = 'cita' | 'detallito' | 'fecha' | 'resumen';
 
 export interface FrascoPasada {
   cuando: string;
-  resultado: AnonymousSchema_643;
+  resultado: AnonymousSchema_646;
   nuevas: number;
   motivo?: string | null;
 }
 
-export type AnonymousSchema_643 = 'ok' | 'no-corrio';
+export type AnonymousSchema_646 = 'ok' | 'no-corrio';
 
-export type AnonymousSchema_647 = 'lleno' | 'medio' | 'vacio';
+export type AnonymousSchema_650 = 'lleno' | 'medio' | 'vacio';
 
 export interface FrascoCuenta {
   titulo: string;
@@ -1264,7 +1270,7 @@ export interface FrascoGoogle {
 export interface FarmaciaStatus {
   type: 'farmaciaStatus';
   estado: FarmaciaEstado;
-  fuente?: AnonymousSchema_662;
+  fuente?: AnonymousSchema_665;
   detalle?: string;
   leida?: string;
   ultimoCambio?: string;
@@ -1281,7 +1287,7 @@ export interface FarmaciaStatus {
 
 export type FarmaciaEstado = 'sinConectar' | 'cargando' | 'ok' | 'error';
 
-export type AnonymousSchema_662 = 'sembrada' | 'emulador';
+export type AnonymousSchema_665 = 'sembrada' | 'emulador';
 
 export interface FarmaciaMed {
   id: string;
@@ -1293,7 +1299,7 @@ export interface FarmaciaMed {
   personal: boolean;
   caja: boolean;
   caduca: string;
-  caducidad: AnonymousSchema_677;
+  caducidad: AnonymousSchema_680;
   cantidad?: number;
   tamanoCaja?: number;
   unidad?: string;
@@ -1313,7 +1319,7 @@ export interface FarmaciaMed {
 
 export type FarmaciaEstante = 'dueno' | 'mascotas' | 'casa';
 
-export type AnonymousSchema_677 = 'vigente' | 'pronto' | 'caducado';
+export type AnonymousSchema_680 = 'vigente' | 'pronto' | 'caducado';
 
 export interface FarmaciaToma {
   clave: string;
@@ -1323,17 +1329,17 @@ export interface FarmaciaToma {
   paciente: string;
   porToma?: string;
   hora?: string;
-  estado: AnonymousSchema_702;
+  estado: AnonymousSchema_705;
   tomadaA?: string;
   quien?: string;
 }
 
-export type AnonymousSchema_702 = 'hecha' | 'atrasada' | 'pendiente';
+export type AnonymousSchema_705 = 'hecha' | 'atrasada' | 'pendiente';
 
 export interface FarmaciaCompra {
   id: string;
   nombre: string;
-  motivo: AnonymousSchema_708;
+  motivo: AnonymousSchema_711;
   paciente?: string;
   personal?: boolean;
   detalle?: string;
@@ -1342,29 +1348,29 @@ export interface FarmaciaCompra {
   enLista: boolean;
 }
 
-export type AnonymousSchema_708 = 'seAcaba' | 'caduca' | 'caducado' | 'aMano';
+export type AnonymousSchema_711 = 'seAcaba' | 'caduca' | 'caducado' | 'aMano';
 
 export interface FarmaciaAviso {
   clave: string;
-  tipo: AnonymousSchema_717;
+  tipo: AnonymousSchema_720;
   dia: string;
   hora?: string;
   titulo: string;
   detalle?: string;
 }
 
-export type AnonymousSchema_717 = 'toma' | 'sinMarcar' | 'seAcaba' | 'caduca' | 'caducado';
+export type AnonymousSchema_720 = 'toma' | 'sinMarcar' | 'seAcaba' | 'caduca' | 'caducado';
 
 export interface FarmaciaCuarto {
-  anaqueles: AnonymousSchema_722;
+  anaqueles: AnonymousSchema_725;
   alerta: boolean;
-  semana: AnonymousSchema_725[];
+  semana: AnonymousSchema_728[];
   porComprar: number;
   tomaPendiente: boolean;
   mascotaPendiente: boolean;
 }
 
-export interface AnonymousSchema_722 {
+export interface AnonymousSchema_725 {
   dueno: FarmaciaNivel;
   mascotas: FarmaciaNivel;
   casa: FarmaciaNivel;
@@ -1372,7 +1378,7 @@ export interface AnonymousSchema_722 {
 
 export type FarmaciaNivel = 'lleno' | 'medio' | 'vacio';
 
-export type AnonymousSchema_725 = 'completo' | 'incompleto' | 'nada' | 'hoy';
+export type AnonymousSchema_728 = 'completo' | 'incompleto' | 'nada' | 'hoy';
 
 export interface PerfilStatus {
   type: 'perfilStatus';
@@ -2563,10 +2569,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1394;
+  action: AnonymousSchema_1397;
 }
 
-export type AnonymousSchema_1394 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1397 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

@@ -39,6 +39,7 @@ import {
   hookProviders,
   isClaudeProfileProvider,
 } from './providers/index.js';
+import { visitingPetsFrom } from './visitingPets.js';
 
 type WsSend = (message: Record<string, unknown>) => void;
 
@@ -641,7 +642,18 @@ function handleWebviewReady(send: WsSend, ctx: ClientMessageContext): void {
       : office === MAIN_OFFICE
         ? cache?.defaultLayout
         : cache?.officeLayouts?.[office];
-  send({ type: 'layoutLoaded', layout: savedLayout ?? officeDefault ?? null });
+  // The building's pets live on the ground floor; on any other floor they come up as visitors (office/pets)
+  const groundLayout =
+    floor === GROUND_FLOOR
+      ? null
+      : (readLayoutFromFile(office, GROUND_FLOOR) ??
+        (office === MAIN_OFFICE ? cache?.defaultLayout : cache?.officeLayouts?.[office]));
+  const visitingPets = groundLayout ? visitingPetsFrom(groundLayout) : [];
+  send({
+    type: 'layoutLoaded',
+    layout: savedLayout ?? officeDefault ?? null,
+    ...(visitingPets.length > 0 ? { visitingPets } : {}),
+  });
 
   // 8. Agent state, AFTER layoutLoaded -- the characters they target only
   // exist once the layout flush creates them. Without this a reconnecting
