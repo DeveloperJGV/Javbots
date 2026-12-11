@@ -101,6 +101,16 @@ export class PetTrips {
   private coverWaitSec = 0;
   private ready = false;
   private leaveDone: Array<() => void> = [];
+  /**
+   * The door of the trip under way, picked once so every pet uses the same one: with no elevator piece it is the
+   * first tile the page's controls leave in view, which moves when the view does (fit to window, zoom).
+   */
+  private door: Tile | null | undefined;
+
+  private doorOf(world: PetTripWorld): Tile | null {
+    if (this.door === undefined) this.door = ownerExitTile(world);
+    return this.door;
+  }
 
   /** The phase of a pet's trip, or null when it roams freely. */
   phaseOf(petId: string): PetTripPhase | null {
@@ -109,6 +119,7 @@ export class PetTrips {
 
   /** These pets came with the page: they hide by the elevator and come out one by one. */
   arrive(pets: readonly Pet[]): void {
+    this.door = undefined;
     pets.forEach((pet, i) => {
       this.trips.set(pet.id, {
         phase: PetTripPhase.WAIT,
@@ -127,6 +138,7 @@ export class PetTrips {
    */
   leave(pets: readonly Pet[], done: () => void): void {
     this.leaveDone.push(done);
+    this.door = undefined;
     for (const pet of pets) {
       const trip = this.trips.get(pet.id);
       if (trip?.phase === PetTripPhase.GONE || trip?.phase === PetTripPhase.LEAVE) continue;
@@ -161,7 +173,7 @@ export class PetTrips {
         if (!this.ready) return true;
         trip.sec += dt;
         if (trip.sec < 0) return true;
-        const door = ownerExitTile(world);
+        const door = this.doorOf(world);
         if (!door) {
           // Nowhere to come out: it is simply here
           this.trips.delete(pet.id);
@@ -272,7 +284,7 @@ export class PetTrips {
 
   /** Starts the run to the elevator door, finishing the step under way first. */
   private headForDoor(pet: Pet, world: PetTripWorld): void {
-    const door = ownerExitTile(world);
+    const door = this.doorOf(world);
     const midStep = pet.path.length > 0 && pet.moveProgress > 0;
     const from = midStep ? pet.path[0] : { col: pet.tileCol, row: pet.tileRow };
     const path =

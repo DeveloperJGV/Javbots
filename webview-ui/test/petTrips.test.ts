@@ -223,3 +223,57 @@ test('PetTrips: a pet near the door waits there facing it while the owner is sti
   assert.equal(trips.phaseOf('p'), PetTripPhase.GONE);
   assert.ok(out);
 });
+
+test('every pet comes out of the same door, even if the view moves between them', () => {
+  const trips = new PetTrips();
+  const os = new OfficeState(office(10, 6));
+  let hidden = (t: { col: number; row: number }) => t.col === 0 && t.row === 0;
+  const world = {
+    layout: os.getLayout(),
+    tileMap: os.tileMap,
+    blockedTiles: os.blockedTiles,
+    walkableTiles: os.walkableTiles,
+    covered: (t: { col: number; row: number }) => hidden(t),
+    owner: null,
+  };
+  const pet = (id: string) => ({
+    id,
+    name: '',
+    petType: 0,
+    state: PetState.IDLE,
+    dir: Direction.DOWN,
+    x: 0,
+    y: 0,
+    tileCol: 5,
+    tileRow: 3,
+    path: [],
+    moveProgress: 0,
+    frame: 0,
+    frameTimer: 0,
+    wanderTimer: 5,
+    followTargetId: null,
+    followRecalcTimer: 0,
+    followDuration: 0,
+    followDurationLimit: 0,
+    bubbleType: null,
+    bubbleTimer: 0,
+  });
+  const a = pet('a');
+  const b = pet('b');
+  trips.arrive([a, b]);
+  trips.tick(0.1, world);
+  const doorOf = (p: typeof a) => ({ col: p.tileCol, row: p.tileRow });
+  let first: { col: number; row: number } | null = null;
+  for (let i = 0; i < 30 && trips.phaseOf('b') === PetTripPhase.WAIT; i++) {
+    trips.update(a, 0.1, world);
+    if (!first && trips.phaseOf('a') !== PetTripPhase.WAIT) {
+      first = doorOf(a);
+      // The view changes: another corner is the first one in sight now
+      hidden = (t) => t.col <= 2 && t.row <= 2;
+    }
+    trips.update(b, 0.1, world);
+  }
+  assert.ok(first, 'the first one came out');
+  assert.notEqual(trips.phaseOf('b'), PetTripPhase.WAIT, 'the second one came out');
+  assert.deepEqual(doorOf(b), first);
+});
