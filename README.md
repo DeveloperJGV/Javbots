@@ -28,7 +28,8 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 - **11 de diciembre de 2026**: el HQ estrena un **Puente cuadrado**, con el guía al centro y sus seis consolas, el
   **Taller en su propio cuarto** y un **vestíbulo** de entrada. **Los ayudantes del HQ pasean** por el piso y, si tienen algo que avisar, **corren a
   su consola** a señalarlo. Cada uno **sube un rato a la azotea** cada hora, nunca los dos a la vez; ahí, con un clic,
-  te dice en un globito si tiene algo pendiente.
+  te dice en un globito si tiene algo pendiente. La **azotea se reacomodó** con un pasillo de lado a lado y caminos
+  entre las plantas.
 - **10 de diciembre de 2026**: **Isaac regresa a su cuarto** y vuelve a bailar, **el HQ baja al sótano** con sus
   ayudantes en sus consolas, hay una **farmacia** en el piso 1 con el botiquín, y **las mascotas suben y bajan
   contigo** entre los pisos.

@@ -5,6 +5,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 11 de diciembre de 2026
 
+- **La azotea se reacomodó para caminar.** Creció dos filas y la cruza un pasillo de losetas de lado a lado. El
+  jardín quedó en tres hileras ordenadas, con un camino entre pieza y pieza; el Pomodoro es ahora una plaza al centro,
+  con la palmera y el helecho a la entrada, y el lounge centra sus camastros, foquitos y sillas. Son las mismas
+  piezas y cada una se abre igual que antes.
 - **El HQ tiene un Puente cuadrado.** Muros azules como el resto de la oficina, el guía al centro con sus seis
   consolas alrededor y la hora abajo; el octágono y el anillo quedan dibujados en el piso.
 - **El Taller es un cuarto propio**, con puerta, a la derecha del Puente; su banco y su estante enseñan los aparatos y
