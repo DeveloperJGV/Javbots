@@ -46,7 +46,7 @@ function officeWith(types: string[]): { os: OfficeState; at: (type: string) => [
   return { os, at: (type) => [types.indexOf(type) * 8 + 1, 1] };
 }
 
-const noBoard = { openBoard: () => {} };
+const noBoard = { openBoard: () => {}, onIsaacDance: () => {} };
 
 afterEach(() => {
   mandoStore.close();

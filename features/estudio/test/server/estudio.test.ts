@@ -392,8 +392,10 @@ describe('migración del plano', () => {
   const { migrar } = require('../../arte/migrar.cjs') as {
     migrar: (l: Record<string, unknown>) => {
       cambio: boolean;
+      soloMuneco?: boolean;
       sale?: string[];
       puestos?: string[];
+      fuera?: string[];
     };
   };
 
@@ -408,7 +410,7 @@ describe('migración del plano', () => {
       furniture: { uid: string; type: string; col: number; row: number }[];
       areas: { label: string }[];
     };
-    l.furniture = l.furniture.filter((f) => !f.type.startsWith('ESTUDIO_'));
+    l.furniture = l.furniture.filter((f) => !f.type.startsWith('ESTUDIO_') && f.type !== 'ISAAC');
     l.furniture.push(
       { uid: 'sotano-isaac', type: 'ISAAC', col: 39, row: 23 },
       { uid: 'of-127', type: 'ZONE_SIGN_ERROR', col: 38, row: 16 },
@@ -422,14 +424,24 @@ describe('migración del plano', () => {
     return l;
   }
 
-  it('quita el muñeco y la utilería del cuarto, pone las cinco piezas, conserva lo que sirve; idempotente', () => {
+  /** A plan that already has the studio but lost the doll. */
+  function planoSinMuneco() {
+    const l = planoViejo();
+    migrar(l);
+    l.furniture = l.furniture.filter((f) => f.type !== 'ISAAC');
+    return l;
+  }
+  const munecos = (l: ReturnType<typeof planoViejo>) =>
+    l.furniture.filter((f) => f.type === 'ISAAC').map((f) => [f.col, f.row]);
+
+  it('quita el cuadro y la utilería del cuarto, pone las cinco piezas, deja el muñeco; idempotente', () => {
     const l = planoViejo();
     const r = migrar(l);
     expect(r.cambio).toBe(true);
-    expect(r.sale).toEqual(['ISAAC', 'ZONE_SIGN_ERROR', 'ALMACEN_SHELF', 'ALMACEN_RACK']);
+    expect(r.sale).toEqual(['ZONE_SIGN_ERROR', 'ALMACEN_SHELF', 'ALMACEN_RACK']);
     expect(r.puestos).toHaveLength(5);
     const tipos = l.furniture.map((f) => f.type);
-    expect(tipos).not.toContain('ISAAC');
+    expect(munecos(l)).toEqual([[39, 23]]);
     expect(tipos).not.toContain('ZONE_SIGN_ERROR');
     expect(tipos).toContain('BASEMENT_DOOR');
     expect(tipos).toContain('STORAGE_SHELF');
@@ -439,6 +451,50 @@ describe('migración del plano', () => {
     const copia = JSON.stringify(l);
     expect(migrar(l).cambio).toBe(false);
     expect(JSON.stringify(l)).toBe(copia);
+  });
+
+  it('con el estudio puesto y sin el muñeco, solo lo regresa a su casilla; una sola vez', () => {
+    const l = planoSinMuneco();
+    const antes = l.furniture.length;
+    expect(migrar(l)).toEqual({ cambio: true, soloMuneco: true });
+    expect(l.furniture).toHaveLength(antes + 1);
+    expect(munecos(l)).toEqual([[39, 23]]);
+    const copia = JSON.stringify(l);
+    expect(migrar(l).cambio).toBe(false);
+    expect(JSON.stringify(l)).toBe(copia);
+  });
+
+  it('no lo duplica si el muñeco está en otro lado, ni lo encima si su casilla está ocupada', () => {
+    const movido = planoSinMuneco();
+    movido.furniture.push({ uid: 'x', type: 'ISAAC', col: 3, row: 20 });
+    expect(migrar(movido).cambio).toBe(false);
+    expect(munecos(movido)).toEqual([[3, 20]]);
+    // A 2x2 piece anchored up and to the left also covers the tile
+    const ocupado = planoSinMuneco();
+    ocupado.furniture.push({ uid: 'y', type: 'STORAGE_SHELF', col: 38, row: 22 });
+    expect(migrar(ocupado).cambio).toBe(false);
+    expect(munecos(ocupado)).toEqual([]);
+  });
+
+  it('una pieza del estudio no se le encima al muñeco que alguien movió a su lugar', () => {
+    const l = planoViejo();
+    l.furniture = l.furniture.filter((f) => f.type !== 'ISAAC');
+    l.furniture.push({ uid: 'x', type: 'ISAAC', col: 42, row: 27 });
+    const r = migrar(l);
+    expect(r.fuera).toEqual(['ESTUDIO_MICRO']);
+    expect(munecos(l)).toEqual([[42, 27]]);
+  });
+
+  it('el script, al solo regresar el muñeco, deja su copia .antes-muneco', () => {
+    const f = path.join(dir, 'layout.json');
+    fs.writeFileSync(f, JSON.stringify(planoSinMuneco()));
+    const original = fs.readFileSync(f, 'utf8');
+    const { execFileSync } = require('child_process') as typeof import('child_process');
+    const script = path.join(RAIZ, 'features', 'estudio', 'arte', 'migrar.cjs');
+    execFileSync(process.execPath, [script, f]);
+    execFileSync(process.execPath, [script, f]);
+    expect(fs.readFileSync(f + '.antes-muneco', 'utf8')).toBe(original);
+    expect(fs.existsSync(f + '.antes-estudio')).toBe(false);
   });
 
   it('un plano sin el Sótano (otro piso) no se toca', () => {
@@ -486,7 +542,7 @@ describe('nada personal', () => {
       // This test file names what it looks for: skip it
       if (a.endsWith('estudio.test.ts')) continue;
       const t = fs.readFileSync(a, 'utf8');
-      // ISAAC (upper case) is the old doll's furniture type, which the migration takes out
+      // ISAAC (upper case) is the doll's furniture type, which the migration keeps
       expect(t, a).not.toMatch(/[Ii]saac/);
       expect(t, a).not.toMatch(PROHIBIDO);
       expect(t, a).not.toMatch(/[A-Z]:\\(dev|Users)|\/Users\/|\/home\//);

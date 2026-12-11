@@ -208,12 +208,12 @@ describe('el cuarto del Taller', () => {
       mandoStore.get().taller,
     );
     const [x, y] = TALLER_BENCH_SLOTS[0];
-    const t = furnitureTargetAt(os, x + 3, y + 3, { openBoard: () => {} });
+    const t = furnitureTargetAt(os, x + 3, y + 3, { openBoard: () => {}, onIsaacDance: () => {} });
     expect(t?.hint).toBe('Aparato a');
     t!.open();
     expect(mandoStore.get()).toMatchObject({ open: true, tab: 'taller', aparato: 'a' });
     // The bench elsewhere opens the workshop's list
-    const lista = furnitureTargetAt(os, 46, 20, { openBoard: () => {} });
+    const lista = furnitureTargetAt(os, 46, 20, { openBoard: () => {}, onIsaacDance: () => {} });
     lista!.open();
     expect(mandoStore.get()).toMatchObject({ tab: 'taller', aparato: undefined });
   });

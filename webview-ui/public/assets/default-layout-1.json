@@ -17337,6 +17337,12 @@
       "row": 23
     },
     {
+      "uid": "sotano-isaac",
+      "type": "ISAAC",
+      "col": 39,
+      "row": 23
+    },
+    {
       "uid": "estudio-rotulo",
       "type": "ESTUDIO_ROTULO",
       "col": 37,
