@@ -1,6 +1,8 @@
 import { areParticlesEnabled } from '../../../../webview-ui/src/office/effects/effectsSettings.js';
 import type { FurnitureInstance, TileType } from '../../../../webview-ui/src/office/types.js';
+import { AMBIENTE_BASE } from '../constants.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
+import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
 import { PARK } from '../puente/dibujo.js';
 import { agentesOficina } from './agentesOficina.js';
@@ -96,7 +98,13 @@ export function mandoVivos(timeSec: number, mapa?: TileType[][]): FurnitureInsta
   }
   const espacio = mapa ? espacioPiso(mapa) : null;
   // Los personajes primero: un clic sobre uno que está delante de una consola es suyo
-  return [...escena.instancias, ...(espacio ? [espacio] : []), ...ultima.capa];
+  const ambiente = AMBIENTE_BASE && mapa ? ambienteBase(mapa, puente) : null;
+  return [
+    ...escena.instancias,
+    ...(espacio ? [espacio] : []),
+    ...ultima.capa,
+    ...(ambiente ? [ambiente] : []),
+  ];
 }
 
 /** Si cambió alguna de las partes que cuentan las consolas desde el último cuadro dibujado. */

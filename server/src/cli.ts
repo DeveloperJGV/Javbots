@@ -8,6 +8,7 @@
  * Each connecting WebSocket client receives the full state on webviewReady.
  */
 
+import * as os from 'os';
 import * as path from 'path';
 
 import { createAccesosFeature } from '../../features/accesos/server/accesosFeature.js';
@@ -26,6 +27,7 @@ import {
 import { createDirectorioFeature } from '../../features/directorio/server/directorioFeature.js';
 import { createEstudioFeature } from '../../features/estudio/server/estudioFeature.js';
 import {
+  AJUSTES_FILE as FARMACIA_AJUSTES_FILE,
   DEFAULT_PROJECT as FARMACIA_DEFAULT_PROJECT,
   DEMO_DIR as FARMACIA_DEMO_DIR,
   DEMO_FILE as FARMACIA_DEMO_FILE,
@@ -36,7 +38,10 @@ import {
   PROJECT_ENV as FARMACIA_PROJECT_ENV,
 } from '../../features/farmacia/server/constants.js';
 import { createFarmaciaFeature } from '../../features/farmacia/server/farmaciaFeature.js';
-import { fuenteDelEntorno as fuenteFarmacia } from '../../features/farmacia/server/fuentes.js';
+import {
+  conAjusteDeEjemplo,
+  fuenteDelEntorno as fuenteFarmacia,
+} from '../../features/farmacia/server/fuentes.js';
 import { createFrascoFeature } from '../../features/frasco/server/frascoFeature.js';
 import { FREELANCE_ROOM, FREELANCE_SKILL_FILE } from '../../features/freelance/server/constants.js';
 import { createFreelanceFeature } from '../../features/freelance/server/freelanceFeature.js';
@@ -358,12 +363,17 @@ async function main(): Promise<void> {
     const googleCompartido = conLecturaCompartida(google);
 
     // Optional feature: the pharmacy room of the personal floor, the PharmaVibe app's medicine cabinet read only from
-    // seeded data or the Firestore emulator, never a real project; unset: "not connected" (features/farmacia).
+    // seeded data or the Firestore emulator, never a real project; unset (no variable and no farmacia.json asking for
+    // the demo): "not connected" (features/farmacia).
     let mandoDeFarmacia: ReturnType<typeof createMandoFeature> | undefined;
     let fuenteDeFarmacia: ReturnType<typeof fuenteFarmacia> = null;
     try {
       fuenteDeFarmacia = fuenteFarmacia(
-        process.env,
+        conAjusteDeEjemplo(
+          process.env,
+          path.join(os.homedir(), '.pixel-agents', FARMACIA_AJUSTES_FILE),
+          FARMACIA_DEMO_ENV,
+        ),
         path.join(distRoot, 'farmacia', FARMACIA_DEMO_DIR, FARMACIA_DEMO_FILE),
         {
           demo: FARMACIA_DEMO_ENV,

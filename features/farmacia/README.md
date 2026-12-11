@@ -46,15 +46,19 @@ la página y lo que sube a la Lista.
 
 ## De dónde lee
 
-Nada configurado: el cuarto dice «sin conectar» (la cruz apagada) y se ve bien igual.
+Nada configurado: los anaqueles quedan vacíos con el letrero «sin conectar» y la cruz apagada.
 
-| Variable                     | Qué hace                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `PIXEL_AGENTS_FARMACIA_DEMO` | `1` para la semilla de ejemplo (`demo/botiquin-demo.json`, datos inventados), o la ruta de otra semilla. |
-| `FIRESTORE_EMULATOR_HOST`    | El emulador de Firestore (`127.0.0.1:8080`). Solo se usa si además hay una de las dos siguientes.        |
-| `PHARMAVIBE_HOUSEHOLD_ID`    | El hogar. Si falta y en el emulador hay uno solo, se usa ese.                                            |
-| `PHARMAVIBE_OWNER_UID`       | El uid del dueño de la oficina (lo suyo personal sí sale).                                               |
-| `GCLOUD_PROJECT`             | El proyecto del emulador (por defecto `demo-pharmavibe`).                                                |
+Para que la oficina arranque con los datos de ejemplo, guarda `~/.pixel-agents/farmacia.json` con
+`{ "datosDeEjemplo": true }` y reiníciala. Para apagarlo, pon `false` o borra el archivo. La variable
+`PIXEL_AGENTS_FARMACIA_DEMO`, si está, manda sobre el archivo (`0` lo apaga).
+
+| Variable                     | Qué hace                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `PIXEL_AGENTS_FARMACIA_DEMO` | `1` para la semilla de ejemplo (`demo/botiquin-demo.json`, datos inventados), `0` para ninguna, o una ruta. |
+| `FIRESTORE_EMULATOR_HOST`    | El emulador de Firestore (`127.0.0.1:8080`). Solo se usa si además hay una de las dos siguientes.           |
+| `PHARMAVIBE_HOUSEHOLD_ID`    | El hogar. Si falta y en el emulador hay uno solo, se usa ese.                                               |
+| `PHARMAVIBE_OWNER_UID`       | El uid del dueño de la oficina (lo suyo personal sí sale).                                                  |
+| `GCLOUD_PROJECT`             | El proyecto del emulador (por defecto `demo-pharmavibe`).                                                   |
 
 El emulador se lee por su API REST con `fetch` (sin `firebase-admin`): solo GET de colecciones y POST `:runQuery`
 para las tomas recientes. Nunca contra un proyecto real.

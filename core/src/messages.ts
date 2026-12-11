@@ -1742,6 +1742,7 @@ export interface PiezaConexion {
   detalle: string;
   revisada: string;
   paso?: number;
+  falla?: LadoMaquina;
   arreglo?: string[];
   guia?: string;
   orden: number;
@@ -1750,6 +1751,8 @@ export interface PiezaConexion {
 }
 
 export type GrupoConexion = 'oficina' | 'otra' | 'cuentas' | 'cuartos';
+
+export type LadoMaquina = 'esta' | 'otra';
 
 export interface EstaOficina {
   nombre: string;

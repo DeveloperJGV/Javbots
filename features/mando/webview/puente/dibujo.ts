@@ -33,8 +33,11 @@ export const VENTANAS = [26, 106] as const;
 export const TUBO_CX = 75;
 export const TUBO_TOP = 22;
 export const TUBO_BOT = 78;
-/** Dónde se estaciona cada ayudante (sus pies) y el enchufe del cable del de ruedas. */
-export const PARK = { a: { x: 52, y: 76 }, b: { x: 100, y: 84 } } as const;
+/**
+ * Dónde se para cada ayudante (sus pies), cada uno en su consola: el que flota en la de en medio de la izquierda y el
+ * de ruedas en la de en medio de la derecha. Y el enchufe del cable del de ruedas.
+ */
+export const PARK = { a: { x: 45, y: 88 }, b: { x: 105, y: 88 } } as const;
 export const SOCKET = { x: 91, y: 83 } as const;
 
 /**

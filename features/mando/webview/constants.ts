@@ -463,3 +463,22 @@ export const TALLER_DETALLE = {
   luzRedonda: '#4a90e2',
   conector: '#111',
 } as const;
+
+/**
+ * El ambiente de sótano de los cuartos fuera del Puente: muros de concreto, luz baja y lámparas cálidas. Se pinta
+ * encima, sin tocar el plano guardado. `false` los deja claros, como antes.
+ */
+export const AMBIENTE_BASE: boolean = true;
+export const MANDO_BRIDGE_AMBIENTE = 'MANDO_BRIDGE_AMBIENTE';
+/** Los colores van con transparencia (#RRGGBBAA): lo de abajo se sigue viendo. */
+export const AMBIENTE = {
+  /** El suelo según la luz que le llega: junto a la lámpara, a medias y lejos. */
+  piso: ['#ffb84a1a', '#14161c48', '#0b0d1260'],
+  muro: '#4a4e56bc',
+  junta: '#1d1f24b0',
+} as const;
+/**
+ * Cada cuántos pixeles hay una lámpara, hasta dónde llega su luz plena y su penumbra, y cuántos pixeles se
+ * entrevera la orilla entre una y otra.
+ */
+export const AMBIENTE_LAMPARAS = { cada: 80, plena: 9, media: 24, difuso: 14 } as const;

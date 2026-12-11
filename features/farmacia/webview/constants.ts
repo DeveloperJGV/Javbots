@@ -122,3 +122,22 @@ export const FARMACIA_PANEL = {
   cruzBrillo: '#4d6e5d',
   etiqueta: '#f4f6fb',
 } as const;
+
+/** The sign hung across the shelves while the office reads no cabinet. */
+export const LETRERO_TIPO = 'FARMACIA_LETRERO_SIN_CONECTAR';
+export const LETRERO_TEXTO = 'SIN CONECTAR';
+export const LETRERO_FONDO = '#1B2438';
+export const LETRERO_BORDE = '#2E6ED6';
+export const LETRERO_LETRA = '#F0F4FA';
+/** The sign's letters, 3 x 5 pixels each (only the ones it needs). */
+export const LETRERO_GLIFOS: Readonly<Record<string, readonly string[]>> = {
+  A: ['.X.', 'X.X', 'XXX', 'X.X', 'X.X'],
+  C: ['.XX', 'X..', 'X..', 'X..', '.XX'],
+  E: ['XXX', 'X..', 'XX.', 'X..', 'XXX'],
+  I: ['XXX', '.X.', '.X.', '.X.', 'XXX'],
+  N: ['XX.', 'X.X', 'X.X', 'X.X', 'X.X'],
+  O: ['.X.', 'X.X', 'X.X', 'X.X', '.X.'],
+  R: ['XX.', 'X.X', 'XX.', 'X.X', 'X.X'],
+  S: ['.XX', 'X..', '.X.', '..X', 'XX.'],
+  T: ['XXX', '.X.', '.X.', '.X.', '.X.'],
+};

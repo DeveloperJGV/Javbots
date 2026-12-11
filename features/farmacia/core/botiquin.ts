@@ -182,14 +182,15 @@ export function numero(n: number): string {
   return String(Math.round(n * 100) / 100);
 }
 
-/** A fraction the way a person writes it: 1/2, 1/4, 3/4 (alone or after a whole number), else the number. Plain
- *  digits, because the office's pixel font has no ½ glyph. */
+/** A fraction the way a person writes it: ½, 1/4, 3/4 (alone or after a whole number), else the number. The half is
+ *  its own character, drawn for the office's pixel font (arte/glifo_medio.py). */
 export function fraccion(n: number): string {
   const entero = Math.floor(n + 1e-9);
   const resto = Math.round((n - entero) * 100) / 100;
-  const simbolo = resto === 0.5 ? '1/2' : resto === 0.25 ? '1/4' : resto === 0.75 ? '3/4' : null;
+  const simbolo = resto === 0.5 ? '½' : resto === 0.25 ? '1/4' : resto === 0.75 ? '3/4' : null;
   if (simbolo === null) return numero(n);
-  return entero === 0 ? simbolo : `${entero} ${simbolo}`;
+  if (entero === 0) return simbolo;
+  return simbolo === '½' ? `${entero}½` : `${entero} ${simbolo}`;
 }
 
 const UNIDADES_CANTIDAD: Record<string, [string, string]> = {
@@ -208,7 +209,7 @@ export function cantidad(n: number, unidad?: string | null): string {
   return `${numero(n)} ${n === 1 ? u[0] : u[1]}`;
 }
 
-/** "1/2 tableta", "1 cápsula", "2 gotas" (an amount per intake). */
+/** "½ tableta", "1 cápsula", "2 gotas" (an amount per intake). */
 export function porTomaTexto(n: number, unidad?: string | null): string {
   const u = unidad ? UNIDADES_CANTIDAD[unidad] : undefined;
   if (!u) return fraccion(n);

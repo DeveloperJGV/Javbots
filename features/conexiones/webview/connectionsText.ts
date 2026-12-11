@@ -207,9 +207,9 @@ function globoFalta(ids: string[]): string {
 }
 
 /**
- * The two helpers' moods out of the scene. Everything linked: both happy. A line that fails belongs to the side it
- * starts from (one that comes back, `vuelta`, is the other machine's; one both ways is checked here, so it's this
- * one's): that side points at it with a short bubble, the other one watches. When nothing gets to the other machine
+ * The two helpers' moods out of the scene. Everything linked: both happy. A line that fails is pointed at by the helper
+ * of the machine that failed, with a short bubble, while the other one watches. The check says which one (`falla`);
+ * when it doesn't, it's the side the line starts from (the other machine for one that comes back, `vuelta`). When nothing gets to the other machine
  * at all (`llega` false) it is asleep and this one points at it. While checking, both just watch.
  */
 export function animosDosMaquinas(vista: DosMaquinasVista, llega: boolean): AnimosDosMaquinas {
@@ -219,7 +219,9 @@ export function animosDosMaquinas(vista: DosMaquinasVista, llega: boolean): Anim
   const faltan = vista.enlaces.filter((e) => e.estado !== 'ok');
   if (!faltan.length) return { aqui: { animo: 'contento' }, otra: { animo: 'contento' } };
   const lado = (otra: boolean) => {
-    const suyos = faltan.filter((e) => (e.sentido === 'vuelta') === otra).map((e) => e.id);
+    const suyos = faltan
+      .filter((e) => (e.pieza.falla ? e.pieza.falla === 'otra' : e.sentido === 'vuelta') === otra)
+      .map((e) => e.id);
     return suyos.length
       ? { animo: 'senala' as const, globo: globoFalta(suyos) }
       : { animo: 'atento' as const };

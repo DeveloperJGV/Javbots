@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { PiezaConexion, TableroConexiones } from '../../../../core/src/messages.js';
 import { mandoStore } from '../../../mando/webview/mandoStore.js';
 import { guiaDe, GUIAS } from '../../guia/guias.js';
+import { SIN_REVISAR } from '../../guia/guias.js';
 import { connectionsStore } from '../../webview/connectionsStore.js';
 import {
   animosDosMaquinas,
   conteo,
+  dosMaquinas,
   enOrdenDeEncendido,
   horaDigital,
   porGrupo,
-  dosMaquinas,
   porQueNoOtra,
   resumenTablero,
 } from '../../webview/connectionsText.js';
@@ -20,7 +21,6 @@ import {
   consolaVista,
   parteDeConsola,
 } from '../../webview/consolaFurniture.js';
-import { SIN_REVISAR } from '../../guia/guias.js';
 import {
   CONSOLE_BUTTON_HERE,
   CONSOLE_BUTTON_OTHER,
@@ -331,6 +331,19 @@ describe('las dos máquinas: enlaces y titular', () => {
     expect(animosDosMaquinas(con({ 'otra-enlace-vuelta': { estado: 'warn' } })!, true)).toEqual({
       aqui: { animo: 'atento' },
       otra: { animo: 'senala', globo: 'Falta herdr' },
+    });
+    // La revisión sabe cuál máquina falló: la señala su ayudante, vaya la línea para donde vaya
+    expect(animosDosMaquinas(con({ 'otra-ssh': { estado: 'off', falla: 'otra' } })!, true)).toEqual(
+      {
+        aqui: { animo: 'atento' },
+        otra: { animo: 'senala', globo: 'Falta SSH' },
+      },
+    );
+    expect(
+      animosDosMaquinas(con({ 'otra-enlace-vuelta': { estado: 'warn', falla: 'esta' } })!, true),
+    ).toEqual({
+      aqui: { animo: 'senala', globo: 'Falta herdr' },
+      otra: { animo: 'atento' },
     });
     expect(animosDosMaquinas(con({ 'otra-tailscale': { estado: 'off' } })!, false)).toEqual({
       aqui: { animo: 'senala', globo: 'No contesta' },

@@ -63,8 +63,9 @@ plano solo dice por dónde se camina (lo demás es vacío). Tiene:
 - **El octágono**, con estrellas afuera; el espacio sigue en todas las losetas vacías del piso.
 - **Dos ventanas** con estrellas que titilan y **la pantalla de la pared**, con los renglones de hoy de «Qué viene»
   (lo discreto es una viñeta sola; con el candado abierto, en magenta).
-- **El tubo del guía** en su sitio y los dos ayudantes donde la maqueta los estaciona; el de ruedas se conecta con un
-  cable al enchufe del piso cuando trabaja.
+- **El tubo del guía** en su sitio y cada ayudante parado en su consola (el que flota en la de en medio de la
+  izquierda, el de ruedas en la de en medio de la derecha); el de ruedas se conecta con un cable al enchufe del piso
+  cuando trabaja.
 - **Seis consolas**, cada una con su dato vivo (`puente/datos.ts`): Lista (para hoy y vencidas), Qué viene (lo de
   hoy), Proyectos (con pendientes), Taller (por probar), Conexiones (rojos y amarillos) y Agenda (lo de hoy). La
   pantalla enciende un cuadrito por cosa (hasta 6) y un punto magenta si algo urge; el letrero lo dice en palabras.
@@ -166,11 +167,17 @@ Límites: hasta 10 carpetas raíz y 300 proyectos por raíz (las ocultas no cuen
 se lee hasta ahí y se avisa) y 200 notas. Nunca se sigue un enlace simbólico ni una unión de carpetas, ni se sale de
 las raíces, y nunca se escribe en un proyecto ni en una nota. El texto de los planes solo viaja a páginas con token.
 
+## El ambiente de abajo
+
+Los cuartos que no son el Puente se ven como sótano: muros de concreto, luz baja y lámparas cálidas. Es una capa que
+se pinta encima (`webview/puente/ambiente.ts`); no cambia el plano guardado. Para quitarlo: `AMBIENTE_BASE = false` en
+`webview/constants.ts` y volver a compilar.
+
 ## Los personajes
 
 El guía y sus dos ayudantes se dibujan en vivo, cuadro por cuadro (uno cada 80 ms), desde
 `webview/personajes/` y la paleta «Puente» de `webview/constants.ts`. La pieza `MANDO_GUIDE` del plano solo marca
-dónde está el guía; los ayudantes se acomodan a sus lados.
+dónde está el guía; en el Puente cada ayudante se para en su consola (`PARK`, en `webview/puente/dibujo.ts`).
 
 - **El guía**, en su tubo y su plataforma: discreto (cian, lentes puestos), abierto (magenta, lentes abajo) y
   hablando (un momento al abrir el panel). «Abierto» sale de `mandoStore.abierto`, que sigue al candado: se prende

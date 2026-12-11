@@ -7,6 +7,16 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 - **Isaac regresa a su cuarto.** El estudio de video se queda como está y el muñeco vuelve a su lugar, en medio.
 - **Y vuelve a bailar.** Once clics seguidos y se pone su afro rosa y sus lentes, con confeti y musiquita.
+- **El HQ está en el sótano.** En el elevador es el botón «HQ», abajo de la planta baja, con roca alrededor. Un
+  candadito avisa que lo «sin censura» está cerrado; al cuarto se entra igual.
+- **Un sótano que se siente sótano.** Cada ayudante se para en su consola, y los cuartos de abajo tienen muros de
+  concreto, luz baja y lámparas cálidas.
+- **La falla la señala quien la tiene.** En «Las dos máquinas», si algo no enlaza, apunta el ayudante de la
+  computadora que falló.
+- **Farmacia en el piso 1.** Un cuarto con el botiquín: anaqueles que enseñan cuánto queda, las tomas de hoy y la
+  lista de compras, y sus avisos en el HQ. Puede enseñar datos de ejemplo; sin conexión, los anaqueles quedan vacíos
+  con su letrero «sin conectar».
+- **Media pastilla se lee «½».** La letra pixel de la oficina ya tiene un «½» claro.
 
 ## 5 de diciembre de 2026
 

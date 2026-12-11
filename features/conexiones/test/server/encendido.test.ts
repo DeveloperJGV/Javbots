@@ -110,6 +110,14 @@ describe('Tailscale en las dos', () => {
 });
 
 describe('SSH hacia la otra', () => {
+  it('dice en cuál máquina está la falla', () => {
+    const lado = (err: string) => leerSsh(falla(err), 'mac-prueba', O, 0).falla ?? 'esta';
+    expect(lado('ssh: connect to host mac-prueba port 22: Connection timed out')).toBe('otra');
+    expect(lado('ssh: connect to host mac-prueba port 22: Connection refused')).toBe('otra');
+    expect(lado('usuario@mac-prueba: Permission denied (publickey,password).')).toBe('otra');
+    expect(lado('ssh: Could not resolve hostname mac-prueba: No such host is known.')).toBe('esta');
+    expect(lado('Host key verification failed.')).toBe('esta');
+  });
   it('verde rápido, amarillo lento', () => {
     expect(leerSsh(ok(''), 'mac-prueba', O, 700)).toMatchObject({ estado: 'ok' });
     expect(leerSsh(ok(''), 'mac-prueba', O, 700).detalle).toContain('0.7 s');

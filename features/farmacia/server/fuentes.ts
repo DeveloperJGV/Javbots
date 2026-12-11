@@ -304,9 +304,29 @@ export function crearFuenteEmulador(opts: {
 // ── Which one ───────────────────────────────────────────────────────────────
 
 /**
+ * The environment with the room's saved setting: `datosDeEjemplo: true` in the settings file asks for the demo, unless
+ * the variable `demo` already says something (it wins, also to turn it off). No file, or a broken one: nothing changes.
+ */
+export function conAjusteDeEjemplo(
+  env: Record<string, string | undefined>,
+  archivo: string,
+  demo: string,
+): Record<string, string | undefined> {
+  if (env[demo]?.trim()) return env;
+  try {
+    const ajustes = JSON.parse(fs.readFileSync(archivo, 'utf8')) as { datosDeEjemplo?: unknown };
+    if (ajustes?.datosDeEjemplo === true) return { ...env, [demo]: '1' };
+  } catch {
+    // Not set
+  }
+  return env;
+}
+
+/**
  * The source the environment asks for: the emulator when FIRESTORE_EMULATOR_HOST is set together with a PharmaVibe
  * variable (so an emulator of another project is never read by mistake), else the seeded data of
- * PIXEL_AGENTS_FARMACIA_DEMO (a path, or "1" for the room's demo), else none. Never a real Firebase project.
+ * PIXEL_AGENTS_FARMACIA_DEMO (a path, or "1" for the room's demo; "0" turns it off), else none. Never a real
+ * Firebase project.
  */
 export function fuenteDelEntorno(
   env: Record<string, string | undefined>,
@@ -331,6 +351,6 @@ export function fuenteDelEntorno(
       dueno,
     });
   const semilla = env[nombres.demo]?.trim();
-  if (!semilla) return null;
+  if (!semilla || semilla === '0') return null;
   return crearFuenteSembrada({ archivo: semilla === '1' ? demo : semilla, dueno, hogar });
 }

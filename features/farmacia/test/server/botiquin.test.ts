@@ -28,10 +28,11 @@ describe('cantidades con decimales', () => {
   });
 
   it('dice las fracciones como una persona', () => {
-    expect(fraccion(0.5)).toBe('1/2');
-    expect(fraccion(1.5)).toBe('1 1/2');
+    expect(fraccion(0.5)).toBe('½');
+    expect(fraccion(1.5)).toBe('1½');
+    expect(fraccion(2.25)).toBe('2 1/4');
     expect(fraccion(0.75)).toBe('3/4');
-    expect(porTomaTexto(0.5, 'tablets')).toBe('1/2 tableta');
+    expect(porTomaTexto(0.5, 'tablets')).toBe('½ tableta');
     expect(porTomaTexto(2, 'drops')).toBe('2 gotas');
   });
 

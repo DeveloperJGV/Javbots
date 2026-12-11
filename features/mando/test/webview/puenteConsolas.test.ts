@@ -11,10 +11,10 @@ import type {
 import { agendaStore } from '../../../agenda/webview/agendaStore.js';
 import { mandoStore } from '../../webview/mandoStore.js';
 import { escenaMando } from '../../webview/personajes/escena.js';
+import { Lienzo } from '../../webview/personajes/lienzo.js';
 import { aparatoEnPuente, capaPuente, repartoTaller } from '../../webview/puente/capa.js';
 import { CONSOLAS, datoConsola, type FuentesPuente } from '../../webview/puente/datos.js';
-import { acomodaEstante, MAIN, PARK, pantallaGrande } from '../../webview/puente/dibujo.js';
-import { Lienzo } from '../../webview/personajes/lienzo.js';
+import { acomodaEstante, MAIN, pantallaGrande, PARK } from '../../webview/puente/dibujo.js';
 
 const HOY = '2026-12-02';
 

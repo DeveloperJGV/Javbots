@@ -4663,6 +4663,11 @@ components:
           type: string
           description: Its page (never with a token), only when it answers.
 
+    LadoMaquina:
+      type: string
+      description: This machine or the other one.
+      enum: [esta, otra]
+
     PiezaConexion:
       type: object
       additionalProperties: false
@@ -4687,6 +4692,8 @@ components:
         paso:
           type: integer
           description: The step of its guide to do now (0 = the first); none when nothing is missing.
+        falla:
+          $ref: '#/components/schemas/LadoMaquina'
         arreglo:
           type: array
           description: How to fix it on this machine, with the data its check found (names, addresses, ids); only when it isn't green.

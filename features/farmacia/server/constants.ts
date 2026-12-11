@@ -2,7 +2,9 @@
 
 export const LOG_PREFIX = '[farmacia]';
 
-/** A seed file to read the cabinet from (a path), or "1" for the demo that comes with the room. */
+/** The room's own settings, in ~/.pixel-agents/: `{ "datosDeEjemplo": true }` shows the demo that comes with it. */
+export const AJUSTES_FILE = 'farmacia.json';
+/** A seed file to read the cabinet from (a path), "1" for the demo that comes with the room, or "0" for none. */
 export const FARMACIA_DEMO_ENV = 'PIXEL_AGENTS_FARMACIA_DEMO';
 /** The Firestore emulator (host:port), as the Firebase tools name it. */
 export const FIRESTORE_EMULATOR_ENV = 'FIRESTORE_EMULATOR_HOST';

@@ -22,6 +22,8 @@ export type Revisado = Resultado & {
   revisada: string;
   /** How to fix it here, with the data the check found (the walk to the other machine). */
   arreglo?: string[];
+  /** Which machine has the problem, when the row's direction doesn't say it. */
+  falla?: 'esta' | 'otra';
 };
 
 export interface TableroInput {
@@ -93,6 +95,7 @@ function fila(
     revisada: r.revisada,
     ...(r.paso !== undefined ? { paso: r.paso } : {}),
     ...(r.arreglo?.length && r.estado !== 'ok' ? { arreglo: r.arreglo } : {}),
+    ...(r.falla && r.estado !== 'ok' ? { falla: r.falla } : {}),
     orden: ORDEN[id] ?? ORDEN_CUARTOS,
     ...(NECESITA[id] ? { necesita: NECESITA[id] } : {}),
     ...extra,
@@ -203,7 +206,13 @@ export function armarTablero(i: TableroInput): TableroConexiones {
   }
   piezas.push(
     fila('otra-red', 'otra', 'Red hasta la otra máquina', i.otra.red),
-    fila('otra-oficina', 'otra', i.nombres.otra, i.otra.oficina),
+    fila(
+      'otra-oficina',
+      'otra',
+      i.nombres.otra,
+      i.otra.oficina,
+      i.otra.oficina.estado !== 'ok' && i.direccion ? { falla: 'otra' } : {},
+    ),
     fila('otra-herdr', 'otra', 'Herdr de la otra máquina', i.otra.herdr),
   );
   const arriba = i.otra.oficina.estado === 'ok';

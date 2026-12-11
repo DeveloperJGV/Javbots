@@ -8,6 +8,7 @@ import type { FeatureClient } from '../../../../server/src/serverFeature.js';
 import { armarBotiquin, type Lectura } from '../../server/farmaciaDatos.js';
 import { createFarmaciaFeature, type ListaHQ } from '../../server/farmaciaFeature.js';
 import {
+  conAjusteDeEjemplo,
   crearFuenteEmulador,
   crearFuenteSembrada,
   type Doc,
@@ -241,6 +242,23 @@ describe('qué fuente toma del entorno', () => {
       'sembrada',
     );
   });
+  it('el ajuste guardado prende la demo; la variable manda, también para apagarla', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'farmacia-ajuste-'));
+    const archivo = path.join(dir, 'farmacia.json');
+    const V = 'PIXEL_AGENTS_FARMACIA_DEMO';
+    const fuente = (env: Record<string, string>) =>
+      fuenteDelEntorno(conAjusteDeEjemplo(env, archivo, V), DEMO, NOMBRES)?.tipo ?? null;
+
+    expect(fuente({})).toBeNull(); // no file
+    fs.writeFileSync(archivo, '{ "datosDeEjemplo": true }');
+    expect(fuente({})).toBe('sembrada');
+    expect(fuente({ [V]: '0' })).toBeNull();
+    fs.writeFileSync(archivo, '{ "datosDeEjemplo": false }');
+    expect(fuente({})).toBeNull();
+    fs.writeFileSync(archivo, 'no es json');
+    expect(fuente({})).toBeNull();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
 });
 
 describe('el botiquín de ejemplo', () => {
@@ -318,7 +336,7 @@ describe('el botiquín de ejemplo', () => {
       estado: 'hecha',
       tomadaA: '07:04',
       quien: 'Daniel',
-      porToma: '1/2 tableta',
+      porToma: '½ tableta',
     });
     expect(de('med-gotas', '08:00')).toMatchObject({ estado: 'hecha', quien: 'Sofía' });
     expect(de('med-vitd')).toMatchObject({ estado: 'atrasada', hora: '14:00' });

@@ -15,8 +15,12 @@ import type { ConnectionState } from '../../../core/src/messages.js';
 import { herdrBins } from '../../herdr/server/constants.js';
 import type { Resultado } from './comprobaciones.js';
 
-/** A check's light, its line, the guide's step to do now and, when something is missing, how to fix it here. */
-export type ResultadoEncendido = Resultado & { arreglo?: string[] };
+/**
+ * A check's light, its line, the guide's step to do now and, when something is missing, how to fix it here. `falla`
+ * says which machine has the problem when it isn't the one the row's direction points at (this one for what goes out,
+ * the other one for what comes back).
+ */
+export type ResultadoEncendido = Resultado & { arreglo?: string[]; falla?: 'esta' | 'otra' };
 
 /** What the walk needs to know about the other machine (mando.json → ajustes.otraOficina). */
 export interface ObjetivoOtra {
@@ -245,6 +249,7 @@ export function leerTailscale(
         hay.length ? ` (están: ${hay.join(', ')})` : ' (no hay otras)'
       }`,
       paso: 1,
+      falla: 'otra',
       arreglo: [
         'Entra a Tailscale en la otra máquina con la misma cuenta.',
         ...(hay.length
@@ -263,6 +268,7 @@ export function leerTailscale(
       estado: 'off',
       detalle: `${peer.nombre} está fuera de línea en Tailscale${visto ? ` (la vio ${visto})` : ''}`,
       paso: 2,
+      falla: 'otra',
       arreglo: [
         `Prende ${o.nombre} y revisa que no esté dormida.`,
         `En ${o.nombre}, abre Tailscale y elige «Connect».`,
@@ -338,6 +344,7 @@ export function leerSsh(
       estado: 'off',
       detalle: `${destino} no contestó por SSH en ${SSH_CONNECT_S} s`,
       paso: 1,
+      falla: 'otra',
       arreglo: [
         'Primero Tailscale tiene que estar en verde.',
         `En ${o.nombre}, prende «Sesión remota» (Mac: Ajustes → General → Compartir) o el servicio OpenSSH (Windows).`,
@@ -357,6 +364,7 @@ export function leerSsh(
       estado: 'off',
       detalle: `${destino} contesta, pero SSH no está prendido allá`,
       paso: 1,
+      falla: 'otra',
       arreglo: [
         `En ${o.nombre}, prende «Sesión remota» (Mac: Ajustes → General → Compartir) o el servicio OpenSSH (Windows).`,
       ],
@@ -375,6 +383,7 @@ export function leerSsh(
       estado: 'off',
       detalle: `${destino} pide clave: tu llave no está autorizada allá`,
       paso: 2,
+      falla: 'otra',
       arreglo: [
         `Copia tu llave pública (~/.ssh/id_ed25519.pub) al final de ~/.ssh/authorized_keys en ${o.nombre}.`,
         `Prueba en una terminal: \`ssh -o BatchMode=yes ${destino} exit\` (no debe pedir nada).`,
@@ -382,6 +391,7 @@ export function leerSsh(
     };
   return {
     estado: 'off',
+    falla: 'otra',
     detalle: `No entra a ${destino}${linea ? `: ${linea}` : ''}`,
     paso: 1,
     arreglo: [`Prueba en una terminal: \`ssh ${destino}\` y mira qué dice.`],
@@ -591,6 +601,7 @@ export function leerHerdr(i: {
     estado: 'warn',
     detalle: partes.join('; '),
     paso: 2,
+    falla: 'otra',
     arreglo: [
       ...(distintas
         ? [`Pon la misma versión de herdr en las dos (\`herdr update\` en la que va atrás).`]
@@ -663,6 +674,7 @@ export function leerHerdrVuelta(i: {
             estado: 'warn',
             detalle: `${o.nombre} tiene esta máquina activada, pero no logra hablar con ella${sinPuntoFinal(st?.error)}`,
             paso: 2,
+            falla: 'esta',
             arreglo: ['Abre herdr aquí desde el escritorio y vuelve a revisar.'],
           };
   }
@@ -676,6 +688,8 @@ export function leerHerdrVuelta(i: {
     estado: peor(r.estado, s.estado),
     detalle: `${r.detalle}; ${s.detalle}`,
     paso: manda ? (s.paso ?? 3) : (r.paso ?? s.paso ?? 3),
+    // The server's problem is this machine's; otherwise the side is whatever the way back said
+    ...(manda ? { falla: 'esta' as const } : r.falla ? { falla: r.falla } : {}),
     ...(arreglo.length ? { arreglo } : {}),
   };
 }
@@ -804,6 +818,7 @@ export function leerTeclado(i: {
       estado: 'off',
       detalle: `Deskflow busca ${dir} y esa dirección ya no contesta (${i.toque})`,
       paso: 2,
+      falla: 'otra',
       arreglo: [
         ...(local
           ? [
@@ -943,6 +958,7 @@ export async function revisarEncendido(
       estado: 'off',
       detalle: 'Sin configurar: falta decir cuál es la otra máquina',
       paso: p,
+      falla: 'esta',
       arreglo: [
         'En los ajustes del HQ (mando.json → ajustes.otraOficina) pon "host" y, si hace falta, "ssh" y "maquina".',
       ],

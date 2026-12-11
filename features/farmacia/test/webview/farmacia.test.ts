@@ -31,6 +31,7 @@ import {
   FARMACIA_PASTILLERO,
   FARMACIA_PLATO,
   FARMACIA_VITRINA,
+  LETRERO_TIPO,
   LISTA_MARCAS,
   PASTILLERO_CAJAS,
   PLATO_PASTILLAS,
@@ -140,16 +141,22 @@ describe('farmacia (page): furniture', () => {
     expect(applyFarmaciaFurniture(sala(), status(), 0)[4].type).toBe(FARMACIA_CRUZ_GRANDE_ON);
   });
 
-  it('not connected: shelves as drawn, the cross off, the jar quiet even with an alert', () => {
+  it('not connected: empty shelves under the sign, the cross off, the jar quiet even with an alert', () => {
     const out = applyFarmaciaFurniture(
       sala(),
       status({ estado: 'sinConectar' }, { alerta: true }),
       0,
     );
-    expect(out.slice(0, 3).map((f) => f.type)).toEqual(Array(3).fill(FARMACIA_ANAQUEL_LLENO));
+    expect(out.slice(0, 3).map((f) => f.type)).toEqual(Array(3).fill(FARMACIA_ANAQUEL_VACIO));
     expect(out[3].type).toBe(FARMACIA_FRASCO);
     expect(out[4].type).toBe(FARMACIA_CRUZ_GRANDE_OFF);
     expect(out[5].type).toBe(FARMACIA_VITRINA);
+    expect(out.slice(6).map((f) => f.type)).toEqual([LETRERO_TIPO]);
+  });
+
+  it('no sign while the cabinet is read or being read', () => {
+    for (const estado of ['ok', 'cargando'] as const)
+      expect(applyFarmaciaFurniture(sala(), status({ estado }), 0)).toHaveLength(6);
   });
 
   it('without a status (a page without the token) nothing changes', () => {

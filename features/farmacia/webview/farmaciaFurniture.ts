@@ -22,6 +22,12 @@ import {
   FARMACIA_PASTILLERO,
   FARMACIA_PLATO,
   FRASCO_PARPADEO_SEC,
+  LETRERO_BORDE,
+  LETRERO_FONDO,
+  LETRERO_GLIFOS,
+  LETRERO_LETRA,
+  LETRERO_TEXTO,
+  LETRERO_TIPO,
   LISTA_MARCAS,
   PASTILLERO_CAJAS,
   PASTILLERO_PARPADEO_SEC,
@@ -79,11 +85,50 @@ function cambiarA(f: FurnitureInstance, tipo: string): FurnitureInstance {
   return sprite ? { ...f, sprite, type: tipo } : f;
 }
 
+let letrero: SpriteData | null = null;
+/** «SIN CONECTAR» on a dark plate with a blue rim. */
+function letreroSprite(): SpriteData {
+  if (letrero) return letrero;
+  const w = LETRERO_TEXTO.length * 4 + 5;
+  const h = 11;
+  const out: SpriteData = Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) =>
+      x === 0 || y === 0 || x === w - 1 || y === h - 1 ? LETRERO_BORDE : LETRERO_FONDO,
+    ),
+  );
+  [...LETRERO_TEXTO].forEach((letra, i) =>
+    LETRERO_GLIFOS[letra]?.forEach((fila, y) =>
+      [...fila].forEach((p, x) => {
+        if (p === 'X') out[3 + y][3 + i * 4 + x] = LETRERO_LETRA;
+      }),
+    ),
+  );
+  letrero = out;
+  return out;
+}
+
+/** The sign, centered across the shelves and in front of them. */
+function letreroSobre(anaqueles: readonly FurnitureInstance[]): FurnitureInstance {
+  const sprite = letreroSprite();
+  const izq = Math.min(...anaqueles.map((f) => f.x));
+  const der = Math.max(...anaqueles.map((f) => f.x + (f.sprite[0]?.length ?? 0)));
+  const arriba = Math.min(...anaqueles.map((f) => f.y));
+  const alto = Math.max(...anaqueles.map((f) => f.sprite.length));
+  return {
+    type: LETRERO_TIPO,
+    sprite,
+    x: Math.round((izq + der - sprite[0].length) / 2),
+    y: arriba + Math.round((alto - sprite.length) / 2),
+    zY: Math.max(...anaqueles.map((f) => f.zY)) + 0.1,
+  };
+}
+
 /**
  * The pharmacy room follows the cabinet: each shelf (the owner's, the pets', the house's, left to right) shows how
  * full it is, the jar blinks red while something expires, the big cross lights up while the cabinet is read, the
  * shopping list gets a red mark per thing to buy, the pill box shows the week, and the pet's bowl has pills while a
- * pet's intake is pending. Without a status (a page without the office token), everything looks as drawn.
+ * pet's intake is pending. With no cabinet to read (not connected, or it failed), the shelves are empty under a «sin
+ * conectar» sign. Without a status (a page without the office token), everything looks as drawn.
  */
 export function applyFarmaciaFurniture(
   instances: FurnitureInstance[],
@@ -92,6 +137,7 @@ export function applyFarmaciaFurniture(
 ): FurnitureInstance[] {
   if (!status) return instances;
   const conectada = status.estado === 'ok';
+  const sinDatos = status.estado !== 'ok' && status.estado !== 'cargando';
   const c = status.cuarto;
   // Shelves left to right (ties by row): which one is whose
   const anaqueles = instances
@@ -101,10 +147,13 @@ export function applyFarmaciaFurniture(
     anaqueles.map((f, i) => [f, ESTANTES_EN_ORDEN[i % ESTANTES_EN_ORDEN.length]]),
   );
 
-  return instances.map((f) => {
+  const sala = instances.map((f) => {
     const type = baseType(f.type);
     const estante = rol.get(f);
-    if (estante) return conectada ? cambiarA(f, ANAQUEL_DE[c.anaqueles[estante]]) : f;
+    if (estante) {
+      if (sinDatos) return cambiarA(f, FARMACIA_ANAQUEL_VACIO);
+      return conectada ? cambiarA(f, ANAQUEL_DE[c.anaqueles[estante]]) : f;
+    }
     if (type === FARMACIA_FRASCO || type === FARMACIA_FRASCO_ALERTA) {
       const roja = conectada && c.alerta && Math.floor(timeSec / FRASCO_PARPADEO_SEC) % 2 === 0;
       return cambiarA(f, roja ? FARMACIA_FRASCO_ALERTA : FARMACIA_FRASCO);
@@ -144,4 +193,5 @@ export function applyFarmaciaFurniture(
     }
     return f;
   });
+  return sinDatos && anaqueles.length ? [...sala, letreroSobre(anaqueles)] : sala;
 }
