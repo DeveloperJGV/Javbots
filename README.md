@@ -25,11 +25,11 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 ## Novedades
 
+- **10 de diciembre de 2026**: **Isaac regresa a su cuarto**, junto al estudio de video, y vuelve a bailar si le das
+  once clics seguidos.
 - **5 de diciembre de 2026**: en Conexiones se ven **las dos máquinas de un vistazo**, frente a frente y con un cable
   por cada forma de estar enlazadas, con «Todo conectado» o lo que falta. La otra oficina contesta también por SSH, y
   herdr ya no sale ámbar sin motivo.
-- **4 de diciembre de 2026**: la vista **Encendido** revisa la otra máquina de verdad (Tailscale, SSH, herdr y el
-  teclado compartido), dice qué falta con el dato concreto y trae los pasos para arreglarlo.
 
 Todo lo nuevo, por fecha, en [NOVEDADES.md](NOVEDADES.md).
 

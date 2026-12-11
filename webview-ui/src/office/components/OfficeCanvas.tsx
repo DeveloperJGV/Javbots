@@ -8,7 +8,7 @@ import {
   ZOOM_MIN,
   ZOOM_SCROLL_THRESHOLD,
 } from '../../constants.js';
-import { unlockAudio } from '../../notificationSound.js';
+import { playIsaacDanceSound, unlockAudio } from '../../notificationSound.js';
 import { packClick } from '../../packs/registry.js';
 import { transport } from '../../transport/index.js';
 import { onRenderScaleChange, renderDpr } from '../../viewScale.js';
@@ -54,6 +54,11 @@ interface OfficeCanvasProps {
   /** Clicked the activity whiteboard: open its panel. */
   onOpenBoard: () => void;
 }
+
+/** Isaac's dance music (office/hint: a click on him that starts the dance). */
+const onIsaacDance = (): void => {
+  void playIsaacDanceSound();
+};
 
 export function OfficeCanvas({
   officeState,
@@ -527,7 +532,10 @@ export function OfficeCanvas({
       // The piece a click would open something from (office/hint): the hand and its hover sign
       const target =
         hitId === null && petId === null
-          ? furnitureTargetAt(officeState, pos.worldX, pos.worldY, { openBoard: onOpenBoard })
+          ? furnitureTargetAt(officeState, pos.worldX, pos.worldY, {
+              openBoard: onOpenBoard,
+              onIsaacDance,
+            })
           : null;
       // No sign over people (they have their own label) nor while a panel is up
       const hint = officeState.ownerHovered || panelsOpen() > 0 ? null : target?.hint;
@@ -789,6 +797,7 @@ export function OfficeCanvas({
       // A piece that opens something (office/hint: the same path as the hand and the hover sign)
       const target = furnitureTargetAt(officeState, pos.worldX, pos.worldY, {
         openBoard: onOpenBoard,
+        onIsaacDance,
       });
       if (target) {
         hintStore.clear();

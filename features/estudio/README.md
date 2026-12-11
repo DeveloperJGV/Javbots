@@ -66,9 +66,11 @@ llave de la oficina.
 - `arte/armar.py` dibuja las piezas por código. La paleta está arriba y las zonas que pinta la página están en
   `webview/constants.ts`.
 - `arte/migrar.cjs <layout.json>` cambia un plano guardado de la planta baja:
-  - quita el muñeco y la utilería de bodega del cuarto;
+  - quita del cuarto el cuadro de la pared y la utilería de bodega (el muñeco se queda);
   - pone las cinco piezas;
   - pinta el piso y renombra el área a «Estudio»;
   - deja copia en `.antes-estudio`.
 
-  Solo toca un plano que todavía tenga el Sótano, es idempotente y no se corre sola.
+  Migra solo un plano que todavía tenga el Sótano. Si al plano le falta el muñeco y su casilla está libre, lo regresa;
+  en uno que ya tiene el estudio es lo único que cambia, con copia en `.antes-muneco`. Es idempotente y no se corre
+  sola.

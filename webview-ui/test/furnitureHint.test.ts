@@ -59,7 +59,7 @@ function officeWith(types: string[]): { os: OfficeState; at: (type: string) => [
   };
 }
 
-const noBoard = { openBoard: () => {} };
+const noBoard = { openBoard: () => {}, onIsaacDance: () => {} };
 
 const plant = (id: string, name: string, furniture: string): JardinPlant => ({
   id,
@@ -212,13 +212,17 @@ describe('signs', () => {
     const { os, at } = officeWith(['WHITEBOARD']);
     furnitureTargetAt(os, ...at('WHITEBOARD'), {
       openBoard: () => opened++,
+      onIsaacDance: () => {},
     })?.open();
     assert.equal(opened, 1);
   });
 
-  test('the old basement doll opens nothing (its dance is gone)', () => {
+  test("Isaac's secret: a click, but no hand and no sign", () => {
     const { os, at } = officeWith(['ISAAC']);
-    assert.equal(furnitureTargetAt(os, ...at('ISAAC'), noBoard), null);
+    const t = furnitureTargetAt(os, ...at('ISAAC'), noBoard);
+    assert.ok(t);
+    assert.equal(t.hand, false);
+    assert.equal(t.hint, null);
   });
 
   test('a pack gives its sign through the same path (or none, keeping the hand)', () => {

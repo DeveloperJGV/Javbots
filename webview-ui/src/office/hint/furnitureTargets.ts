@@ -39,7 +39,7 @@ import { HINT_LABELS } from './constants.js';
 
 /** A piece of furniture a click does something with. */
 export interface FurnitureTarget {
-  /** What the hover sign says; null = no sign (a pack that gave none). */
+  /** What the hover sign says; null = no sign (a pack that gave none, Isaac's secret). */
   hint: string | null;
   /** Whether the pointer turns into a hand over it (false only for the secret). */
   hand: boolean;
@@ -51,6 +51,8 @@ export interface FurnitureTarget {
 export interface FurnitureTargetActions {
   /** The activity whiteboard's panel. */
   openBoard: () => void;
+  /** Isaac started his dance (its music). */
+  onIsaacDance: () => void;
 }
 
 const target = (hint: string | null, open: () => void): FurnitureTarget => ({
@@ -198,6 +200,16 @@ export function furnitureTargetAt(
 
   // Activity whiteboard.
   if (os.isBoardAt(worldX, worldY)) return target(HINT_LABELS.board, actions.openBoard);
+
+  // Easter egg: Isaac dances after enough clicks in a row (no hand, no sign: it is a secret).
+  if (os.isIsaacAt(worldX, worldY))
+    return {
+      hint: null,
+      hand: false,
+      open: () => {
+        if (os.pokeIsaac() === 'dance') actions.onIsaacDance();
+      },
+    };
 
   return null;
 }

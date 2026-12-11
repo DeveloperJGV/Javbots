@@ -292,7 +292,10 @@ describe('clic en cada pieza', () => {
     ];
     const { os, at } = oficina(tipos);
     for (const t of tipos.slice(0, 5)) {
-      const target = furnitureTargetAt(os, ...at(t), { openBoard: () => {} });
+      const target = furnitureTargetAt(os, ...at(t), {
+        openBoard: () => {},
+        onIsaacDance: () => {},
+      });
       expect(target?.hint).toBe(hintEstudio(t, MUESTRA));
       target!.open();
       expect(estudioStore.get()).toMatchObject({
@@ -302,7 +305,9 @@ describe('clic en cada pieza', () => {
       estudioStore.close();
     }
     expect(enviados.filter((m) => m.type === 'refreshEstudio')).toHaveLength(5);
-    expect(furnitureTargetAt(os, ...at('PLANT'), { openBoard: () => {} })).toBeNull();
+    expect(
+      furnitureTargetAt(os, ...at('PLANT'), { openBoard: () => {}, onIsaacDance: () => {} }),
+    ).toBeNull();
     expect(isEstudioFurniture(`${ESTUDIO_CAMARA}:2`)).toBe(true);
   });
 
@@ -383,20 +388,21 @@ describe('el plano de la planta baja', () => {
     expect(piezas.map((p) => p.type).sort()).toEqual(
       [ESTUDIO_CAMARA, ESTUDIO_EDICION, ESTUDIO_LUZ_APAGADA, ESTUDIO_MICRO, ESTUDIO_ROTULO].sort(),
     );
-    // No child in the room: neither the old doll nor the crying-child picture on its wall
-    expect(plano.furniture.some((f) => f.type === 'ISAAC' || f.type === 'ZONE_SIGN_ERROR')).toBe(
-      false,
-    );
+    // The doll stays in its room; the crying-child picture on the wall does not come back
+    expect(plano.furniture.filter((f) => f.type === 'ISAAC')).toMatchObject([{ col: 39, row: 23 }]);
+    expect(plano.furniture.some((f) => f.type === 'ZONE_SIGN_ERROR')).toBe(false);
     const pared = plano.furniture.filter(
       (f) => f.col >= 37 && f.col <= 42 && f.row >= 16 && f.row <= 17,
     );
     expect(pared.map((f) => f.type)).toEqual(['BASEMENT_DOOR']);
-    // The other pieces in the room: the storage shelf (2x2)
+    // The other pieces in the room: the storage shelf (2x2) and the doll (1x1)
     const otras = plano.furniture.filter(
       (f) => !m.has(f.type) && f.col >= 37 && f.col <= 42 && f.row >= 18 && f.row <= 28,
     );
-    expect(otras.map((f) => f.type)).toEqual(['STORAGE_SHELF']);
-    const usadas = new Set(otras.flatMap((f) => huella(f, 2, 2)));
+    expect(otras.map((f) => f.type).sort()).toEqual(['ISAAC', 'STORAGE_SHELF']);
+    const usadas = new Set(
+      otras.flatMap((f) => (f.type === 'ISAAC' ? huella(f, 1, 1) : huella(f, 2, 2))),
+    );
     for (const p of piezas) {
       const x = m.get(p.type)!;
       for (const k of huella(p, x.footprintW, x.footprintH)) {
@@ -416,9 +422,11 @@ describe('el plano de la planta baja', () => {
       if (x)
         huella(f, x.footprintW, x.footprintH, x.backgroundTiles).forEach((k) => bloqueadas.add(k));
       else if (f.type === 'STORAGE_SHELF') huella(f, 2, 2, 1).forEach((k) => bloqueadas.add(k));
+      else if (f.type === 'ISAAC') huella(f, 1, 1).forEach((k) => bloqueadas.add(k));
     }
     for (let r = 18; r <= 28; r++)
-      for (const c of [39, 40]) expect(bloqueadas.has(`${c},${r}`)).toBe(false);
+      for (const c of [39, 40])
+        expect(bloqueadas.has(`${c},${r}`), `${c},${r}`).toBe(c === 39 && r === 23);
     // BFS from the room's entry (39, 17) over floor inside the room
     const vistos = new Set<string>(['39,17']);
     const cola: [number, number][] = [[39, 17]];

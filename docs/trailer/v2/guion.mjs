@@ -12,7 +12,20 @@
 const PASO = 4.5;
 export const SEGUNDOS = 162;
 
-export async function correr({ Agente, espera, seg, marca, noche, abrirPizarron, cerrarPizarron }) {
+/** Isaac (Sótano, col 39 fila 23, sprite de 16 px): centro, en px del mundo. */
+const ISAAC = { x: 39 * 16 + 8, y: 23 * 16 + 8 };
+
+export async function correr({
+  Agente,
+  version,
+  espera,
+  seg,
+  marca,
+  noche,
+  abrirPizarron,
+  cerrarPizarron,
+  clicMundo,
+}) {
   const hasta = async (t) => {
     const falta = t - seg();
     if (falta > 0) await espera(falta * 1000);
@@ -157,6 +170,16 @@ export async function correr({ Agente, espera, seg, marca, noche, abrirPizarron,
   await hasta(121);
   await cerrarPizarron();
   marca('pizarron cierra');
+
+  // Solo la versión completa: el huevo de pascua de Isaac (11 clics).
+  if (version === 'completa') {
+    await hasta(124);
+    marca('isaac');
+    for (let i = 0; i < 11; i++) {
+      await clicMundo(ISAAC.x, ISAAC.y);
+      await espera(120);
+    }
+  }
 
   // Después: tiempo libre de noche (Pac-Man, estrellas...) hasta el final.
   await hasta(136);

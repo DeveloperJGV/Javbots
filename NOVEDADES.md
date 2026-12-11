@@ -3,6 +3,11 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 10 de diciembre de 2026
+
+- **Isaac regresa a su cuarto.** El estudio de video se queda como está y el muñeco vuelve a su lugar, en medio.
+- **Y vuelve a bailar.** Once clics seguidos y se pone su afro rosa y sus lentes, con confeti y musiquita.
+
 ## 5 de diciembre de 2026
 
 - **Las dos máquinas de un vistazo.** En el HQ, la pestaña Conexiones empieza con las dos computadoras frente a frente
