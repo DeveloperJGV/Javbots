@@ -7283,15 +7283,21 @@
   ],
   "furniture": [
     {
+      "uid": "farmacia-elevador",
+      "type": "ELEVATOR",
+      "col": 1,
+      "row": -1
+    },
+    {
       "uid": "farmacia-cruz",
       "type": "FARMACIA_CRUZ_GRANDE_ON",
-      "col": 1,
+      "col": 3,
       "row": 0
     },
     {
       "uid": "farmacia-botiquin",
       "type": "FARMACIA_BOTIQUIN",
-      "col": 4,
+      "col": 5,
       "row": 0
     },
     {
@@ -7327,7 +7333,7 @@
     {
       "uid": "farmacia-vitrina",
       "type": "FARMACIA_VITRINA",
-      "col": 1,
+      "col": 14,
       "row": 2
     },
     {

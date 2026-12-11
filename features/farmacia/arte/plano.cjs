@@ -36,15 +36,18 @@ const R = COLS - 19; // lo de la derecha se recorre si el cuarto crece
 const furniture = [
   // En la pared: la cruz de la entrada, el botiquín, ventanas, el reloj digital, el pastillero de la semana y la
   // tablilla de compras
-  ['farmacia-cruz', 'FARMACIA_CRUZ_GRANDE_ON', 1, 0],
-  ['farmacia-botiquin', 'FARMACIA_BOTIQUIN', 4, 0],
+  // El elevador del edificio (office/elevator) en la esquina; la cruz y el botiquín se recorren a su lado
+  ['farmacia-elevador', 'ELEVATOR', 1, -1],
+  ['farmacia-cruz', 'FARMACIA_CRUZ_GRANDE_ON', 3, 0],
+  ['farmacia-botiquin', 'FARMACIA_BOTIQUIN', 5, 0],
   ['farmacia-ventana-1', 'WINDOW', 7, 0],
   ['farmacia-reloj', 'MANDO_CLOCK', 9, 1],
   ['farmacia-pastillero', 'FARMACIA_PASTILLERO', 12, 1],
   ['farmacia-lista', 'FARMACIA_LISTA', 15 + R, 0],
   ['farmacia-ventana-2', 'WINDOW', 16 + R, 0],
-  // Contra la pared: la vitrina y los tres anaqueles (de izquierda a derecha: el dueño, las mascotas, la casa)
-  ['farmacia-vitrina', 'FARMACIA_VITRINA', 1, 2],
+  // Contra la pared: los tres anaqueles (de izquierda a derecha: el dueño, las mascotas, la casa) y la vitrina,
+  // que dejó la esquina libre para el elevador
+  ['farmacia-vitrina', 'FARMACIA_VITRINA', 14, 2],
   ['farmacia-anaquel-dueno', 'FARMACIA_ANAQUEL_LLENO', 3, 2],
   ['farmacia-anaquel-mascotas', 'FARMACIA_ANAQUEL_LLENO', 5, 2],
   ['farmacia-anaquel-casa', 'FARMACIA_ANAQUEL_LLENO', 7, 2],

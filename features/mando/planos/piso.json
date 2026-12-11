@@ -3562,6 +3562,12 @@
       "type": "JUKEBOX_CLASSIC",
       "col": 17,
       "row": 19
+    },
+    {
+      "uid": "mando-elevador",
+      "type": "ELEVATOR",
+      "col": 10,
+      "row": 12
     }
   ],
   "areas": [

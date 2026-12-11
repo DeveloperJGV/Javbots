@@ -1,6 +1,8 @@
 import {
   CHARACTER_HIT_HALF_WIDTH,
   CHARACTER_HIT_HEIGHT,
+  ELEVATOR_STEP_SEC,
+  ELEVATOR_WAIT_MAX_SEC,
   OWNER_CHEER_COOLDOWN_SEC,
   OWNER_COVER_WAIT_SEC,
   OWNER_ENTER_MAX_TILES,
@@ -15,8 +17,10 @@ import {
   OWNER_PANEL_CLICK_WINDOW_SEC,
   OWNER_VISIT_CANDIDATES,
   OWNER_WALL_GAP_ROWS,
+  WALK_FRAME_DURATION_SEC,
   WANDER_PAUSE_MAX_SEC,
 } from '../../constants.js';
+import { cabinPoint, type ElevatorCar } from '../elevator/elevatorCar.js';
 import { createCharacter, updateCharacter } from '../engine/characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from '../engine/matrixEffectState.js';
 import { sittingDropPx } from '../engine/posture.js';
@@ -36,6 +40,8 @@ import { panelsOpen } from './panelPresence.js';
  * - Comes in next to the elevator and walks in; strolls and takes the same breaks as a resting agent.
  * - Walks to the piece whose panel was just opened with a click and stays there while a panel is open.
  * - Asked to leave (the page is changing floor), hurries to the elevator and fades out.
+ * - With an elevator piece on the floor (office/elevator) there is no fade: he arrives in its cabin and walks out
+ *   once the doors open, and leaving he calls it, steps in, waits for the pets and rides off with the doors shut.
  * - With emotes (ownerEmotes.ts): greets when he has come in and when clicked, cheers a finished turn, dances
  *   while the party does and now and then plays an idle one; he stands still, facing front, while it lasts.
  * Not an agent: it lives here, outside OfficeState.characters (like the greeter), so it takes no desk and no
@@ -65,7 +71,26 @@ export interface OwnerWorld {
   coverReady?(): boolean;
   /** Whether the office party is dancing right now; absent = never. */
   partyDancing?(): boolean;
+  /** The floor's elevator, or null (he fades by the door as before). */
+  elevator?: ElevatorCar | null;
+  /** Whether a pet is still on its way into the cabin (he holds the doors for it); absent = never. */
+  petsBoarding?(): boolean;
 }
+
+/** A ride in progress: getting out of the cabin on arrival, or into it when leaving. */
+interface Ride {
+  /** in: leaving (door → call → step in → wait → off); out: arriving (wait → step out). */
+  way: 'in' | 'out';
+  stage: 'call' | 'step' | 'aboard' | 'wait';
+  sec: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** Where he walks to once out (arriving). */
+  then?: Tile | null;
+  car: ElevatorCar;
+}
+
+const OWNER_HOLD = 'owner';
 
 export const OwnerMode = {
   /** Strolling and taking breaks. */
@@ -198,6 +223,17 @@ export class OwnerPresence {
   /** Time standing still with no panel open (an idle emote may follow). */
   private stillSec = 0;
   private lastIdle: string | null = null;
+  /** In or by the elevator's cabin (only with an elevator piece). */
+  private ride: Ride | null = null;
+
+  /** Whether he is in the cabin: arriving before stepping out, or leaving once stepped in. */
+  inCabin(): boolean {
+    const r = this.ride;
+    if (!r) return false;
+    return r.way === 'out'
+      ? r.stage !== 'step' || r.sec < ELEVATOR_STEP_SEC / 2
+      : r.stage === 'aboard';
+  }
 
   getMode(): OwnerMode {
     return this.mode;
@@ -275,6 +311,7 @@ export class OwnerPresence {
     world.endLeisure(ch);
     this.visiting = null;
     if (this.mode === OwnerMode.VISIT) this.mode = OwnerMode.FREE;
+    if (this.ride && this.mode !== OwnerMode.LEAVING) this.dropRide();
     if (isWalkable(ch.tileCol, ch.tileRow, world.tileMap, world.blockedTiles)) return;
     const tile = closestTile(world.walkableTiles, { col: ch.tileCol, row: ch.tileRow });
     if (tile) this.place(ch, tile);
@@ -301,6 +338,7 @@ export class OwnerPresence {
     const ch = this.ch;
     const effect = advanceMatrixEffect(ch, dt);
     if (effect === 'despawned') {
+      this.dropRide();
       this.ch = null;
       this.mode = OwnerMode.FREE;
       this.visiting = null;
@@ -309,6 +347,10 @@ export class OwnerPresence {
     }
     if (effect !== 'none') return; // still fading in or out
     if (wanted) ch.palette = sheet; // the sheets may have been reloaded
+    if (this.ride?.way === 'out') {
+      this.updateArrivalRide(ch, this.ride, dt, world);
+      return;
+    }
 
     if (this.mode === OwnerMode.LEAVING) {
       this.updateLeaving(ch, dt, world);
@@ -316,6 +358,7 @@ export class OwnerPresence {
     }
     if (!wanted) {
       // Turned off (or the avatar is gone): fade out where he stands
+      this.dropRide();
       this.stopEmote(ch);
       world.endLeisure(ch);
       startMatrixEffect(ch, 'despawn');
@@ -457,7 +500,7 @@ export class OwnerPresence {
     return visible.length > 0 ? visible : world.walkableTiles;
   }
 
-  /** Appears next to the elevator and walks a few tiles in. */
+  /** Appears next to the elevator (or in its cabin) and walks a few tiles in. */
   private enter(sheet: number, world: OwnerWorld): void {
     const exit = ownerExitTile(world);
     if (!exit) return;
@@ -477,8 +520,27 @@ export class OwnerPresence {
     const seen = covered ? reach.filter((t) => !covered(t)) : reach;
     const pool = seen.length > 0 ? seen : reach;
     const target = pool[Math.floor(Math.random() * pool.length)];
-    if (target) this.walkTo(ch, target, world);
-    startMatrixEffect(ch, 'spawn');
+    const car = world.elevator;
+    this.ride = null;
+    if (car) {
+      // In the cabin, facing the doors: he walks out once they open
+      const at = cabinPoint(car.spot, 0);
+      ch.x = at.x;
+      ch.y = at.y;
+      car.hold(OWNER_HOLD);
+      this.ride = {
+        way: 'out',
+        stage: 'wait',
+        sec: 0,
+        from: at,
+        to: centerOf(exit),
+        then: target ?? null,
+        car,
+      };
+    } else {
+      if (target) this.walkTo(ch, target, world);
+      startMatrixEffect(ch, 'spawn');
+    }
     this.ch = ch;
     this.mode = OwnerMode.FREE;
     this.visiting = null;
@@ -560,15 +622,34 @@ export class OwnerPresence {
   }
 
   private updateLeaving(ch: Character, dt: number, world: OwnerWorld): void {
+    const car = world.elevator;
     if (!this.leaveStarted) {
       this.leaveStarted = true;
       world.endLeisure(ch);
       if (ch.state === CharacterState.TYPE) ch.state = CharacterState.IDLE;
       const exit = ownerExitTile(world);
       if (!exit || !this.walkTo(ch, exit, world)) ch.state = CharacterState.IDLE;
+      // Still on his way out of the cabin: he turns around and steps back in
+      if (this.ride?.way === 'out' && car) {
+        this.ride = {
+          way: 'in',
+          stage: 'call',
+          sec: 0,
+          from: { x: ch.x, y: ch.y },
+          to: cabinPoint(car.spot, 0),
+          car,
+        };
+        ch.path = [];
+        ch.state = CharacterState.IDLE;
+      }
+    }
+    if (car && this.ride?.way === 'in') {
+      this.updateLeavingRide(ch, this.ride, dt, car, world);
+      return;
     }
     this.leaveSec += dt;
-    if (ch.state === CharacterState.WALK && this.leaveSec < OWNER_LEAVE_MAX_SEC) {
+    const maxSec = car ? ELEVATOR_WAIT_MAX_SEC : OWNER_LEAVE_MAX_SEC;
+    if (ch.state === CharacterState.WALK && this.leaveSec < maxSec) {
       updateCharacter(
         ch,
         dt * OWNER_HURRY_MULT,
@@ -579,7 +660,114 @@ export class OwnerPresence {
       );
       if (ch.state === CharacterState.WALK) return;
     }
+    if (car && ch.state !== CharacterState.WALK) {
+      // At the door: he calls the elevator
+      car.hold(OWNER_HOLD);
+      ch.dir = Direction.UP;
+      ch.state = CharacterState.IDLE;
+      this.ride = {
+        way: 'in',
+        stage: 'call',
+        sec: 0,
+        from: { x: ch.x, y: ch.y },
+        to: cabinPoint(car.spot, 0),
+        car,
+      };
+      return;
+    }
     startMatrixEffect(ch, 'despawn');
+  }
+
+  /** Arriving: in the cabin until the doors open, a step out, then the walk in. */
+  private updateArrivalRide(ch: Character, ride: Ride, dt: number, world: OwnerWorld): void {
+    const car = world.elevator;
+    if (!car) {
+      // The piece went away (edit mode): he is simply out
+      this.ride = null;
+      return;
+    }
+    if (ride.stage === 'wait') {
+      ride.sec += dt;
+      if (!car.isOpen() && ride.sec < ELEVATOR_WAIT_MAX_SEC) return;
+      ride.stage = 'step';
+      ride.sec = 0;
+    }
+    if (!this.step(ch, ride, dt)) return;
+    const exit = { col: Math.floor(ride.to.x / TILE_SIZE), row: Math.floor(ride.to.y / TILE_SIZE) };
+    this.place(ch, exit);
+    ch.state = CharacterState.IDLE;
+    car.release(OWNER_HOLD);
+    this.ride = null;
+    if (ride.then) this.walkTo(ch, ride.then, world);
+  }
+
+  /** Leaving: the doors open, a step in, the pets come aboard, and off he goes with the doors shut. */
+  private updateLeavingRide(
+    ch: Character,
+    ride: Ride,
+    dt: number,
+    car: ElevatorCar,
+    world: OwnerWorld,
+  ): void {
+    ride.sec += dt;
+    if (ride.stage === 'call') {
+      car.hold(OWNER_HOLD);
+      if (!car.isOpen() && ride.sec < ELEVATOR_WAIT_MAX_SEC) return;
+      ride.stage = 'step';
+      ride.sec = 0;
+      ride.from = { x: ch.x, y: ch.y };
+      ch.dir = Direction.UP;
+      return;
+    }
+    if (ride.stage === 'step') {
+      ride.sec -= dt; // step() counts its own time
+      if (!this.step(ch, ride, dt)) return;
+      ch.x = ride.to.x;
+      ch.y = ride.to.y;
+      ch.dir = Direction.DOWN;
+      ch.state = CharacterState.IDLE;
+      ride.stage = 'aboard';
+      ride.sec = 0;
+      return;
+    }
+    if (ride.stage === 'aboard') {
+      // He holds the doors while a pet is still coming
+      if (world.petsBoarding?.() && ride.sec < ELEVATOR_WAIT_MAX_SEC) return;
+      ride.stage = 'wait';
+      car.release(OWNER_HOLD);
+      car.depart(() => this.goneWithElevator());
+    }
+  }
+
+  /** Lets go of the doors and forgets the ride. */
+  private dropRide(): void {
+    this.ride?.car.release(OWNER_HOLD);
+    this.ride = null;
+  }
+
+  /** Off with the elevator: no character on this floor any more. */
+  private goneWithElevator(): void {
+    this.ch = null;
+    this.ride = null;
+    this.mode = OwnerMode.FREE;
+    this.visiting = null;
+    for (const done of this.leaveDone.splice(0)) done();
+  }
+
+  /** One frame of a step between the door tile and the cabin: true once there. */
+  private step(ch: Character, ride: Ride, dt: number): boolean {
+    ride.sec += dt;
+    const t = Math.min(1, ride.sec / ELEVATOR_STEP_SEC);
+    ch.x = ride.from.x + (ride.to.x - ride.from.x) * t;
+    ch.y = ride.from.y + (ride.to.y - ride.from.y) * t;
+    ch.dir = ride.to.y < ride.from.y ? Direction.UP : Direction.DOWN;
+    ch.state = CharacterState.WALK;
+    ch.frameTimer += dt;
+    if (ch.frameTimer >= WALK_FRAME_DURATION_SEC) {
+      ch.frameTimer -= WALK_FRAME_DURATION_SEC;
+      ch.frame = (ch.frame + 1) % 4;
+    }
+    return t >= 1;
   }
 
   /**

@@ -6,10 +6,19 @@
  * shows the main office's ground floor. Agents are only drawn on the ground floor: that's where their seats are.
  */
 import type { FloorInfo, OfficeInfo } from '../../core/src/messages.js';
-import { GROUND_FLOOR, MAIN_OFFICE, sitsInOffice } from '../../core/src/offices.js';
 import {
+  floorButton,
+  GROUND_FLOOR,
+  MAIN_OFFICE,
+  sitsInOffice,
+  sortFloorsTopDown,
+} from '../../core/src/offices.js';
+import {
+  ELEVATOR_TRIP_MAX_AGE_MS,
   FLOOR_STORAGE_KEY_PREFIX,
   FLOOR_URL_PARAM,
+  GROUND_FLOOR_BUTTON,
+  GROUND_FLOOR_LABEL,
   OFFICE_STORAGE_KEY,
   OFFICE_URL_PARAM,
 } from './constants.js';
@@ -99,8 +108,11 @@ function remember(key: string, value: string): void {
   }
 }
 
-/** Runs before the page leaves for another floor or office; it calls `go` when the page may leave. */
-type BeforeLeave = (go: () => void) => void;
+/**
+ * Runs before the page leaves for another floor or office; it calls `go` when the page may leave. `toFloor` is the
+ * floor it goes to in this same office, or null for another office.
+ */
+type BeforeLeave = (go: () => void, toFloor: string | null) => void;
 let beforeLeave: BeforeLeave | null = null;
 let leaving = false;
 
@@ -109,17 +121,76 @@ export function setBeforeLeave(handler: BeforeLeave | null): void {
   beforeLeave = handler;
 }
 
+/** The buttons of this page's building (office/elevator's display), top floor first, with their floor ids. */
+export function buildingButtons(): Array<{ id: string; button: string }> {
+  const state = officesStore.get();
+  const ground: FloorInfo = {
+    id: GROUND_FLOOR,
+    level: 0,
+    button: GROUND_FLOOR_BUTTON,
+    label: GROUND_FLOOR_LABEL,
+  };
+  return sortFloorsTopDown([ground, ...floorsOf(state, state.current)]).map((f) => ({
+    id: f.id,
+    button: floorButton(f),
+  }));
+}
+
+/** The button of a floor of this page's building ('' when unknown). */
+export function floorButtonOf(floor: string): string {
+  return buildingButtons().find((f) => f.id === floor)?.button ?? '';
+}
+
+/** The ride a page leaves on, kept for the next page (office/elevator: its display counts the floors). */
+const TRIP_KEY = 'pixel-agents.elevatorTrip';
+
+function saveTrip(toOffice: string): void {
+  const { current, floor } = officesStore.get();
+  if (toOffice !== current) return;
+  try {
+    window.sessionStorage.setItem(
+      TRIP_KEY,
+      JSON.stringify({ office: current, from: floor, at: Date.now() }),
+    );
+  } catch {
+    /* no trip: the next page just opens its doors */
+  }
+}
+
+/** The floor this page came up or down from by elevator (read once; null after a reload or from another office). */
+export function takeArrivalTrip(): string | null {
+  try {
+    const raw = window.sessionStorage.getItem(TRIP_KEY);
+    window.sessionStorage.removeItem(TRIP_KEY);
+    if (!raw) return null;
+    const trip = JSON.parse(raw) as { office?: string; from?: string; at?: number };
+    const { current, floor } = officesStore.get();
+    if (trip.office !== current || typeof trip.from !== 'string' || trip.from === floor)
+      return null;
+    if (typeof trip.at !== 'number' || Date.now() - trip.at > ELEVATOR_TRIP_MAX_AGE_MS) return null;
+    return trip.from;
+  } catch {
+    return null;
+  }
+}
+
 /** Leaves through the handler, once: a second click while leaving does nothing. */
 function leaveTo(url: URL): void {
   if (leaving) return;
   leaving = true;
+  const toOffice = url.searchParams.get(OFFICE_URL_PARAM) ?? officesStore.get().current;
+  saveTrip(toOffice);
+  const toFloor =
+    toOffice === officesStore.get().current
+      ? (url.searchParams.get(FLOOR_URL_PARAM) ?? GROUND_FLOOR)
+      : null;
   const go = () => window.location.assign(url.toString());
   if (!beforeLeave) {
     go();
     return;
   }
   try {
-    beforeLeave(go);
+    beforeLeave(go, toFloor);
   } catch {
     go();
   }

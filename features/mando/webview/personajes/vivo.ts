@@ -1,6 +1,11 @@
 import { areParticlesEnabled } from '../../../../webview-ui/src/office/effects/effectsSettings.js';
+import {
+  buttonPath,
+  cabinPoint,
+  type ElevatorCar,
+} from '../../../../webview-ui/src/office/elevator/elevatorCar.js';
 import type { FurnitureInstance, TileType } from '../../../../webview-ui/src/office/types.js';
-import { floorsOf, officesStore } from '../../../../webview-ui/src/offices.js';
+import { floorButtonOf, floorsOf, officesStore } from '../../../../webview-ui/src/offices.js';
 import {
   AMBIENTE_BASE,
   AYUDANTES_PISO_AZOTEA,
@@ -21,7 +26,7 @@ import {
 } from './escena.js';
 import { clearHelperState, type HelperEstado, type HelperId, setHelperState } from './estados.js';
 import { globosEn } from './globo.js';
-import { type Losa, PaseoAyudantes, type PoseAyudante } from './paseo.js';
+import { type ElevadorPaseo, type Losa, PaseoAyudantes, type PoseAyudante } from './paseo.js';
 
 /**
  * La capa viva del HQ para la oficina: la pieza del guía del plano marca el lugar (`anclarGuia`, al armar los
@@ -76,7 +81,31 @@ let ultima: { clave: string; capa: FurnitureInstance[] } | null = null;
 export interface MundoOficina {
   bloqueadas: Set<string>;
   puerta: () => Losa | null;
+  /** El elevador del piso (office/elevator), si el plano tiene la pieza. */
+  elevador?: ElevatorCar | null;
 }
+
+/** El elevador de la oficina, visto desde el paseo (pisos por su id; la pantalla usa sus botones). */
+function elevadorPaseo(car: ElevatorCar): ElevadorPaseo {
+  const botones = () => car.buttons();
+  return {
+    pedir: (quien) => car.hold(quien),
+    soltar: (quien) => car.release(quien),
+    abierto: () => car.isOpen(),
+    cerrado: () => car.isShut(),
+    cabina: (lugar) => cabinPoint(car.spot, lugar),
+    zCabina: (car.spot.row + car.spot.h) * 16 + 3,
+    traer: (desde) => {
+      const de = floorButtonOf(desde);
+      if (de) car.comeFrom(buttonPath(botones(), de, car.here));
+    },
+    enviar: (piso) => {
+      const a = floorButtonOf(piso);
+      car.sendTo(a ? buttonPath(botones(), car.here, a) : [], () => {});
+    },
+  };
+}
+let elevadorDe: { car: ElevatorCar; paseo: ElevadorPaseo } | null = null;
 
 const paseo = new PaseoAyudantes();
 let antesSec: number | null = null;
@@ -112,6 +141,11 @@ function posesAyudantes(
       mapa,
       bloqueadas: mundoDe.bloqueadas,
       puerta: mundoDe.puerta,
+      elevador: mundo.elevador
+        ? elevadorDe?.car === mundo.elevador
+          ? elevadorDe.paseo
+          : (elevadorDe = { car: mundo.elevador, paseo: elevadorPaseo(mundo.elevador) }).paseo
+        : null,
       casa,
       hayAzotea: pisos.includes(AYUDANTES_PISO_AZOTEA),
       ahora: relojAyudantes(),

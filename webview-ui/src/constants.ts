@@ -1029,3 +1029,31 @@ export const PET_HURRY_MULT = 3;
 export const PET_LEAVE_MAX_SEC = 0.8;
 /** Longest wait at the elevator door for the owner before fading anyway. */
 export const PET_DOOR_WAIT_MAX_SEC = 0.5;
+
+// ── The elevator piece (office/elevator): doors, cabin and its digital display, drawn over the ELEVATOR art ──
+/** The doorway inside the frame and the display box, in sprite px of the piece (arte/pixellab/elevador/armar.py). */
+export const ELEVATOR_DOORWAY = { x0: 5, x1: 26, y0: 7, y1: 44 } as const;
+export const ELEVATOR_DISPLAY = { x0: 9, x1: 22, y0: 0, y1: 6 } as const;
+/** Riders stand this far above the piece's bottom edge (their feet), spread around its middle by these offsets. */
+export const ELEVATOR_CABIN_FEET_PX = 5;
+export const ELEVATOR_CABIN_SLOTS_PX: readonly number[] = [0, -6, 6, -9, 9];
+/** Seconds the doors take to open or close, how long the car takes per floor, and how long the doors stay open
+ *  once nobody needs them. */
+export const ELEVATOR_DOOR_SEC = 0.45;
+export const ELEVATOR_FLOOR_SEC = 0.5;
+export const ELEVATOR_DWELL_SEC = 0.6;
+/** A step in or out of the cabin (one tile up or down). */
+export const ELEVATOR_STEP_SEC = 0.4;
+/** A trip saved when the page changes floor counts on the next page only this long after. */
+/** The page changes floor anyway this long after asking, when a ride in the elevator holds it up. */
+export const ELEVATOR_LEAVE_FAILSAFE_MS = 9000;
+export const ELEVATOR_TRIP_MAX_AGE_MS = 20_000;
+/** Longest anyone waits at the closed doors before giving up and fading as before. */
+export const ELEVATOR_WAIT_MAX_SEC = 4;
+export const ELEVATOR_CABIN_WALL = '#262a3a';
+export const ELEVATOR_CABIN_SHADE = '#1b1e2b';
+export const ELEVATOR_CABIN_RAIL = '#8a93a6';
+export const ELEVATOR_CABIN_FLOOR = '#4a4f62';
+export const ELEVATOR_CABIN_LIGHT = '#ffe9b0';
+export const ELEVATOR_LED_ON = '#ffb84a';
+export const ELEVATOR_LED_ARROW = '#ff7a2e';

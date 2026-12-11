@@ -16215,10 +16215,10 @@
       "row": 12
     },
     {
-      "uid": "jedi-holocrones-1",
-      "type": "HOLOCRON_SHELF",
+      "uid": "elevador",
+      "type": "ELEVATOR",
       "col": 1,
-      "row": 0
+      "row": -1
     },
     {
       "uid": "jedi-holocrones-3",

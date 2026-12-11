@@ -3504,10 +3504,16 @@
       "row": 3
     },
     {
+      "uid": "jardin-elevador",
+      "type": "ELEVATOR",
+      "col": 1,
+      "row": 2
+    },
+    {
       "uid": "jardin-invernadero",
       "type": "JARDIN_GREENHOUSE",
       "col": 1,
-      "row": 5
+      "row": 6
     },
     {
       "uid": "jardin-biodomo",

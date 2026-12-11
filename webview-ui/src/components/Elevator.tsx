@@ -295,120 +295,127 @@ export function Elevator({ children }: { children?: ReactNode }) {
     if (titled && title) document.title = title;
   }, [title, titled]);
 
+  // Left, half way down: the elevator piece sits in the top left corner of the floors and the plate would cover
+  // it. In a short window it starts at the top instead of running off the screen ("safe center").
   return (
-    <nav
-      className="absolute top-8 left-8 z-44 flex flex-col items-center gap-8 px-12 pt-14 pb-12 shadow-pixel select-none"
-      style={{ ...BEVEL, background: ELEVATOR_PLATE_BG }}
-      aria-label="Elevador"
-      data-elevator-plate
+    <div
+      className="absolute top-8 bottom-8 left-8 z-44 flex flex-col pointer-events-none"
+      style={{ justifyContent: 'safe center' }}
     >
-      <Rivet className="top-3 left-3" />
-      <Rivet className="top-3 right-3" />
-      <Rivet className="bottom-3 left-3" />
-      <Rivet className="bottom-3 right-3" />
+      <nav
+        className="relative flex flex-col items-center gap-8 px-12 pt-14 pb-12 shadow-pixel select-none pointer-events-auto"
+        style={{ ...BEVEL, background: ELEVATOR_PLATE_BG }}
+        aria-label="Elevador"
+        data-elevator-plate
+      >
+        <Rivet className="top-3 left-3" />
+        <Rivet className="top-3 right-3" />
+        <Rivet className="bottom-3 left-3" />
+        <Rivet className="bottom-3 right-3" />
 
-      {showBuildings && (
-        <div className="flex flex-col gap-2 w-full" role="group" aria-label="Edificio">
-          {buildings.map((office) => {
-            const lit = office.id === current;
-            return (
-              <button
-                key={office.id}
-                type="button"
-                className="flex items-center gap-6 bg-transparent border-0 p-0 cursor-pointer text-xs text-left hover:brightness-125"
-                style={ENGRAVED}
-                aria-pressed={lit}
-                aria-label={lit ? `Estás en ${office.label}` : `Ir a ${office.label}`}
-                title={lit ? `Estás en ${office.label}` : `Ir a ${office.label}`}
-                onClick={() => switchOffice(office.id)}
-              >
-                <span
-                  className="shrink-0"
-                  style={{
-                    width: 3 * ELEVATOR_PX,
-                    height: 3 * ELEVATOR_PX,
-                    background: lit ? ELEVATOR_LAMP_ON : ELEVATOR_LAMP_OFF,
-                    outline: `${ELEVATOR_PX / 2}px solid ${ELEVATOR_BUTTON_RING}`,
-                  }}
-                  aria-hidden="true"
-                />
-                <span className="truncate max-w-104">{office.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+        {showBuildings && (
+          <div className="flex flex-col gap-2 w-full" role="group" aria-label="Edificio">
+            {buildings.map((office) => {
+              const lit = office.id === current;
+              return (
+                <button
+                  key={office.id}
+                  type="button"
+                  className="flex items-center gap-6 bg-transparent border-0 p-0 cursor-pointer text-xs text-left hover:brightness-125"
+                  style={ENGRAVED}
+                  aria-pressed={lit}
+                  aria-label={lit ? `Estás en ${office.label}` : `Ir a ${office.label}`}
+                  title={lit ? `Estás en ${office.label}` : `Ir a ${office.label}`}
+                  onClick={() => switchOffice(office.id)}
+                >
+                  <span
+                    className="shrink-0"
+                    style={{
+                      width: 3 * ELEVATOR_PX,
+                      height: 3 * ELEVATOR_PX,
+                      background: lit ? ELEVATOR_LAMP_ON : ELEVATOR_LAMP_OFF,
+                      outline: `${ELEVATOR_PX / 2}px solid ${ELEVATOR_BUTTON_RING}`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate max-w-104">{office.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      {showFloors && (
-        <>
-          <div
-            className="flex items-center justify-center gap-8 w-full py-4 px-8"
-            style={{
-              background: ELEVATOR_DISPLAY_BG,
-              borderStyle: 'solid',
-              borderWidth: ELEVATOR_PX,
-              borderTopColor: ELEVATOR_PLATE_DARK,
-              borderLeftColor: ELEVATOR_PLATE_DARK,
-              borderBottomColor: ELEVATOR_PLATE_LIGHT,
-              borderRightColor: ELEVATOR_PLATE_LIGHT,
-            }}
-            role="status"
-            aria-live="polite"
-            aria-label={`Estás en ${floorCaption(hereFloor)}`}
-            title={`Estás en ${floorCaption(hereFloor)}`}
-          >
-            <Arrows level={hereFloor.level} />
-            <span
-              className="flex items-center justify-center text-2xl leading-none min-w-36"
-              style={{ color: ELEVATOR_DISPLAY_TEXT }}
+        {showFloors && (
+          <>
+            <div
+              className="flex items-center justify-center gap-8 w-full py-4 px-8"
+              style={{
+                background: ELEVATOR_DISPLAY_BG,
+                borderStyle: 'solid',
+                borderWidth: ELEVATOR_PX,
+                borderTopColor: ELEVATOR_PLATE_DARK,
+                borderLeftColor: ELEVATOR_PLATE_DARK,
+                borderBottomColor: ELEVATOR_PLATE_LIGHT,
+                borderRightColor: ELEVATOR_PLATE_LIGHT,
+              }}
+              role="status"
+              aria-live="polite"
+              aria-label={`Estás en ${floorCaption(hereFloor)}`}
+              title={`Estás en ${floorCaption(hereFloor)}`}
             >
-              <LedText text={floorButton(hereFloor)} px={ELEVATOR_DISPLAY_PX} matrix />
-            </span>
-          </div>
-          <div className="text-xs leading-none text-center max-w-120 truncate" style={ENGRAVED}>
-            {floorCaption(hereFloor)}
-          </div>
-
-          {rows.length > 0 && (
-            <div className="flex flex-col gap-2" role="group" aria-label="Piso">
-              {rows.map((row) => (
-                <div key={row[0].id} className="flex gap-6 justify-center">
-                  {row.map((f) => {
-                    const lit = f.id === hereFloor.id;
-                    const lock = current === MAIN_OFFICE ? locks[f.id] : undefined;
-                    const caption = `${floorCaption(f)}${
-                      lock ? (lock === 'cerrado' ? ' (con candado)' : ' (candado abierto)') : ''
-                    }`;
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        className="relative bg-transparent border-0 p-0 cursor-pointer hover:brightness-110"
-                        aria-pressed={lit}
-                        aria-label={lit ? `Estás en ${caption}` : `Ir a ${caption}`}
-                        title={lit ? `Estás en ${caption}` : `Ir a ${caption}`}
-                        onClick={() => switchFloor(f.id)}
-                      >
-                        <FloorDisc lit={lit} />
-                        {lock && <Padlock lock={lock} />}
-                        <span
-                          className="absolute inset-0 flex items-center justify-center text-base leading-none"
-                          style={{ color: lit ? ELEVATOR_LIT_TEXT : ELEVATOR_BUTTON_TEXT }}
-                        >
-                          <LedText text={floorButton(f)} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+              <Arrows level={hereFloor.level} />
+              <span
+                className="flex items-center justify-center text-2xl leading-none min-w-36"
+                style={{ color: ELEVATOR_DISPLAY_TEXT }}
+              >
+                <LedText text={floorButton(hereFloor)} px={ELEVATOR_DISPLAY_PX} matrix />
+              </span>
             </div>
-          )}
-          {children && <Groove />}
-        </>
-      )}
+            <div className="text-xs leading-none text-center max-w-120 truncate" style={ENGRAVED}>
+              {floorCaption(hereFloor)}
+            </div>
 
-      {children}
-    </nav>
+            {rows.length > 0 && (
+              <div className="flex flex-col gap-2" role="group" aria-label="Piso">
+                {rows.map((row) => (
+                  <div key={row[0].id} className="flex gap-6 justify-center">
+                    {row.map((f) => {
+                      const lit = f.id === hereFloor.id;
+                      const lock = current === MAIN_OFFICE ? locks[f.id] : undefined;
+                      const caption = `${floorCaption(f)}${
+                        lock ? (lock === 'cerrado' ? ' (con candado)' : ' (candado abierto)') : ''
+                      }`;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          className="relative bg-transparent border-0 p-0 cursor-pointer hover:brightness-110"
+                          aria-pressed={lit}
+                          aria-label={lit ? `Estás en ${caption}` : `Ir a ${caption}`}
+                          title={lit ? `Estás en ${caption}` : `Ir a ${caption}`}
+                          onClick={() => switchFloor(f.id)}
+                        >
+                          <FloorDisc lit={lit} />
+                          {lock && <Padlock lock={lock} />}
+                          <span
+                            className="absolute inset-0 flex items-center justify-center text-base leading-none"
+                            style={{ color: lit ? ELEVATOR_LIT_TEXT : ELEVATOR_BUTTON_TEXT }}
+                          >
+                            <LedText text={floorButton(f)} />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+            {children && <Groove />}
+          </>
+        )}
+
+        {children}
+      </nav>
+    </div>
   );
 }

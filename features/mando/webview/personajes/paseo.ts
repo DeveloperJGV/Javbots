@@ -24,6 +24,11 @@ import type { HelperEstado, HelperId } from './estados.js';
 const TILE = 16;
 const IDS: readonly HelperId[] = ['a', 'b'];
 
+/** El otro piso de los ayudantes: del HQ van a la azotea y de la azotea al HQ. */
+export function otroPiso(piso: string): string {
+  return piso === AYUDANTES_PISO_HQ ? AYUDANTES_PISO_AZOTEA : AYUDANTES_PISO_HQ;
+}
+
 export interface Losa {
   col: number;
   row: number;
@@ -59,10 +64,29 @@ export interface MundoPaseo {
   bloqueadas: Set<string>;
   /** La puerta del elevador (por donde llegan y se van), o null. */
   puerta: Losa | null;
+  /** El elevador del piso, si el plano tiene la pieza: suben y bajan en él, a la vista. Sin él, se desvanecen. */
+  elevador?: ElevadorPaseo | null;
   /** Dónde se para cada uno en su consola (sus pies, en pixeles); solo en el HQ. */
   casa: Record<HelperId, Punto> | null;
   hayAzotea: boolean;
   ahora: Date;
+}
+
+/** Lo que el paseo usa del elevador (office/elevator): las puertas, su cabina y a qué piso va. */
+export interface ElevadorPaseo {
+  /** Pide las puertas abiertas aquí (el elevador viene si anda en otro piso); `soltar` deja que se cierren. */
+  pedir(quien: string): void;
+  soltar(quien: string): void;
+  abierto(): boolean;
+  cerrado(): boolean;
+  /** Dónde se para alguien en la cabina (sus pies). */
+  cabina(lugar: number): Punto;
+  /** El orden de dibujo de quien va en la cabina: detrás de las puertas, delante del fondo. */
+  zCabina: number;
+  /** Llega desde otro piso: la pantalla cuenta los pisos (si nadie lo usa). */
+  traer(desdePiso: string): void;
+  /** Se va con las puertas cerradas al piso `piso`. */
+  enviar(piso: string): void;
 }
 
 /** Cómo dibujar a un ayudante en este cuadro (null: no está en este piso). */
@@ -79,6 +103,8 @@ export interface PoseAyudante {
   visible: number;
   /** Parado en su consola. */
   enCasa: boolean;
+  /** Orden de dibujo, si no es el de sus pies (en la cabina del elevador). */
+  z?: number;
 }
 
 type Fase =
@@ -93,7 +119,11 @@ type Fase =
   /** Desapareciendo (en la puerta, o donde se quedó). */
   | 'sale'
   /** En otro piso. */
-  | 'fuera';
+  | 'fuera'
+  /** En la cabina del elevador: llegando (espera que abra) o yéndose (espera que cierre). */
+  | 'cabina'
+  /** En la puerta del elevador, esperando que abra para subirse. */
+  | 'llama';
 
 interface Andante {
   id: HelperId;
@@ -101,8 +131,10 @@ interface Andante {
   x: number;
   y: number;
   ruta: Punto[];
-  /** A dónde va la caminata: una parada, su casa o el elevador. */
-  meta: 'parada' | 'casa' | 'elevador';
+  /** A dónde va la caminata: una parada, su casa, el elevador, o dentro y fuera de su cabina. */
+  meta: 'parada' | 'casa' | 'elevador' | 'subir' | 'bajar';
+  /** En la cabina: llegando o yéndose. */
+  viaje?: 'llega' | 'va';
   timer: number;
   paradas: number;
   prisa: boolean;
@@ -161,6 +193,8 @@ export class PaseoAyudantes {
   private andantes: Record<HelperId, Andante> | null = null;
   private mapa: TileType[][] | null = null;
   private piso = '';
+  /** El elevador del piso en este cuadro (se usa al terminar una caminata). */
+  private elev: ElevadorPaseo | null = null;
 
   private readonly rng: () => number;
 
@@ -174,6 +208,7 @@ export class PaseoAyudantes {
     mundo: MundoPaseo,
     estados: Record<HelperId, HelperEstado>,
   ): Record<HelperId, PoseAyudante | null> {
+    this.elev = mundo.elevador ?? null;
     if (!this.andantes || mundo.mapa !== this.mapa || mundo.piso !== this.piso) {
       this.mapa = mundo.mapa;
       this.piso = mundo.piso;
@@ -186,6 +221,11 @@ export class PaseoAyudantes {
     for (const id of IDS) {
       const w = this.andantes[id];
       this.paso(w, Math.min(dt, 0.25), mundo, estados[id]);
+      const elev = mundo.elevador;
+      const enCabina =
+        w.fase === 'cabina' ||
+        w.fase === 'llama' ||
+        (w.fase === 'anda' && (w.meta === 'subir' || w.meta === 'bajar'));
       out[id] =
         w.fase === 'fuera'
           ? null
@@ -197,6 +237,7 @@ export class PaseoAyudantes {
               prisa: w.fase === 'anda' && w.prisa,
               visible: w.visible,
               enCasa: w.fase === 'casa',
+              ...(elev && enCabina ? { z: Math.max(Math.round(w.y), elev.zCabina) } : {}),
             };
     }
     return out;
@@ -255,17 +296,44 @@ export class PaseoAyudantes {
     const debe = this.debeEstar(w.id, mundo, estado);
     const avisa = estado === 'avisando' && mundo.piso === AYUDANTES_PISO_HQ;
 
-    // Llega a este piso: aparece en la puerta del elevador
+    const elev = mundo.elevador ?? null;
+    // Llega a este piso: en la cabina del elevador (sale cuando abre) o, sin elevador, aparece en su puerta
     if (w.fase === 'fuera') {
       if (!debe) return;
+      if (elev && mundo.puerta) {
+        Object.assign(w, {
+          fase: 'cabina',
+          viaje: 'llega',
+          ...elev.cabina(this.lugar(w)),
+          visible: 1,
+          ruta: [],
+          prisa: avisa,
+          timer: PASEO_SALIDA_MAX_SEC,
+        });
+        elev.traer(otroPiso(mundo.piso));
+        elev.pedir(this.quien(w));
+        return;
+      }
       const llegada = mundo.puerta ?? (mundo.casa ? losaDe(mundo.casa[w.id]) : null);
       const t = llegada ? libreCerca(llegada, mundo.mapa, mundo.bloqueadas) : null;
       if (!t) return;
       Object.assign(w, { fase: 'entra', ...centro(t), visible: 0, ruta: [], prisa: avisa });
       return;
     }
-    // Se va a otro piso: al elevador, y se desvanece
-    if (!debe && w.fase !== 'sale' && !(w.fase === 'anda' && w.meta === 'elevador')) {
+    // Se va a otro piso: al elevador, y se desvanece (o se sube, si el piso lo tiene)
+    const yendose =
+      w.fase === 'sale' ||
+      w.fase === 'llama' ||
+      (w.fase === 'cabina' && w.viaje === 'va') ||
+      (w.fase === 'anda' && (w.meta === 'elevador' || w.meta === 'subir'));
+    if (!debe && !yendose) {
+      if (elev && (w.fase === 'cabina' || (w.fase === 'anda' && w.meta === 'bajar'))) {
+        // No alcanzó a salir: se queda en la cabina y se va
+        Object.assign(w, { fase: 'cabina', viaje: 'va', ...elev.cabina(this.lugar(w)), ruta: [] });
+        elev.soltar(this.quien(w));
+        elev.enviar(otroPiso(mundo.piso));
+        return;
+      }
       if (!this.caminar(w, mundo, mundo.puerta, 'elevador', true)) this.empiezaSalir(w);
       else w.timer = PASEO_SALIDA_MAX_SEC;
     }
@@ -274,12 +342,48 @@ export class PaseoAyudantes {
       debe &&
       avisa &&
       mundo.casa &&
-      (w.fase === 'pausa' || (w.fase === 'anda' && w.meta !== 'casa'))
+      (w.fase === 'pausa' || (w.fase === 'anda' && (w.meta === 'parada' || w.meta === 'elevador')))
     ) {
       this.aCasa(w, mundo, true);
     }
 
     switch (w.fase) {
+      case 'cabina':
+        if (w.viaje === 'llega') {
+          w.timer -= dt;
+          if (!elev || !mundo.puerta) {
+            this.salirDeCabina(w);
+            return;
+          }
+          if (!elev.abierto() && w.timer > 0) return;
+          const t = libreCerca(mundo.puerta, mundo.mapa, mundo.bloqueadas) ?? mundo.puerta;
+          Object.assign(w, { fase: 'anda', meta: 'bajar', ruta: [centro(t)] });
+          return;
+        }
+        // Yéndose: se va cuando las puertas ya cerraron
+        if (!elev || elev.cerrado()) {
+          w.fase = 'fuera';
+          w.viaje = undefined;
+          w.visible = 1;
+        }
+        return;
+      case 'llama':
+        w.timer -= dt;
+        if (!elev) {
+          this.empiezaSalir(w);
+          return;
+        }
+        elev.pedir(this.quien(w));
+        if (elev.abierto()) {
+          Object.assign(w, { fase: 'anda', meta: 'subir', ruta: [elev.cabina(this.lugar(w))] });
+          return;
+        }
+        if (w.timer <= 0) {
+          // No llegó: se desvanece en la puerta, como antes
+          elev.soltar(this.quien(w));
+          this.empiezaSalir(w);
+        }
+        return;
       case 'entra':
         w.visible = Math.min(1, w.visible + dt / PASEO_DESVANECER_SEC);
         if (w.visible >= 1) {
@@ -307,7 +411,7 @@ export class PaseoAyudantes {
         if (w.timer <= 0) this.siguienteParada(w, mundo);
         return;
       case 'anda':
-        if (w.meta === 'elevador') {
+        if (w.meta === 'elevador' && !elev) {
           w.timer -= dt;
           if (w.timer <= 0) {
             this.empiezaSalir(w);
@@ -317,6 +421,22 @@ export class PaseoAyudantes {
         this.mover(w, dt);
         return;
     }
+  }
+
+  /** Ya fuera de la cabina: a su consola o a dar la vuelta, como al aparecer. */
+  private salirDeCabina(w: Andante): void {
+    w.viaje = undefined;
+    w.visible = 1;
+    w.fase = 'entra';
+  }
+
+  private quien(w: Andante): string {
+    return `ayudante:${w.id}`;
+  }
+
+  /** Su lugar en la cabina: uno a cada lado, así no salen encimados. */
+  private lugar(w: Andante): number {
+    return w.id === 'a' ? 1 : 2;
   }
 
   private empiezaSalir(w: Andante): void {
@@ -413,8 +533,20 @@ export class PaseoAyudantes {
     }
     if (w.ruta.length) return;
     // Llegó
-    if (w.meta === 'elevador') this.empiezaSalir(w);
-    else if (w.meta === 'casa') {
+    if (w.meta === 'elevador' && this.elev) {
+      // En la puerta: llama al elevador
+      w.fase = 'llama';
+      w.timer = PASEO_SALIDA_MAX_SEC;
+      this.elev.pedir(this.quien(w));
+    } else if (w.meta === 'elevador') this.empiezaSalir(w);
+    else if (w.meta === 'subir') {
+      Object.assign(w, { fase: 'cabina', viaje: 'va' });
+      this.elev?.soltar(this.quien(w));
+      this.elev?.enviar(otroPiso(this.piso));
+    } else if (w.meta === 'bajar') {
+      this.elev?.soltar(this.quien(w));
+      this.salirDeCabina(w);
+    } else if (w.meta === 'casa') {
       w.fase = 'casa';
       w.dir = 1;
       w.timer = entre(this.rng, PASEO_EN_CASA_SEC);

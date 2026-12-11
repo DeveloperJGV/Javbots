@@ -305,7 +305,9 @@ putFijo('senku-bandera', 'SCIENCE_FLAG', 39, 0);
 // Anillo
 putFijo('anillo-pedestal', 'RING_PEDESTAL', 26, 12);
 // Archivo Jedi (las piezas privadas solo están en el plano local ~/.pixel-agents/layout.json)
-for (const c of [1, 3, 8, 10]) putFijo(`jedi-holocrones-${c}`, 'HOLOCRON_SHELF', c, 0); // en (6,0): los sables
+// En (1,0) va el elevador del edificio (office/elevator)
+putFijo('elevador', 'ELEVATOR', 1, -1);
+for (const c of [3, 8, 10]) putFijo(`jedi-holocrones-${c}`, 'HOLOCRON_SHELF', c, 0); // en (6,0): los sables
 // El muñeco del cuarto
 putFijo('sotano-isaac', 'ISAAC', 39, 23);
 // Estudio de video (antes Sótano; features/estudio/arte/migrar.cjs): rótulo, pantalla de edición, aro de luz,

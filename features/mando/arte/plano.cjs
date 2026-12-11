@@ -54,8 +54,9 @@ const CONSOLAS = [
   [136, 104],
 ].map(([x, y]) => ({ x, y: y - 4, w: 18, h: 17 }));
 const CONSOLA_GRANDE = { x: 74, y: 138 - 4, w: 29, h: 16 };
-// El lugar del elevador (lo pone otra obra): libre y caminable
+// Frente al elevador: libre y caminable. La pieza (2x3) cuelga del muro de la fila de arriba (MURO_ELEVADOR)
 const ELEVADOR = { c: 10, r: 15, w: 2, h: 2 };
+const MURO_ELEVADOR = ELEVADOR.r - 1;
 
 const AREAS = {
   mando: { label: 'Mando', color: '#3fd8f0' },
@@ -116,6 +117,9 @@ for (let r = ELEVADOR.r; r < ELEVADOR.r + ELEVADOR.h; r++)
   for (let c = ELEVADOR.c; c < ELEVADOR.c + ELEVADOR.w; c++)
     if (tiles[at(c, r)] === VOID || tiles[at(c, r)] === WALL)
       throw new Error(`el lugar del elevador no es piso: ${c},${r}`);
+for (let c = ELEVADOR.c; c < ELEVADOR.c + ELEVADOR.w; c++)
+  if (tiles[at(c, MURO_ELEVADOR)] !== WALL)
+    throw new Error(`el elevador no cuelga de un muro: ${c},${MURO_ELEVADOR}`);
 
 const furniture = [
   // La marca del Puente (su capa empieza ahí) y el guía, al centro
@@ -143,6 +147,8 @@ const furniture = [
   ['agenda-tareas', 'AGENDA_TASKS', 16, 16],
   ['agenda-consola', 'AGENDA_CONSOLE', 7, 19],
   ['agenda-reproductor', 'JUKEBOX_CLASSIC', 17, 19],
+  // El elevador del edificio, en el vestíbulo (office/elevator)
+  ['mando-elevador', 'ELEVATOR', ELEVADOR.c, MURO_ELEVADOR - 2],
 ].map(([uid, type, col, row]) => ({ uid, type, col, row }));
 
 const layout = {

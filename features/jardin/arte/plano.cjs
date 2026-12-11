@@ -52,7 +52,10 @@ const M = [
   ['jardin-muro-verde', 'JARDIN_GREEN_WALL', 5, 0, 2, 2],
   ['jardin-colgante-1', 'JARDIN_HANGING_PLANT', 9, 0, 2, 2],
   ['jardin-colgante-2', 'JARDIN_HANGING_PLANT', 14, 0, 2, 2],
-  ['jardin-invernadero', 'JARDIN_GREENHOUSE', 1, 2, 4, 4],
+  // El elevador del edificio (office/elevator), colgado del pretil de arriba; el invernadero baja una fila para
+  // dejar libre la loseta de enfrente
+  ['jardin-elevador', 'ELEVATOR', 1, -1, 2, 3],
+  ['jardin-invernadero', 'JARDIN_GREENHOUSE', 1, 3, 4, 4],
   ['jardin-biodomo', 'JARDIN_BIODOME', 6, 2, 3, 3],
   ['jardin-capsula', 'JARDIN_ORBITAL_POD', 9, 2, 2, 3],
   ['jardin-superarbol', 'JARDIN_SOLAR_TREE', 11, 2, 2, 4],
@@ -111,8 +114,12 @@ for (const [uid, , col, row, w, h] of M) {
         throw new Error(`${uid} se sale del suelo en ${k}`);
     }
 }
-for (let c = 1; c <= COLS - 2; c++)
-  if (ocupado.has(`${c},6`)) throw new Error(`el pasillo (fila 6) está tapado en la columna ${c}`);
+// El pasillo va por la fila 6; bajo el invernadero (que bajó para dejar sitio al elevador), por la 7
+for (let c = 1; c <= COLS - 2; c++) {
+  const fila = ocupado.get(`${c},6`) === 'jardin-invernadero' ? 7 : 6;
+  if (ocupado.has(`${c},${fila}`))
+    throw new Error(`el pasillo (fila ${fila}) está tapado en la columna ${c}`);
+}
 
 const furniture = M.map(([uid, type, col, row]) => ({ uid, type, col, row: R(row) }));
 const layout = {

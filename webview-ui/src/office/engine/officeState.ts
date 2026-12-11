@@ -144,6 +144,7 @@ import {
   ZONE_ERROR_HOLD_SEC,
   ZONE_PER_TOOL,
 } from '../../constants.js';
+import { buildingButtons, floorButtonOf, officesStore, takeArrivalTrip } from '../../offices.js';
 import {
   applyPackFurniture,
   packAgentLeisure,
@@ -159,6 +160,7 @@ import { applyAmbientAnimation, skyPhase } from '../effects/ambientFurniture.js'
 import { areParticlesEnabled, getDayNightMode } from '../effects/effectsSettings.js';
 import { currentAmbient } from '../effects/lighting.js';
 import { ParticleSystem } from '../effects/particles.js';
+import { buttonPath, ElevatorCar, findElevator } from '../elevator/elevatorCar.js';
 import {
   createIsaacDance,
   isaacDanceFrame,
@@ -192,7 +194,7 @@ import type { OwnerMode, OwnerWorld } from '../owner/ownerPresence.js';
 import { ownerBoxAt, ownerExitTile, OwnerPresence } from '../owner/ownerPresence.js';
 import type { DiscoLight, PartyBounds, PartyState } from '../party/party.js';
 import { discoLights, partyBounds } from '../party/party.js';
-import { PetTrips, type PetTripWorld } from '../pets/petTrips.js';
+import { PetTripPhase, PetTrips, type PetTripWorld } from '../pets/petTrips.js';
 import { getPetCount, getPetName } from '../sprites/petSpriteData.js';
 import { characterSheetIndex, getLoadedCharacterCount } from '../sprites/spriteData.js';
 import { nearestWalkable, StaffCrew } from '../staff/staffCrew.js';
@@ -353,6 +355,48 @@ export class OfficeState {
   private petsArrived = false;
   /** The cursor is over the owner (its label shows). */
   ownerHovered = false;
+  /** The floor's elevator (office/elevator), when the layout has the piece. */
+  elevator: ElevatorCar | null = null;
+  /** The floor the page came from by elevator, read once (the car comes from there). */
+  private arrivalFrom: string | null | undefined;
+
+  /** Builds (or keeps) the car for the elevator piece of the layout. */
+  private syncElevator(): void {
+    const spot = findElevator(this.layout);
+    const car = this.elevator;
+    if (!spot) {
+      this.elevator = null;
+      return;
+    }
+    if (
+      car &&
+      car.spot.col === spot.col &&
+      car.spot.row === spot.row &&
+      car.spot.type === spot.type
+    ) {
+      return;
+    }
+    const here = floorButtonOf(officesStore.get().floor);
+    const next = new ElevatorCar(spot, here);
+    next.buttons = () => buildingButtons().map((f) => f.button);
+    if (this.arrivalFrom === undefined) {
+      this.arrivalFrom = typeof window === 'undefined' ? null : takeArrivalTrip();
+      const from = this.arrivalFrom ? floorButtonOf(this.arrivalFrom) : '';
+      if (from && here) next.comeFrom(buttonPath(next.buttons(), from, here));
+    }
+    this.elevator = next;
+  }
+
+  /**
+   * The page is leaving for `toFloor` (null: another office): the elevator will show where it goes. True when the
+   * owner and pets ride it (the page waits longer for them).
+   */
+  elevatorLeavingTo(toFloor: string | null): boolean {
+    const car = this.elevator;
+    if (!car) return false;
+    car.destination = toFloor ? floorButtonOf(toFloor) || null : null;
+    return true;
+  }
 
   setAreaMappings(mappings: Record<string, string[]>): void {
     this.areaMappings = mappings;
@@ -367,6 +411,7 @@ export class OfficeState {
     this.walkableTiles = getWalkableTiles(this.tileMap, this.blockedTiles);
     // Pets are built last because they need walkableTiles populated for spawn.
     this.rebuildPetsFromLayout(this.layout);
+    this.syncElevator();
     this.rebuildStaff();
     if (this.staff.size > 0) this.rebuildFurnitureInstances();
   }
@@ -497,6 +542,7 @@ export class OfficeState {
 
     // Reconcile pets against the layout roster (handles editor add/remove)
     this.rebuildPetsFromLayout(layout);
+    this.syncElevator();
 
     this.ownerPresence.layoutChanged(this.ownerWorld(), shift);
   }
@@ -880,6 +926,8 @@ export class OfficeState {
       covered: (tile) => ownerCovered(ownerBoxAt(tile)),
       coverReady: ownerCoverReady,
       owner: this.ownerPresence.ch,
+      elevator: this.elevator,
+      ownerInCabin: this.ownerPresence.inCabin(),
     };
   }
 
@@ -915,6 +963,16 @@ export class OfficeState {
       covered: (tile) => ownerCovered(ownerBoxAt(tile)),
       coverReady: ownerCoverReady,
       partyDancing: () => this.party !== null && this.party.danceSec !== null,
+      elevator: this.elevator,
+      petsBoarding: () =>
+        this.pets.some((p) => {
+          const phase = this.petTrips.phaseOf(p.id);
+          return (
+            phase === PetTripPhase.LEAVE ||
+            phase === PetTripPhase.DOOR ||
+            phase === PetTripPhase.STEP_IN
+          );
+        }),
     };
   }
 
@@ -1494,13 +1552,21 @@ export class OfficeState {
   /** The staff walks and the packs' moving sprites move every frame: swap them in the furniture list. */
   private updateLive(dt: number): void {
     if (this.staff.size > 0) this.staff.update(dt, this.tileMap, this.blockedTiles);
+    if (this.elevator) {
+      const here = floorButtonOf(officesStore.get().floor);
+      if (here) this.elevator.setHere(here);
+      this.elevator.update(dt);
+    }
     const next = [
+      // The elevator's cabin, doors and display (office/elevator)
+      ...(this.elevator?.instances() ?? []),
       ...this.staff.instances(),
       ...packTick(dt, this, this.packLiveSprites),
       // Optional feature: the HQ's guide and its two helpers, drawn every frame (features/mando)
       ...mandoVivos(this.furnitureAnimTimer, this.tileMap, {
         bloqueadas: this.blockedTiles,
         puerta: () => ownerExitTile(this.ownerWorld()),
+        elevador: this.elevator,
       }),
     ];
     if (next.length === 0 && this.liveSprites.length === 0) return;

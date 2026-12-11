@@ -1,4 +1,6 @@
 import {
+  ELEVATOR_STEP_SEC,
+  ELEVATOR_WAIT_MAX_SEC,
   OWNER_COVER_WAIT_SEC,
   PET_ARRIVE_FIRST_DELAY_SEC,
   PET_ARRIVE_STAGGER_SEC,
@@ -12,6 +14,7 @@ import {
   PET_WANDER_PAUSE_MAX_SEC,
   PET_WANDER_PAUSE_MIN_SEC,
 } from '../../constants.js';
+import { cabinPoint, type ElevatorCar } from '../elevator/elevatorCar.js';
 import { movePetAlongPath, updateIdleAnimation, updateWalkAnimation } from '../engine/petEntity.js';
 import { findPath } from '../layout/tileMap.js';
 import { ownerExitTile } from '../owner/ownerPresence.js';
@@ -24,6 +27,8 @@ import { Direction, PetState, TILE_SIZE } from '../types.js';
  *   fade in and trot to him (or walk in a few tiles when he is not there); then they roam as always (petEntity.ts).
  * - Leaving for another floor, they run to the elevator, wait at the door facing it until the owner steps in, and
  *   fade out with him. The page changes floor once every pet is gone.
+ * With an elevator piece on the floor (office/elevator) there is no fade: they come with the owner in the cabin and
+ * step out once he did, and leaving they step in behind him before the doors close.
  * Only the choreography lives here: the free roaming is still petEntity's FSM, untouched.
  */
 
@@ -44,6 +49,10 @@ export interface PetTripWorld {
   coverReady?(): boolean;
   /** The owner's character on this floor, or null. */
   owner: Character | null;
+  /** The floor's elevator, or null (then they fade by the door as before). */
+  elevator?: ElevatorCar | null;
+  /** Whether the owner is still in the cabin (arriving) or not in it yet (leaving). */
+  ownerInCabin?: boolean;
 }
 
 export const PetTripPhase = {
@@ -57,8 +66,13 @@ export const PetTripPhase = {
   DOOR: 'door',
   /** Fading out at (or on the way to) the door. */
   FADE_OUT: 'fadeOut',
-  /** Gone with the elevator: not drawn until the page changes. */
+  /** Gone with the elevator: not drawn until the page changes (or in the cabin, behind its doors). */
   GONE: 'gone',
+  /** Arriving in the cabin, behind the doors, until they open and the owner is out. */
+  CABIN: 'cabin',
+  /** Stepping out of the cabin, or into it. */
+  STEP_OUT: 'stepOut',
+  STEP_IN: 'stepIn',
 } as const;
 export type PetTripPhase = (typeof PetTripPhase)[keyof typeof PetTripPhase];
 
@@ -66,6 +80,26 @@ interface Trip {
   phase: PetTripPhase;
   /** Seconds into the phase (negative in WAIT: time left before coming out). */
   sec: number;
+  /** Its place in the cabin. */
+  slot?: number;
+  /** Where a step in or out of the cabin starts and ends (world px). */
+  from?: { x: number; y: number };
+  to?: { x: number; y: number };
+}
+
+const holdId = (pet: Pet) => `pet:${pet.id}`;
+
+/** A step between the door tile and the cabin: true once there. */
+function stepAlong(pet: Pet, trip: Trip, dt: number): boolean {
+  trip.sec += dt;
+  const t = Math.min(1, trip.sec / ELEVATOR_STEP_SEC);
+  const from = trip.from!;
+  const to = trip.to!;
+  pet.x = from.x + (to.x - from.x) * t;
+  pet.y = from.y + (to.y - from.y) * t;
+  pet.state = PetState.WALK;
+  updateWalkAnimation(pet, dt);
+  return t >= 1;
 }
 
 function randomRange(min: number, max: number): number {
@@ -117,13 +151,14 @@ export class PetTrips {
     return this.trips.get(petId)?.phase ?? null;
   }
 
-  /** These pets came with the page: they hide by the elevator and come out one by one. */
+  /** These pets came with the page: they hide by the elevator (or ride in its cabin) and come out one by one. */
   arrive(pets: readonly Pet[]): void {
     this.door = undefined;
     pets.forEach((pet, i) => {
       this.trips.set(pet.id, {
         phase: PetTripPhase.WAIT,
         sec: -(PET_ARRIVE_FIRST_DELAY_SEC + i * PET_ARRIVE_STAGGER_SEC),
+        slot: i + 1,
       });
       pet.alpha = 0;
       pet.path = [];
@@ -143,8 +178,15 @@ export class PetTrips {
       const trip = this.trips.get(pet.id);
       if (trip?.phase === PetTripPhase.GONE || trip?.phase === PetTripPhase.LEAVE) continue;
       if (trip?.phase === PetTripPhase.DOOR || trip?.phase === PetTripPhase.FADE_OUT) continue;
+      if (trip?.phase === PetTripPhase.STEP_IN) continue;
+      if (trip?.phase === PetTripPhase.CABIN) {
+        // Never got out: it rides back
+        trip.phase = PetTripPhase.GONE;
+        continue;
+      }
       if (!trip || trip.phase !== PetTripPhase.WAIT) {
-        this.trips.set(pet.id, { phase: PetTripPhase.LEAVE, sec: -1 });
+        const slot = pets.indexOf(pet) + 1;
+        this.trips.set(pet.id, { phase: PetTripPhase.LEAVE, sec: -1, slot });
         pet.followTargetId = null;
         continue;
       }
@@ -171,6 +213,19 @@ export class PetTrips {
     switch (trip.phase) {
       case PetTripPhase.WAIT: {
         if (!this.ready) return true;
+        const car = world.elevator;
+        if (car) {
+          // It rides in the cabin, behind the doors, until they open and the owner is out
+          const at = cabinPoint(car.spot, trip.slot ?? 1);
+          pet.x = at.x;
+          pet.y = at.y;
+          pet.dir = Direction.DOWN;
+          pet.alpha = undefined;
+          car.hold(holdId(pet));
+          trip.phase = PetTripPhase.CABIN;
+          trip.sec = -((trip.slot ?? 1) - 1) * PET_ARRIVE_STAGGER_SEC;
+          return true;
+        }
         trip.sec += dt;
         if (trip.sec < 0) return true;
         const door = this.doorOf(world);
@@ -185,6 +240,45 @@ export class PetTrips {
         // The part of this frame past its turn already counts toward the fade
         trip.phase = PetTripPhase.FADE_IN;
         pet.alpha = Math.min(1, trip.sec / PET_TRIP_FADE_SEC);
+        return true;
+      }
+      case PetTripPhase.CABIN: {
+        updateIdleAnimation(pet, dt);
+        const car = world.elevator;
+        const door = this.doorOf(world);
+        if (!car || !door) {
+          trip.phase = PetTripPhase.WAIT;
+          trip.sec = 0;
+          return true;
+        }
+        if (!car.isOpen() || world.ownerInCabin) return true;
+        trip.sec += dt;
+        if (trip.sec < 0) return true;
+        trip.phase = PetTripPhase.STEP_OUT;
+        trip.sec = 0;
+        trip.from = { x: pet.x, y: pet.y };
+        trip.to = {
+          x: door.col * TILE_SIZE + TILE_SIZE / 2,
+          y: door.row * TILE_SIZE + TILE_SIZE / 2,
+        };
+        pet.dir = Direction.DOWN;
+        return true;
+      }
+      case PetTripPhase.STEP_OUT: {
+        if (!stepAlong(pet, trip, dt)) return true;
+        const door = this.doorOf(world)!;
+        placeAt(pet, door);
+        world.elevator?.release(holdId(pet));
+        this.trips.delete(pet.id);
+        this.comeIn(pet, world);
+        return true;
+      }
+      case PetTripPhase.STEP_IN: {
+        if (!stepAlong(pet, trip, dt)) return true;
+        pet.state = PetState.IDLE;
+        pet.dir = Direction.DOWN;
+        world.elevator?.release(holdId(pet));
+        trip.phase = PetTripPhase.GONE;
         return true;
       }
       case PetTripPhase.FADE_IN: {
@@ -205,7 +299,8 @@ export class PetTrips {
           this.headForDoor(pet, world);
         }
         trip.sec += dt;
-        if (pet.path.length > 0 && trip.sec < PET_LEAVE_MAX_SEC) {
+        const maxSec = world.elevator ? ELEVATOR_WAIT_MAX_SEC : PET_LEAVE_MAX_SEC;
+        if (pet.path.length > 0 && trip.sec < maxSec) {
           updateWalkAnimation(pet, dt);
           movePetAlongPath(pet, dt, PET_HURRY_MULT);
           return true;
@@ -224,6 +319,22 @@ export class PetTrips {
       case PetTripPhase.DOOR: {
         trip.sec += dt;
         updateIdleAnimation(pet, dt);
+        const car = world.elevator;
+        if (car) {
+          // Calls the elevator and steps in behind the owner once the doors are open
+          car.hold(holdId(pet));
+          const ownerFirst = ownerHere(world) && !world.ownerInCabin;
+          if (trip.sec < ELEVATOR_WAIT_MAX_SEC && (!car.isOpen() || ownerFirst)) return true;
+          if (car.isOpen()) {
+            trip.phase = PetTripPhase.STEP_IN;
+            trip.sec = 0;
+            trip.from = { x: pet.x, y: pet.y };
+            trip.to = cabinPoint(car.spot, trip.slot ?? 1);
+            pet.dir = Direction.UP;
+            return true;
+          }
+          car.release(holdId(pet));
+        }
         if (ownerHere(world) && trip.sec < PET_DOOR_WAIT_MAX_SEC) return true;
         trip.phase = PetTripPhase.FADE_OUT;
         trip.sec = 0;

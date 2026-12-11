@@ -248,7 +248,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
     });
   }
   const donde = (id: HelperId) => {
-    if (!e.poses) return parado ? { ...parado[id], andar: null, visible: 1 } : null;
+    if (!e.poses) return parado ? { ...parado[id], andar: null, visible: 1, z: undefined } : null;
     const p = e.poses[id];
     if (!p) return null;
     return {
@@ -256,6 +256,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
       y: p.y,
       andar: p.moviendo ? { dir: p.dir, prisa: p.prisa } : null,
       visible: p.visible,
+      z: p.z,
     };
   };
   const fa = donde('a');
@@ -265,7 +266,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
       sprite: desvanecer(flotanteSprite(ayudantes.a.estado, t, chispas.a, fa.andar), fa.visible),
       x: fa.x - FLOTANTE_X,
       y: fa.y - FLOTANTE_Y,
-      zY: fa.y,
+      zY: fa.z ?? fa.y,
     });
   const rb = donde('b');
   if (rb) {
@@ -275,7 +276,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
       sprite: desvanecer(rodanteSprite(ayudantes.b.estado, t, chispas.b, rb.andar), rb.visible),
       x: rb.x - x0,
       y: rb.y - RODANTE_Y,
-      zY: rb.y,
+      zY: rb.z ?? rb.y,
     });
   }
   // De visita, un clic les abre un globito: si tienen algo pendiente o si todo está en orden
