@@ -12,7 +12,7 @@ export const MANDO_ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
 const ID_RE = /^[a-z0-9]{10}$/;
 const N_RE = /^[1-9]\d{0,5}$/;
-const ORIGIN_RE = /^(suelta|(taller|proyecto|cerebro):[^\s\]]+)$/;
+const ORIGIN_RE = /^(suelta|(taller|proyecto|cerebro|farmacia):[^\s\]]+)$/;
 const REPEAT_RE = /^([dsm][1-9]\d{0,2}|a1)$/;
 const HOUR_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MARK_LINE_RE = /^\[mando:v1( [a-z]+=[^\s\]]+)*\]$/;

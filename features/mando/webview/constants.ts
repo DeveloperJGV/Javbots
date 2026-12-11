@@ -128,6 +128,8 @@ export const MANDO_AGENDA_BUTTON = { label: 'Agenda', aria: 'Abrir la Agenda' } 
 /** "What's coming": the color of each source (the HQ list, calendars and lists in turn, the date jar in grey). */
 export const ORIGEN_MANDO = '#3FD8F0';
 export const ORIGEN_FRASCO = '#8A96A8';
+/** The pharmacy room's notices (features/farmacia), its blue. */
+export const ORIGEN_FARMACIA = '#4f8dff';
 export const ORIGEN_COLORES: readonly string[] = [
   '#5CF2B0',
   '#FF8A3D',

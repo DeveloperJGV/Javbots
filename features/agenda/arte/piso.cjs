@@ -2,12 +2,12 @@
 // sharing its left wall with the right wall of the one before, with a door (and a doormat) in every shared wall. The
 // bottom row starts on the top row's last line (both are the empty band under/over a room), so the bottom rooms' top
 // wall is the wall between the two rows; each pair one above the other gets a one-tile door through it.
-//   (empty: the agenda moved to the HQ floor, features/mando) | freelance (arte/pixellab/freelance/plano/freelance.json)
+//   farmacia (features/farmacia/planos/farmacia.json)          | freelance (arte/pixellab/freelance/plano/freelance.json)
 //   directorio (features/directorio/planos/directorio.json)   | cerebro (features/cerebro/planos/cerebro.json)
 //   and, on the right of freelance, the video game room (features/salaxbox/planos/salaxbox.json), with the date jar
 //   room under it (features/frasco/planos/frasco.json, from features/frasco/arte/plano.cjs).
-// Doors only join two rooms that exist; an empty cell stays void. The agenda's cell is empty on purpose: the other
-// rooms keep their place (and saved layouts their coordinates), and the floor is a step with every room joined.
+// Doors only join two rooms that exist; an empty cell stays void. The pharmacy took the cell the agenda left (it moved
+// to the HQ floor, features/mando): the other rooms keep their place, and saved layouts their coordinates.
 // Writes features/agenda/planos/piso.json, the floor's default layout (server/constants.ts AGENDA_FLOOR_LAYOUT_FILE).
 //   node features/agenda/arte/piso.cjs
 const fs = require('fs');
@@ -17,7 +17,7 @@ const root = path.resolve(__dirname, '..', '..', '..');
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const GRID = [
   [
-    null, // the agenda room is on the HQ floor now (features/mando/arte/plano.cjs)
+    read('features/farmacia/planos/farmacia.json'), // the pharmacy (features/farmacia/arte/plano.cjs)
     read('arte/pixellab/freelance/plano/freelance.json'),
     read('features/salaxbox/planos/salaxbox.json'),
   ],

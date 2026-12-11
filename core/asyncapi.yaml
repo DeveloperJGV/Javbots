@@ -147,6 +147,8 @@ components:
         - $ref: '#/components/schemas/PomodoroStatus'
         # Date jar (feature: features/frasco)
         - $ref: '#/components/schemas/FrascoStatus'
+        # Pharmacy (feature: features/farmacia)
+        - $ref: '#/components/schemas/FarmaciaStatus'
         # Personality screen of the freelance room (feature: features/perfil)
         - $ref: '#/components/schemas/PerfilStatus'
         # HQ floor (feature: features/mando)
@@ -281,6 +283,9 @@ components:
         - $ref: '#/components/schemas/DeleteFrascoRecuerdo'
         - $ref: '#/components/schemas/SeenFrascoAviso'
         - $ref: '#/components/schemas/SaveFrascoAjustes'
+        # Pharmacy (feature: features/farmacia)
+        - $ref: '#/components/schemas/RefreshFarmacia'
+        - $ref: '#/components/schemas/SubirFarmaciaCompras'
         # Agent searches with criteria (features/busquedas; rooms: features/directorio, features/freelance)
         - $ref: '#/components/schemas/CreateSearchRequest'
         - $ref: '#/components/schemas/LaunchSearchAgent'
@@ -2889,9 +2894,11 @@ components:
           description: Named in mando.json but not found in Google (or it couldn't be read).
 
     MandoOrigenTipo:
-      description: A calendar, a Tasks list, the HQ list itself, or the date jar (shown discreetly).
+      description: >-
+        A calendar, a Tasks list, the HQ list itself, the date jar (shown discreetly), or the pharmacy
+        (features/farmacia).
       type: string
-      enum: [calendario, lista, mando, frasco]
+      enum: [calendario, lista, mando, frasco, farmacia]
 
     MandoRenglon:
       description: One row of the HQ's "what's coming".
@@ -3926,6 +3933,311 @@ components:
           const: saveFrascoAjustes
         ajustes:
           $ref: '#/components/schemas/FrascoAjustes'
+
+    # ── Pharmacy (feature: features/farmacia) ──────────────────────
+    # The medicine cabinet of the PharmaVibe app, read only (seeded demo data or the Firestore emulator). Only what
+    # is shared and what is personal to the office's owner ever gets here: another member's personal medicines (and
+    # their boxes, intakes and shopping rows) are cut in the server. No uid travels. Privileged connections only.
+
+    FarmaciaStatus:
+      description: The pharmacy room and its panel (features/farmacia). Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, estado, hoy, meds, tomas, compras, avisos, cuarto]
+      properties:
+        type:
+          const: farmaciaStatus
+        estado:
+          $ref: '#/components/schemas/FarmaciaEstado'
+        fuente:
+          type: string
+          enum: [sembrada, emulador]
+          description: Where the cabinet is read from.
+        detalle:
+          type: string
+          description: Why it can't be read (estado error), in words for the owner.
+        leida:
+          type: string
+          description: ISO time of the last read.
+        ultimoCambio:
+          type: string
+          description: ISO time of the newest change in the cabinet (its documents' updatedAt).
+        hoy:
+          type: string
+          description: YYYY-MM-DD, local.
+        dueno:
+          type: string
+          description: The office owner's name in the household (members/{owner}.displayName).
+        meds:
+          type: array
+          items:
+            $ref: '#/components/schemas/FarmaciaMed'
+        tomas:
+          type: array
+          description: Today's intakes, by hour.
+          items:
+            $ref: '#/components/schemas/FarmaciaToma'
+        compras:
+          type: array
+          items:
+            $ref: '#/components/schemas/FarmaciaCompra'
+        avisos:
+          type: array
+          description: What the HQ's "what's coming" shows of the pharmacy.
+          items:
+            $ref: '#/components/schemas/FarmaciaAviso'
+        cuarto:
+          $ref: '#/components/schemas/FarmaciaCuarto'
+        lista:
+          type: boolean
+          description: The HQ list is in this office (the upload button can work).
+        aviso:
+          type: string
+          description: What happened with the last upload to the HQ list.
+
+    FarmaciaEstado:
+      description: >-
+        sinConectar - nothing is set up (no seed, no emulator); cargando - not read yet; ok - read; error - it couldn't
+        be read (see detalle).
+      type: string
+      enum: [sinConectar, cargando, ok, error]
+
+    FarmaciaEstante:
+      description: The shelf a medicine sits on in the room - the owner's, the pets', or the house's.
+      type: string
+      enum: [dueno, mascotas, casa]
+
+    FarmaciaMed:
+      description: One medicine of the cabinet, as the panel shows it.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          nombre,
+          paciente,
+          estante,
+          mascota,
+          personal,
+          caja,
+          caduca,
+          caducidad,
+          horarios,
+          tocaHoy,
+          bajo,
+        ]
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        dosis:
+          type: string
+          description: '"500 mg"; none when it has no dose.'
+        paciente:
+          type: string
+          description: Who it is for ("Casa" when nobody in particular).
+        estante:
+          $ref: '#/components/schemas/FarmaciaEstante'
+        mascota:
+          type: boolean
+        personal:
+          type: boolean
+          description: Personal to the office owner (PERSONAL_BOX or PERSONAL_HIDDEN).
+        caja:
+          type: boolean
+          description: Only the box is known (a PERSONAL_BOX without its full copy).
+        caduca:
+          type: string
+          description: MM/YYYY.
+        caducidad:
+          type: string
+          enum: [vigente, pronto, caducado]
+          description: pronto = within the last 90 days before the end of its expiry month (the app's rule).
+        cantidad:
+          type: number
+          description: What is left (may have decimals); none when no count is kept.
+        tamanoCaja:
+          type: number
+          description: packageSize, what a full box holds ("quedan 9 de 21"); none when unknown.
+        unidad:
+          type: string
+          description: tablets, capsules, ml, drops, sachets or applications.
+        umbral:
+          type: number
+          description: lowStockThreshold.
+        porToma:
+          type: number
+          description: amountPerIntake when set.
+        nivel:
+          type: number
+          description: 0 to 1, how full it looks next to its threshold (none without a count).
+        bajo:
+          type: boolean
+          description: quantity <= lowStockThreshold.
+        horarios:
+          type: array
+          items:
+            type: string
+        enTratamiento:
+          type: boolean
+        repeticion:
+          type: string
+          description: '"cada mes", "cada 2 semanas"... none when it is every day.'
+        tocaHoy:
+          type: boolean
+        proxima:
+          type: string
+          description: The next day its reminders ring (YYYY-MM-DD), when it isn't every day.
+        alcanzaDias:
+          type: integer
+          description: Calendar days the stock covers, today included.
+        alcanzaHasta:
+          type: string
+          description: The last day it covers, YYYY-MM-DD.
+        miniatura:
+          type: string
+          description: The app's JPEG thumbnail, base64.
+
+    FarmaciaToma:
+      description: One intake of today - done (with who registered it), late, or still to come.
+      type: object
+      additionalProperties: false
+      required: [clave, medId, nombre, paciente, estado]
+      properties:
+        clave:
+          type: string
+        medId:
+          type: string
+        nombre:
+          type: string
+        dosis:
+          type: string
+        paciente:
+          type: string
+        porToma:
+          type: string
+          description: '"½ tableta", when the medicine says how much each intake uses.'
+        hora:
+          type: string
+          description: The reminder's HH:mm; none for one taken without a reminder.
+        estado:
+          type: string
+          enum: [hecha, atrasada, pendiente]
+        tomadaA:
+          type: string
+          description: HH:mm it was taken.
+        quien:
+          type: string
+          description: takenByName.
+
+    FarmaciaCompra:
+      description: One row of the app's pharmacy shopping list.
+      type: object
+      additionalProperties: false
+      required: [id, nombre, motivo, comprado, enLista]
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        motivo:
+          type: string
+          enum: [seAcaba, caduca, caducado, aMano]
+        paciente:
+          type: string
+        personal:
+          type: boolean
+        detalle:
+          type: string
+          description: '"quedan 3 cápsulas", "caduca 12/2026"...'
+        nota:
+          type: string
+          description: '"avisa con 5 o menos", "caducó 10/2026"...'
+        comprado:
+          type: boolean
+        enLista:
+          type: boolean
+          description: The HQ list already has it.
+
+    FarmaciaAviso:
+      description: Something of the pharmacy for the HQ's "what's coming".
+      type: object
+      additionalProperties: false
+      required: [clave, tipo, dia, titulo]
+      properties:
+        clave:
+          type: string
+        tipo:
+          type: string
+          enum: [toma, sinMarcar, seAcaba, caduca, caducado]
+        dia:
+          type: string
+        hora:
+          type: string
+        titulo:
+          type: string
+        detalle:
+          type: string
+
+    FarmaciaCuarto:
+      description: What the room's furniture shows.
+      type: object
+      additionalProperties: false
+      required: [anaqueles, alerta, semana, porComprar, tomaPendiente, mascotaPendiente]
+      properties:
+        anaqueles:
+          type: object
+          additionalProperties: false
+          required: [dueno, mascotas, casa]
+          properties:
+            dueno:
+              $ref: '#/components/schemas/FarmaciaNivel'
+            mascotas:
+              $ref: '#/components/schemas/FarmaciaNivel'
+            casa:
+              $ref: '#/components/schemas/FarmaciaNivel'
+        alerta:
+          type: boolean
+          description: Something expires this month or already expired.
+        semana:
+          type: array
+          description: The pill box, the last 7 days (today last).
+          items:
+            type: string
+            enum: [completo, incompleto, nada, hoy]
+        porComprar:
+          type: integer
+        tomaPendiente:
+          type: boolean
+          description: An intake of today is late.
+        mascotaPendiente:
+          type: boolean
+          description: A pet's intake of today is late or still to come.
+
+    FarmaciaNivel:
+      type: string
+      enum: [lleno, medio, vacio]
+
+    RefreshFarmacia:
+      description: Read the medicine cabinet again now (its panel opened, or Actualizar). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshFarmacia
+
+    SubirFarmaciaCompras:
+      description: >-
+        Add the shopping rows not bought yet to the HQ list (each one unless it is there already). Privileged
+        connections only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: subirFarmaciaCompras
 
     # ── Agent searches with criteria (feature: features/busquedas) ─
     # A room (features/directorio today) keeps requests; a Claude Code agent

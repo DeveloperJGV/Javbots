@@ -4,6 +4,7 @@ import type { MandoListaEstado, MandoOrigen, MandoQueViene } from '../../../core
 import { GoogleApiError, GoogleReconnectNeeded } from '../../google/server/googleAccount.js';
 import {
   armarRenglones,
+  type AvisoFarmaciaHQ,
   type AvisoFrasco,
   type EventoCal,
   leerEvento,
@@ -90,6 +91,8 @@ export interface QueVieneOptions {
   mando: () => readonly TareaMando[];
   now?: () => number;
   onCambio?: () => void;
+  /** The pharmacy room's notices (features/farmacia); null or absent: the room isn't read. */
+  farmacia?: () => readonly AvisoFarmaciaHQ[] | null;
 }
 
 /**
@@ -236,6 +239,9 @@ export function createMandoQueViene(opts: QueVieneOptions) {
       }
       const frasco = origenes.length;
       origenes.push({ tipo: 'frasco', nombre: 'Frasco' });
+      const avisosFarmacia = opts.farmacia?.() ?? null;
+      const farmacia = origenes.length;
+      if (avisosFarmacia) origenes.push({ tipo: 'farmacia', nombre: 'Farmacia' });
       // Before the first read the sources aren't missing: they are still loading
       if (!leidoPara || estado !== 'ok') for (const o of origenes) delete o.falta;
 
@@ -253,6 +259,7 @@ export function createMandoQueViene(opts: QueVieneOptions) {
             .map((t) => ({ origen: indice.get(`l:${t.nombre}`) ?? 0, tarea: t.tarea })),
           mando: estado === 'ok' ? opts.mando() : [],
           avisos: leerAvisosFrasco(opts.frasco, revelar !== undefined),
+          ...(avisosFarmacia ? { farmacia: { origen: farmacia, avisos: avisosFarmacia } } : {}),
         },
         revelar,
       ).slice(0, MANDO_UPCOMING_MAX);

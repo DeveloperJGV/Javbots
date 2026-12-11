@@ -157,14 +157,14 @@ describe('el piso Personal sin la Agenda', () => {
     expect(PERSONAL.furniture.filter((f) => f.uid.startsWith('agenda-'))).toEqual([]);
     expect(PERSONAL.furniture.filter((f) => f.type.startsWith('AGENDA_'))).toEqual([]);
     expect(PERSONAL.areas.map((a) => a.label).sort()).toEqual(
-      ['Cerebro', 'Directorio', 'Frasco', 'Freelance', 'Sala Xbox'].sort(),
+      ['Cerebro', 'Directorio', 'Farmacia', 'Frasco', 'Freelance', 'Sala Xbox'].sort(),
     );
     expect(PERSONAL.areaTiles.includes('Agenda')).toBe(false);
     expect(PERSONAL.furniture.filter((f) => f.type === 'OFERTAS_KIOSK')).toHaveLength(1);
-    // The agenda's corner is empty: no floor or wall left there (cols 0-17, rows 0-9)
-    for (let r = 0; r <= 9; r++)
-      for (let c = 0; c <= 17; c++)
-        expect(PERSONAL.tiles[r * PERSONAL.cols + c], `${c},${r}`).toBe(VOID);
+    // The agenda's corner is the pharmacy now (features/farmacia): its floor is the Farmacia area (cols 1-17, rows 2-9)
+    for (let r = 2; r <= 9; r++)
+      for (let c = 1; c <= 17; c++)
+        expect(PERSONAL.areaTiles[r * PERSONAL.cols + c], `${c},${r}`).toBe('Farmacia');
   });
 });
 
@@ -191,6 +191,9 @@ describe('migración de planos guardados (agenda-migrar.cjs)', () => {
   function personalViejo(): Plano {
     const cuarto = leer('features/agenda/planos/agenda.json');
     const p = structuredClone(PERSONAL);
+    // Before the pharmacy took the corner (features/farmacia)
+    p.furniture = p.furniture.filter((f) => !f.uid.startsWith('farmacia-'));
+    p.areas = p.areas.filter((a) => a.label !== 'Farmacia');
     for (let r = 0; r <= 10; r++)
       for (let c = 0; c <= 17; c++) {
         const i = r * p.cols + c;
@@ -236,6 +239,11 @@ describe('migración de planos guardados (agenda-migrar.cjs)', () => {
     const correr = () =>
       execFileSync(process.execPath, [SCRIPT, personal, hq, otro], { encoding: 'utf8' });
     correr();
+    // Then the pharmacy's own migration (features/farmacia/arte/migrar.cjs) puts its room in the corner
+    execFileSync(process.execPath, [
+      path.join(REPO, 'features', 'farmacia', 'arte', 'migrar.cjs'),
+      personal,
+    ]);
     const p1 = JSON.parse(fs.readFileSync(personal, 'utf8')) as Plano;
     const h1 = JSON.parse(fs.readFileSync(hq, 'utf8')) as Plano;
     // Personal: the same as the new plan, plus the owner's piece and tile

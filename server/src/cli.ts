@@ -25,6 +25,18 @@ import {
 } from '../../features/directorio/server/constants.js';
 import { createDirectorioFeature } from '../../features/directorio/server/directorioFeature.js';
 import { createEstudioFeature } from '../../features/estudio/server/estudioFeature.js';
+import {
+  DEFAULT_PROJECT as FARMACIA_DEFAULT_PROJECT,
+  DEMO_DIR as FARMACIA_DEMO_DIR,
+  DEMO_FILE as FARMACIA_DEMO_FILE,
+  FARMACIA_DEMO_ENV,
+  FIRESTORE_EMULATOR_ENV,
+  HOUSEHOLD_ENV as FARMACIA_HOUSEHOLD_ENV,
+  OWNER_ENV as FARMACIA_OWNER_ENV,
+  PROJECT_ENV as FARMACIA_PROJECT_ENV,
+} from '../../features/farmacia/server/constants.js';
+import { createFarmaciaFeature } from '../../features/farmacia/server/farmaciaFeature.js';
+import { fuenteDelEntorno as fuenteFarmacia } from '../../features/farmacia/server/fuentes.js';
 import { createFrascoFeature } from '../../features/frasco/server/frascoFeature.js';
 import { FREELANCE_ROOM, FREELANCE_SKILL_FILE } from '../../features/freelance/server/constants.js';
 import { createFreelanceFeature } from '../../features/freelance/server/freelanceFeature.js';
@@ -345,8 +357,35 @@ async function main(): Promise<void> {
     // The agenda and the HQ's "what's coming" read the same calendars and lists: one read for both
     const googleCompartido = conLecturaCompartida(google);
 
+    // Optional feature: the pharmacy room of the personal floor, the PharmaVibe app's medicine cabinet read only from
+    // seeded data or the Firestore emulator, never a real project; unset: "not connected" (features/farmacia).
+    let mandoDeFarmacia: ReturnType<typeof createMandoFeature> | undefined;
+    let fuenteDeFarmacia: ReturnType<typeof fuenteFarmacia> = null;
+    try {
+      fuenteDeFarmacia = fuenteFarmacia(
+        process.env,
+        path.join(distRoot, 'farmacia', FARMACIA_DEMO_DIR, FARMACIA_DEMO_FILE),
+        {
+          demo: FARMACIA_DEMO_ENV,
+          emulador: FIRESTORE_EMULATOR_ENV,
+          hogar: FARMACIA_HOUSEHOLD_ENV,
+          dueno: FARMACIA_OWNER_ENV,
+          proyecto: FARMACIA_PROJECT_ENV,
+          proyectoPorDefecto: FARMACIA_DEFAULT_PROJECT,
+        },
+      );
+    } catch (err) {
+      console.warn('[farmacia] La configuración no sirve:', (err as Error).message);
+    }
+    const farmacia = createFarmaciaFeature({
+      fuente: fuenteDeFarmacia,
+      lista: () => mandoDeFarmacia?.lista,
+      onAvisos: () => mandoDeFarmacia?.refrescar(),
+    });
+
     // Optional feature: the HQ floor, with the guide in the middle (features/mando).
     const mando = createMandoFeature({
+      farmacia: () => farmacia.avisosHQ(),
       google: googleCompartido,
       // Unset: the real Google session. A file path (or "1"): a simulated Google Tasks, never an account.
       simulado: process.env[MANDO_SIMULATED_ENV],
@@ -356,6 +395,8 @@ async function main(): Promise<void> {
       floorLayout: () =>
         readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),
     });
+
+    mandoDeFarmacia = mando;
 
     const features: ServerFeature[] = [
       music,
@@ -368,6 +409,7 @@ async function main(): Promise<void> {
           readLayoutFile(path.join(distRoot, 'agenda', 'planos', AGENDA_FLOOR_LAYOUT_FILE)),
       }),
       mando,
+      farmacia,
       // Optional feature: the video studio of the ground floor, read from a local project folder; its items go up
       // to the HQ list (features/estudio).
       createEstudioFeature({ lista: mando.lista }),

@@ -7,6 +7,9 @@ export const HINT_LABELS = {
   frasco: 'Frasco de citas',
   frascoCorcho: 'Corcho de recuerdos',
   frascoCuenta: 'Cuenta para la próxima cita',
+  farmacia: 'Farmacia: botiquín',
+  farmaciaTomas: 'Farmacia: tomas de hoy',
+  farmaciaCompras: 'Farmacia: compras',
   jardinToday: 'Jardín: lo de hoy',
   jardinSupplies: 'Jardín: inventario',
   /** Followed by the plant's name. */

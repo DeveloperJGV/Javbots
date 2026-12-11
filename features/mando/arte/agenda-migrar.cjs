@@ -23,8 +23,10 @@ const RESPALDO = '.antes-agenda';
 /** Casillas que eran del cuarto de la Agenda en el piso Personal. */
 const delCuarto = (c, r) =>
   (c <= 17 && r <= 10) || (c === 18 && (r === 6 || r === 7)) || (c === 10 && r === 11);
-/** Muebles anclados en el cuarto de la Agenda (los del Directorio cuelgan en la fila 10: no entran). */
-const muebleDelCuarto = (f) => f.col <= 17 && f.row <= 9;
+/** Muebles anclados en el cuarto de la Agenda (los del Directorio cuelgan en la fila 10: no entran). Los de la
+ *  farmacia, que ahora ocupa ese rincón (features/farmacia/arte/migrar.cjs), se quedan. */
+const muebleDelCuarto = (f) =>
+  f.col <= 17 && f.row <= 9 && !String(f.uid ?? '').startsWith('farmacia-');
 /** Lo del HQ que es de la Agenda: del cuarto de abajo. */
 const deLaAgenda = (f) => f.row >= 10;
 const AGENDA_HQ = HQ.furniture.filter(deLaAgenda);

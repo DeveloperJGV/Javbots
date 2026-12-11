@@ -31,6 +31,11 @@ import {
   estudioStore,
   isEstudioFurniture,
 } from '../../../../features/estudio/webview/estudioStore.js';
+import { applyFarmaciaFurniture } from '../../../../features/farmacia/webview/farmaciaFurniture.js';
+import {
+  farmaciaStore,
+  isFarmaciaFurniture,
+} from '../../../../features/farmacia/webview/farmaciaStore.js';
 import { applyFrascoFurniture } from '../../../../features/frasco/webview/frascoFurniture.js';
 import { frascoStore, isFrascoFurniture } from '../../../../features/frasco/webview/frascoStore.js';
 import { applyFreelanceFurniture } from '../../../../features/freelance/webview/freelanceFurniture.js';
@@ -1346,9 +1351,15 @@ export class OfficeState {
       frascoStore.get().status,
       this.furnitureAnimTimer,
     );
+    // Optional feature: the pharmacy room of floor 1 (features/farmacia): shelves, jar, cross, list, pill box, bowl
+    const withFarmacia = applyFarmaciaFurniture(
+      withFrasco,
+      farmaciaStore.get().status,
+      this.furnitureAnimTimer,
+    );
     // Optional feature: the video studio of the ground floor (features/estudio): sign, timeline, counters, ring light
     const withEstudio = applyEstudioFurniture(
-      withFrasco,
+      withFarmacia,
       estudioStore.get().status,
       this.furnitureAnimTimer,
     );
@@ -1576,6 +1587,14 @@ export class OfficeState {
   frascoFurnitureAt(worldX: number, worldY: number): string | null {
     const hit = this.furniture.find(
       (f) => isFrascoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
+    );
+    return hit?.type ?? null;
+  }
+
+  /** The pharmacy room's piece under a world point (its type), or null (features/farmacia). */
+  farmaciaFurnitureAt(worldX: number, worldY: number): string | null {
+    const hit = this.furniture.find(
+      (f) => isFarmaciaFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
     );
     return hit?.type ?? null;
   }

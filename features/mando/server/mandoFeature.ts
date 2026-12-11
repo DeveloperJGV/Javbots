@@ -8,6 +8,7 @@ import type { ConnectionInfo, MandoAyudantes, MandoStatus } from '../../../core/
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { GoogleSession } from '../../google/server/googleFeature.js';
 import { mismoTitulo } from '../core/proyectos.js';
+import type { AvisoFarmaciaHQ } from '../core/queViene.js';
 import { createCandado } from './candado.js';
 import {
   CANDADO_FILE,
@@ -90,6 +91,8 @@ export interface MandoFeatureOptions {
   dataFile?: string;
   /** ~/.pixel-agents/frasco.json (only its notices' times are read); next to dataFile by default. */
   frascoFile?: string;
+  /** The pharmacy room's notices for "what's coming" (features/farmacia); null: the room isn't read. */
+  farmacia?: () => readonly AvisoFarmaciaHQ[] | null;
   /** The office's Google session (features/google): the real list. */
   google?: GoogleSession;
   /** Where the list comes from, over `google` and `simulado` (tests). */
@@ -194,6 +197,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   proyectos: ReturnType<typeof createMandoProyectos>;
   taller: ReturnType<typeof createMandoTaller>;
   candado: ReturnType<typeof createCandado>;
+  refrescar: () => void;
 } {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
   const fuente = elegirFuente(opts);
@@ -242,6 +246,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     mando: () => lista.tareas(),
     now: opts.now,
     onCambio: broadcast,
+    farmacia: opts.farmacia,
   });
   // Read from disk only when asked (its tab opens, or "Actualizar"): nothing watches the disk
   const proyectos = createMandoProyectos({ archivo: dataFile, now: opts.now, onCambio: broadcast });
@@ -391,6 +396,8 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   return {
     name: 'mando',
     lista,
+    /** Something "what's coming" shows changed outside the HQ (the pharmacy): tell the pages again. */
+    refrescar: broadcast,
     queViene,
     proyectos,
     taller,
