@@ -1,7 +1,7 @@
 {
   "version": 1,
   "cols": 37,
-  "rows": 17,
+  "rows": 19,
   "tiles": [
     255,
     255,
@@ -317,6 +317,80 @@
     10,
     10,
     10,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    0,
+    0,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    0,
+    0,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
     11,
     11,
     11,
@@ -2121,6 +2195,450 @@
       "c": -40
     },
     {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 210,
+      "s": 8,
+      "b": -10,
+      "c": -40
+    },
+    {
+      "h": 210,
+      "s": 8,
+      "b": -10,
+      "c": -40
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 30,
+      "s": 40,
+      "b": -10,
+      "c": -35
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 100,
+      "s": 38,
+      "b": -32,
+      "c": -25
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 35,
+      "s": 10,
+      "b": 10,
+      "c": -30
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 20,
+      "s": 38,
+      "b": -22,
+      "c": -28
+    },
+    {
+      "h": 210,
+      "s": 8,
+      "b": -10,
+      "c": -40
+    },
+    {
+      "h": 210,
+      "s": 8,
+      "b": -10,
+      "c": -40
+    },
+    {
       "h": 30,
       "s": 40,
       "b": -10,
@@ -3486,28 +4004,16 @@
   ],
   "furniture": [
     {
-      "uid": "jardin-muro-verde",
-      "type": "JARDIN_GREEN_WALL",
-      "col": 5,
-      "row": 3
-    },
-    {
-      "uid": "jardin-colgante-1",
-      "type": "JARDIN_HANGING_PLANT",
-      "col": 9,
-      "row": 3
-    },
-    {
-      "uid": "jardin-colgante-2",
-      "type": "JARDIN_HANGING_PLANT",
-      "col": 14,
-      "row": 3
-    },
-    {
       "uid": "jardin-elevador",
       "type": "ELEVATOR",
       "col": 1,
       "row": 2
+    },
+    {
+      "uid": "jardin-muro-verde",
+      "type": "JARDIN_GREEN_WALL",
+      "col": 5,
+      "row": 3
     },
     {
       "uid": "jardin-invernadero",
@@ -3519,31 +4025,13 @@
       "uid": "jardin-biodomo",
       "type": "JARDIN_BIODOME",
       "col": 6,
-      "row": 5
+      "row": 6
     },
     {
-      "uid": "jardin-capsula",
-      "type": "JARDIN_ORBITAL_POD",
-      "col": 9,
-      "row": 5
-    },
-    {
-      "uid": "jardin-superarbol",
-      "type": "JARDIN_SOLAR_TREE",
-      "col": 11,
-      "row": 5
-    },
-    {
-      "uid": "jardin-hidroponia",
-      "type": "JARDIN_HYDRO_TOWER",
-      "col": 13,
-      "row": 5
-    },
-    {
-      "uid": "jardin-maizal",
-      "type": "JARDIN_CORN",
-      "col": 15,
-      "row": 5
+      "uid": "jardin-placa",
+      "type": "JARDIN_PLAQUE",
+      "col": 7,
+      "row": 9
     },
     {
       "uid": "jardin-arca",
@@ -3554,13 +4042,7 @@
     {
       "uid": "jardin-biorreactor",
       "type": "JARDIN_BIOREACTOR",
-      "col": 3,
-      "row": 11
-    },
-    {
-      "uid": "jardin-control",
-      "type": "JARDIN_CONTROL",
-      "col": 5,
+      "col": 4,
       "row": 11
     },
     {
@@ -3570,70 +4052,94 @@
       "row": 11
     },
     {
+      "uid": "jardin-barril",
+      "type": "JARDIN_RAIN_BARREL",
+      "col": 1,
+      "row": 15
+    },
+    {
+      "uid": "jardin-control",
+      "type": "JARDIN_CONTROL",
+      "col": 4,
+      "row": 15
+    },
+    {
+      "uid": "jardin-monstera",
+      "type": "JARDIN_MONSTERA",
+      "col": 7,
+      "row": 15
+    },
+    {
+      "uid": "jardin-colgante-1",
+      "type": "JARDIN_HANGING_PLANT",
+      "col": 10,
+      "row": 3
+    },
+    {
+      "uid": "jardin-colgante-2",
+      "type": "JARDIN_HANGING_PLANT",
+      "col": 14,
+      "row": 3
+    },
+    {
+      "uid": "jardin-capsula",
+      "type": "JARDIN_ORBITAL_POD",
+      "col": 9,
+      "row": 6
+    },
+    {
+      "uid": "jardin-superarbol",
+      "type": "JARDIN_SOLAR_TREE",
+      "col": 12,
+      "row": 6
+    },
+    {
+      "uid": "jardin-maizal",
+      "type": "JARDIN_CORN",
+      "col": 15,
+      "row": 6
+    },
+    {
       "uid": "jardin-cobertizo",
       "type": "JARDIN_SHED",
       "col": 9,
       "row": 11
     },
     {
+      "uid": "jardin-regadera",
+      "type": "JARDIN_WATERING_CAN",
+      "col": 12,
+      "row": 13
+    },
+    {
+      "uid": "jardin-hidroponia",
+      "type": "JARDIN_HYDRO_TOWER",
+      "col": 13,
+      "row": 11
+    },
+    {
       "uid": "jardin-tomates",
       "type": "JARDIN_TOMATOES",
-      "col": 12,
+      "col": 16,
       "row": 11
     },
     {
       "uid": "jardin-lavanda",
       "type": "JARDIN_LAVENDER",
-      "col": 14,
-      "row": 11
+      "col": 9,
+      "row": 15
     },
     {
       "uid": "jardin-limonero",
       "type": "JARDIN_LEMON_TREE",
-      "col": 16,
-      "row": 11
-    },
-    {
-      "uid": "jardin-monstera",
-      "type": "JARDIN_MONSTERA",
-      "col": 1,
-      "row": 14
-    },
-    {
-      "uid": "jardin-helecho",
-      "type": "JARDIN_FERN",
-      "col": 3,
-      "row": 14
-    },
-    {
-      "uid": "jardin-barril",
-      "type": "JARDIN_RAIN_BARREL",
-      "col": 5,
-      "row": 14
-    },
-    {
-      "uid": "jardin-placa",
-      "type": "JARDIN_PLAQUE",
-      "col": 7,
-      "row": 14
-    },
-    {
-      "uid": "jardin-regadera",
-      "type": "JARDIN_WATERING_CAN",
-      "col": 9,
-      "row": 14
+      "col": 12,
+      "row": 15
     },
     {
       "uid": "jardin-bonsai",
       "type": "JARDIN_BONSAI",
-      "col": 11,
-      "row": 14
-    },
-    {
-      "uid": "jardin-palmera",
-      "type": "JARDIN_PALM",
-      "col": 14,
-      "row": 14
+      "col": 15,
+      "row": 15
     },
     {
       "uid": "jardin-pomodoro-reloj",
@@ -3651,115 +4157,127 @@
       "uid": "jardin-pomodoro-arena",
       "type": "POMODORO_HOURGLASS_BIG",
       "col": 18,
-      "row": 7
+      "row": 6
     },
     {
       "uid": "jardin-pomodoro-tapete",
       "type": "POMODORO_YOGA_MAT",
-      "col": 19,
-      "row": 7
+      "col": 20,
+      "row": 6
     },
     {
       "uid": "jardin-pomodoro-agua",
       "type": "POMODORO_WATER_BOTTLE",
-      "col": 20,
-      "row": 8
+      "col": 21,
+      "row": 7
     },
     {
       "uid": "jardin-pomodoro-pesas",
       "type": "POMODORO_DUMBBELLS",
+      "col": 22,
+      "row": 7
+    },
+    {
+      "uid": "jardin-palmera",
+      "type": "JARDIN_PALM",
+      "col": 18,
+      "row": 15
+    },
+    {
+      "uid": "jardin-helecho",
+      "type": "JARDIN_FERN",
       "col": 21,
-      "row": 8
+      "row": 15
     },
     {
       "uid": "jardin-pergola",
       "type": "JARDIN_PERGOLA",
       "col": 24,
-      "row": 5
+      "row": 6
     },
     {
       "uid": "jardin-tinaco",
       "type": "AZOTEA_TINACO",
       "col": 29,
-      "row": 5
+      "row": 6
     },
     {
       "uid": "jardin-reproductor",
       "type": "JUKEBOX_CLASSIC",
       "col": 33,
-      "row": 5
+      "row": 6
     },
     {
       "uid": "jardin-camastro-1",
       "type": "JARDIN_LOUNGER",
-      "col": 26,
-      "row": 10
+      "col": 27,
+      "row": 11
     },
     {
       "uid": "jardin-camastro-2",
       "type": "JARDIN_LOUNGER",
-      "col": 28,
-      "row": 10
+      "col": 30,
+      "row": 11
     },
     {
       "uid": "jardin-foquitos-1",
       "type": "AZOTEA_GUIRNALDA",
-      "col": 25,
-      "row": 12
+      "col": 24,
+      "row": 14
     },
     {
       "uid": "jardin-foquitos-2",
       "type": "AZOTEA_GUIRNALDA",
       "col": 30,
-      "row": 12
+      "row": 14
     },
     {
       "uid": "jardin-silla-1",
       "type": "AZOTEA_SILLA_SIDE",
       "col": 25,
-      "row": 14
+      "row": 16
     },
     {
       "uid": "jardin-mesita-1",
       "type": "AZOTEA_MESITA",
       "col": 26,
-      "row": 14
+      "row": 16
     },
     {
       "uid": "jardin-silla-2",
       "type": "AZOTEA_SILLA_SIDE:left",
       "col": 27,
-      "row": 14
+      "row": 16
     },
     {
       "uid": "jardin-silla-3",
       "type": "AZOTEA_SILLA_BACK",
-      "col": 29,
-      "row": 14
+      "col": 30,
+      "row": 16
     },
     {
       "uid": "jardin-silla-4",
       "type": "AZOTEA_SILLA_BACK",
-      "col": 30,
-      "row": 14
+      "col": 31,
+      "row": 16
     },
     {
       "uid": "jardin-mesita-2",
       "type": "AZOTEA_MESITA",
-      "col": 31,
-      "row": 14
+      "col": 32,
+      "row": 16
     },
     {
       "uid": "jardin-silla-5",
       "type": "AZOTEA_SILLA_BACK",
-      "col": 32,
-      "row": 14
+      "col": 33,
+      "row": 16
     },
     {
       "uid": "jardin-silla-6",
       "type": "AZOTEA_SILLA_BACK",
-      "col": 33,
-      "row": 14
+      "col": 34,
+      "row": 16
     }
   ],
   "areas": [
@@ -3953,6 +4471,80 @@
     null,
     null,
     null,
+    null,
+    null,
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    null,
+    null,
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
+    "Azotea",
     null,
     null,
     "Azotea",
