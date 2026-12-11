@@ -90,7 +90,8 @@ function revisar(
   for (const f of p.furniture) {
     const m = manifestOf(f.type);
     expect(f.col, f.uid).toBeGreaterThanOrEqual(0);
-    expect(f.row, f.uid).toBeGreaterThanOrEqual(0);
+    // A wall piece may stick out above the map (the elevator: only its bottom row is on the wall)
+    expect(m.canPlaceOnWalls ? f.row + m.footprintH - 1 : f.row, f.uid).toBeGreaterThanOrEqual(0);
     expect(f.col + m.footprintW, f.uid).toBeLessThanOrEqual(p.cols);
     expect(f.row + m.footprintH, f.uid).toBeLessThanOrEqual(p.rows);
     if (m.canPlaceOnSurfaces) continue;

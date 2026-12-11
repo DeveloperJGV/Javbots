@@ -323,3 +323,86 @@ describe('el Puente de la maqueta', () => {
     }
   });
 });
+
+/** Un elevador de mentira: abre medio segundo después de que alguien lo pide y cierra medio segundo después de soltarlo. */
+function elevadorFalso() {
+  const pide = new Set<string>();
+  let abre = 0; // 0 cerrado … 1 abierto
+  const log: string[] = [];
+  const el = {
+    log,
+    pedir: (q: string) => {
+      if (!pide.has(q)) log.push(`pedir ${q}`);
+      pide.add(q);
+    },
+    soltar: (q: string) => {
+      log.push(`soltar ${q}`);
+      pide.delete(q);
+    },
+    abierto: () => abre >= 1,
+    cerrado: () => abre <= 0,
+    cabina: (lugar: number) => ({ x: 24 + lugar, y: 27 }),
+    zCabina: 35,
+    traer: (de: string) => log.push(`traer ${de}`),
+    enviar: (a: string) => log.push(`enviar ${a}`),
+    paso: (dt: number) => {
+      abre = Math.max(0, Math.min(1, abre + (pide.size ? dt : -dt) * 2));
+    },
+  };
+  return el;
+}
+
+/** Como `correr`, pero el elevador de mentira también avanza. */
+function correrCon(
+  p: PaseoAyudantes,
+  m: MundoPaseo,
+  el: ReturnType<typeof elevadorFalso>,
+  seg: number,
+  estados: Record<HelperId, HelperEstado> = QUIETOS,
+): Array<Record<HelperId, PoseAyudante | null>> {
+  const out = [];
+  for (let i = 0; i < seg * 20; i++) {
+    el.paso(0.05);
+    out.push(p.update(0.05, m, estados));
+  }
+  return out;
+}
+
+describe('con la pieza del elevador', () => {
+  it('se va: camina a la puerta, lo llama, entra a la cabina, lo suelta y se va cuando cierra; nunca se desvanece', () => {
+    const el = elevadorFalso();
+    const p = new PaseoAyudantes(semilla());
+    const m = hq({ puerta: { col: 1, row: 2 }, elevador: el });
+    correrCon(p, m, el, 1);
+    const poses = correrCon(p, { ...m, ahora: TURNO_A }, el, 40);
+    expect(poses[poses.length - 1].a).toBeNull();
+    expect(poses.every((q) => !q.a || q.a.visible === 1)).toBe(true);
+    // Estuvo en la cabina, detrás de las puertas
+    expect(poses.some((q) => q.a?.z === 35 && q.a.x === 25)).toBe(true);
+    expect(el.log).toEqual(['pedir ayudante:a', 'soltar ayudante:a', 'enviar azotea']);
+    // Se fue con las puertas ya cerradas
+    const ultimo = poses.findLastIndex((q) => q.a);
+    expect(ultimo).toBeGreaterThan(0);
+  });
+
+  it('llega: aparece en la cabina, trae el elevador desde el otro piso y sale caminando cuando abre', () => {
+    const el = elevadorFalso();
+    const p = new PaseoAyudantes(semilla());
+    const azotea: MundoPaseo = {
+      ...hq({ ahora: FUERA_DE_TURNO, puerta: { col: 1, row: 2 }, elevador: el }),
+      piso: 'azotea',
+      casa: null,
+      mapa: cuarto(20, 12),
+    };
+    // Al abrir la página no hay nadie; empieza su turno con la página abierta
+    expect(correrCon(p, azotea, el, 1).every((q) => q.a === null)).toBe(true);
+    const poses = correrCon(p, { ...azotea, ahora: TURNO_A }, el, 10);
+    expect(poses.find((q) => q.a)?.a).toMatchObject({ x: 25, z: 35, visible: 1 });
+    expect(el.log.slice(0, 2)).toEqual(['traer mando', 'pedir ayudante:a']);
+    expect(el.log).toContain('soltar ayudante:a');
+    const fuera = poses.findIndex((q) => q.a && q.a.z === undefined);
+    expect(fuera).toBeGreaterThan(0);
+    // No salió con las puertas cerradas: medio segundo para abrir
+    expect(fuera).toBeGreaterThanOrEqual(10);
+  });
+});

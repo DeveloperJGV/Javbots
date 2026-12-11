@@ -314,7 +314,7 @@ describe('the bridge (Puente, the mock-up layer)', () => {
     }
   });
 
-  it('walks only on the bridge floor, keeps the doors open and leaves the lift spot free', () => {
+  it('walks only on the bridge floor, keeps the doors open and leaves the lift spot to the elevator', () => {
     // Under each console and the big one: empty tiles, the layer draws them and nobody walks on them
     for (const [c, r] of [
       [8, 4],
@@ -352,6 +352,7 @@ describe('the bridge (Puente, the mock-up layer)', () => {
         f.row + m.footprintH - 1 >= 14
       );
     });
-    expect(encima).toEqual([]);
+    // Only the elevator itself, hung on the wall of row 14 over columns 10-11
+    expect(encima.map((f) => [f.type, f.col, f.row])).toEqual([['ELEVATOR', 10, 12]]);
   });
 });

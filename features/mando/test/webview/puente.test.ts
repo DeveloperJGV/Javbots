@@ -23,7 +23,10 @@ const PLAN = JSON.parse(fs.readFileSync(path.join(RAIZ, 'planos', 'piso.json'), 
   furniture: Array<{ uid: string; type: string; col: number; row: number }>;
 };
 /** The square bridge: its room (cols 6-18, rows 0-14; the windows and the board hang on its top wall). */
-const PUENTE = PLAN.furniture.filter((f) => f.col >= 6 && f.col <= 18 && f.row <= 14);
+// The elevator hangs on the lobby's wall (row 14): it belongs to the lobby, not to the Bridge
+const PUENTE = PLAN.furniture.filter(
+  (f) => f.col >= 6 && f.col <= 18 && f.row <= 14 && f.type !== 'ELEVATOR',
+);
 
 /** A blank window as drawn: frame color everywhere, glass black. */
 function ventanaBase(): SpriteData {

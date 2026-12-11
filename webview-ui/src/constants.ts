@@ -86,6 +86,8 @@ export const ZOOM_MAX = 10;
 export const ZOOM_DEFAULT_DPR_FACTOR = 2;
 /** "Fit to window" (fork, Fase 5.5): CSS px kept free on each side for the left button column. */
 export const ZOOM_FIT_SIDE_MARGIN_PX = 56;
+/** Clear space between the floors plate and the office when fitting the whole office. */
+export const ZOOM_FIT_PLATE_GAP_PX = 8;
 /** Extra tiles counted above row 0 (walls and wall items draw over it). */
 export const ZOOM_FIT_TOP_PAD_TILES = 1;
 export const ZOOM_LEVEL_FADE_DELAY_MS = 1500;

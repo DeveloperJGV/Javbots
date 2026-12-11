@@ -5,6 +5,17 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 11 de diciembre de 2026
 
+- **Hay un elevador de verdad en cada piso.** El mismo en los cuatro: marco gris, dos puertas y una pantallita
+  ámbar arriba. Está arriba a la izquierda en la planta baja, en Personal y en la azotea, y en el vestíbulo del HQ.
+- **Al cambiar de piso, el dueño camina al elevador**, las puertas se abren, entra, se cierran y la pantallita cuenta
+  los pisos que va pasando, con su flechita. En el piso nuevo llega adentro, se abren las puertas y sale caminando.
+- **Las mascotas se suben con él**: lo siguen adentro, viajan juntos y salen detrás de él.
+- **Los ayudantes del HQ también lo usan**: cuando suben a la azotea o bajan a su consola, toman el elevador solos y
+  a la vista, en lugar de desvanecerse.
+- **El panel de pisos baja a media altura**, a la izquierda, y cabe en ventanas chicas.
+- Para que cupiera: en la planta baja se quitó el estante de holocrones de la esquina; en Personal la cruz, el
+  botiquín y la vitrina se recorrieron; en la azotea el invernadero bajó una fila.
+
 - **El HQ tiene un Puente cuadrado.** Muros azules como el resto de la oficina, el guía al centro con sus seis
   consolas alrededor y la hora abajo; el octágono y el anillo quedan dibujados en el piso.
 - **El Taller es un cuarto propio**, con puerta, a la derecha del Puente; su banco y su estante enseñan los aparatos y
@@ -19,8 +30,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 - **Con algo que avisar, corren a su consola.** Si su máquina falla o hay un aviso, el ayudante deja el paseo, corre a
   su lugar y ahí lo señala hasta que se resuelve.
 - **También suben a la azotea.** Cada uno sube un rato cada hora (el que flota de :15 a :30, el de ruedas de :45 a
-  :00), así que nunca está en dos pisos a la vez y el HQ nunca se queda solo. Caminan al elevador, se desvanecen y
-  aparecen arriba; con algo que avisar, bajan.
+  :00), así que nunca está en dos pisos a la vez y el HQ nunca se queda solo. Toman el elevador; con algo que
+  avisar, bajan.
 
 ## 10 de diciembre de 2026
 

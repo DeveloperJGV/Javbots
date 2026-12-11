@@ -15,16 +15,21 @@ prenderlo vuelve a entrar.
 
 ## Cómo se comporta
 
-- **Entra por el elevador:** aparece frente a la primera pieza cuyo tipo empieza con `ELEVATOR` (o, si no hay,
-  en la loseta caminable más cercana a la esquina superior izquierda), con un desvanecido corto, y camina unas
-  losetas hacia adentro.
+- **Entra por el elevador:** si el piso tiene la pieza `ELEVATOR` ([`office/elevator`](../elevator/elevatorCar.ts)),
+  aparece adentro de la cabina, con las puertas cerradas y la pantallita contando los pisos que faltan
+  (el viaje cruza la recarga en `sessionStorage`, `offices.ts`); se abren las puertas y sale caminando a la loseta de
+  enfrente. Sin esa pieza (otra pieza `ELEVATOR*`, o ninguna) aparece como antes: frente a ella o en la loseta
+  caminable más cercana a la esquina superior izquierda, con un desvanecido corto.
 - **Pasea y descansa:** camina por el piso y toma los mismos ratos libres que un agente que terminó su turno,
   sin quitarle el lugar a nadie.
 - **Va al mueble que abres:** si un panel se abre justo después de un clic en la oficina, camina a la loseta libre
   más cercana a ese punto (de preferencia enfrente) y se queda mirándolo mientras haya un panel abierto. Al
   cerrarlo vuelve a pasear.
-- **Sale al cambiar de piso u oficina:** camina aprisa al elevador, se desvanece y luego la página cambia. Si
-  tarda, la página cambia de todos modos (pestaña oculta, por ejemplo). En esa página ya no vuelve a entrar.
+- **Sale al cambiar de piso u oficina:** camina aprisa a la loseta de enfrente del elevador, llama, entra cuando se
+  abren las puertas, espera a sus mascotas y las puertas se cierran; la cabina avanza un piso y la página cambia (el
+  resto lo cuenta la pantallita del piso nuevo). Sin elevador se desvanece como antes. Si tarda, la página cambia de
+  todos modos (`ELEVATOR_LEAVE_FAILSAFE_MS`; con la pestaña oculta, de inmediato). En esa página ya no vuelve a
+  entrar.
 - Al pasar el cursor sobre él se ve su nombre: el del perfil si existe, si no el del `manifest.json`, si no "Tú".
 - **Entra y pasea donde se le ve:** al entrar y al pasear escoge losetas que no tape la placa del elevador ni queden
   fuera de la vista (si no hay ninguna así, cualquiera).

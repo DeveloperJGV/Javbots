@@ -17,10 +17,10 @@ como siempre (`engine/petEntity.ts`, sin cambios en su forma de pasear).
 
 Al abrir la página (`OfficeState.petsArrive`, una vez por página):
 
-1. Esperan fuera de vista junto al elevador (la misma puerta que usa el dueño: `ownerExitTile`).
-2. Salen una por una, un momento después del dueño, y aparecen con un desvanecido corto.
-3. Si el dueño está en el piso, van trotando hacia él un rato; si no, caminan unas losetas hacia adentro.
-4. Después pasean como siempre, y a veces siguen al dueño igual que siguen a un agente.
+1. Con elevador, llegan adentro de la cabina junto al dueño y salen una por una cuando él ya salió. Sin elevador,
+   esperan fuera de vista junto a la puerta (`ownerExitTile`) y aparecen con un desvanecido corto.
+2. Si el dueño está en el piso, van trotando hacia él un rato; si no, caminan unas losetas hacia adentro.
+3. Después pasean como siempre, y a veces siguen al dueño igual que siguen a un agente.
 
 ## Cómo se van
 
@@ -28,8 +28,8 @@ Al cambiar de piso, el elevador espera al dueño **y** a las mascotas (`owner/wi
 
 1. Corren al elevador (más aprisa que al pasear).
 2. La que llega a la puerta se queda mirando hacia el elevador hasta que el dueño entra.
-3. Se desvanecen y, cuando ya no queda ninguna, la página cambia de piso. Si tardan, la página cambia de todos
-   modos (`OWNER_LEAVE_FAILSAFE_MS`), igual que con el dueño.
+3. Entran a la cabina detrás de él (sin elevador, se desvanecen). Las puertas no se cierran hasta que entra la
+   última; si tardan, la página cambia de todos modos, igual que con el dueño.
 
 ## Para ajustar a ojo
 

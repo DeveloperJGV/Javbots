@@ -213,8 +213,9 @@ el dueño y las mascotas (en el Puente, el plano ya deja vacío lo que está pin
   :15 a :30, el de ruedas de :45 a :00, por el reloj de la computadora); el resto del tiempo anda en el HQ. Con algo
   que avisar se queda (o baja) al HQ. Como lo decide el reloj, dos páginas en pisos distintos nunca lo ven doble.
   Sin azotea en el edificio, nunca sube.
-- **Llegan y se van por el elevador**: al acabar su turno caminan a la puerta del elevador y se desvanecen; en el
-  otro piso aparecen ahí, en un tramado que se va llenando.
+- **Llegan y se van por el elevador**: al acabar su turno caminan a la puerta del elevador, lo llaman, entran y
+  las puertas se cierran; la pantallita marca el piso al que van. En el otro piso llegan adentro, se abren las
+  puertas y salen. Viajan solos y a la vista; sin la pieza del elevador, se desvanecen como antes.
 - **Al andar**, el que flota sube y baja más, ladea la cabeza y deja una estela; el de ruedas gira las ruedas, mira
   hacia donde va y sus Javbots lo siguen por detrás.
 - **En la azotea** son de visita: al pasar el cursor solo dicen su nombre, y un clic no abre el panel del HQ (no se

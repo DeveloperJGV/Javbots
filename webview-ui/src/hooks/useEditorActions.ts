@@ -6,6 +6,7 @@ import {
   CARPET_DEFAULT_COLOR,
   LAYOUT_SAVE_DEBOUNCE_MS,
   ZOOM_DEFAULT_DPR_FACTOR,
+  ZOOM_FIT_PLATE_GAP_PX,
   ZOOM_FIT_SIDE_MARGIN_PX,
   ZOOM_FIT_TOP_PAD_TILES,
   ZOOM_MAX,
@@ -578,7 +579,17 @@ export function useEditorActions(
     const layout = getOfficeState().getLayout();
     // The office area, not the window: optional side panels (the music column) take their own space
     const area = document.querySelector<HTMLElement>('[data-office-area]');
-    const viewW = ((area?.clientWidth ?? window.innerWidth) - 2 * ZOOM_FIT_SIDE_MARGIN_PX) * dpr;
+    // The floors plate floats on the left over the office: keep its width clear on both sides (centered), so the
+    // left columns (where the elevator is) never end up under it
+    const plate = document
+      .querySelector<HTMLElement>('[data-elevator-plate]')
+      ?.getBoundingClientRect();
+    const areaLeft = area?.getBoundingClientRect().left ?? 0;
+    const side = Math.max(
+      ZOOM_FIT_SIDE_MARGIN_PX,
+      plate && plate.width > 0 ? plate.right - areaLeft + ZOOM_FIT_PLATE_GAP_PX : 0,
+    );
+    const viewW = ((area?.clientWidth ?? window.innerWidth) - 2 * side) * dpr;
     const viewH = (area?.clientHeight ?? window.innerHeight) * dpr;
     const fit = fitView(
       viewW,
