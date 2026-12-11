@@ -170,6 +170,7 @@ import type { OwnerMode, OwnerWorld } from '../owner/ownerPresence.js';
 import { ownerBoxAt, OwnerPresence } from '../owner/ownerPresence.js';
 import type { DiscoLight, PartyBounds, PartyState } from '../party/party.js';
 import { discoLights, partyBounds } from '../party/party.js';
+import { PetTrips, type PetTripWorld } from '../pets/petTrips.js';
 import { getPetCount, getPetName } from '../sprites/petSpriteData.js';
 import { characterSheetIndex, getLoadedCharacterCount } from '../sprites/spriteData.js';
 import { nearestWalkable, StaffCrew } from '../staff/staffCrew.js';
@@ -317,6 +318,9 @@ export class OfficeState {
    * Like the greeter, deliberately NOT in `characters`: it takes no desk and nothing that counts agents sees it.
    */
   private ownerPresence = new OwnerPresence();
+  /** The building's pets riding the elevator with the page (office/pets). */
+  private petTrips = new PetTrips();
+  private petsArrived = false;
   /** The cursor is over the owner (its label shows). */
   ownerHovered = false;
 
@@ -818,6 +822,35 @@ export class OfficeState {
   /** The page is changing floor: the owner walks out, then `done` runs (right away without an owner). */
   ownerLeave(done: () => void): void {
     this.ownerPresence.leave(done);
+  }
+
+  /**
+   * The page came up to this floor (office/pets): `visitors` (the building's pets from the ground floor) join the
+   * pets of this layout and, in a building with floors (`byElevator`), all of them come out of the elevator one by
+   * one. Only the first call of the page counts.
+   */
+  petsArrive(visitors: ReadonlyArray<PlacedPet> | undefined, byElevator: boolean): void {
+    if (this.petsArrived) return;
+    this.petsArrived = true;
+    for (const v of visitors ?? []) this.addPet(v, true);
+    if (byElevator) this.petTrips.arrive(this.pets);
+  }
+
+  /** The page is changing floor: the pets run to the elevator, then `done` runs (right away without pets). */
+  petsLeave(done: () => void): void {
+    this.petTrips.leave(this.pets, done);
+  }
+
+  private petTripWorld(): PetTripWorld {
+    return {
+      layout: this.layout,
+      tileMap: this.tileMap,
+      blockedTiles: this.blockedTiles,
+      walkableTiles: this.walkableTiles,
+      covered: (tile) => ownerCovered(ownerBoxAt(tile)),
+      coverReady: ownerCoverReady,
+      owner: this.ownerPresence.ch,
+    };
   }
 
   /** Whether a world point lands on the owner. */
@@ -2225,7 +2258,7 @@ export class OfficeState {
    * Mirror in `this.layout.pets` so debounced saveLayout serialises the roster.
    * Bounds-checks petType against the loaded sprite count to defend against stale layouts.
    */
-  addPet(placedPet: PlacedPet): void {
+  addPet(placedPet: PlacedPet, visitor = false): void {
     // Defensive guards (upstream 5e6c0a0)
     if (
       typeof placedPet.id !== 'string' ||
@@ -2247,6 +2280,7 @@ export class OfficeState {
     const spawn = this.walkableTiles[Math.floor(Math.random() * this.walkableTiles.length)];
     const pet = createPet(placedPet.id, placedPet.petType, spawn.col, spawn.row);
     pet.name = getPetName(placedPet.petType);
+    if (visitor) pet.visitor = true; // office/pets: never saved into this floor's layout
     this.pets.push(pet);
     this.syncLayoutPets();
   }
@@ -2268,7 +2302,7 @@ export class OfficeState {
   /** Unique petType values currently placed. Used by the Pets toolbar to mark active rows. */
   getActivePetTypes(): number[] {
     const seen = new Set<number>();
-    for (const p of this.pets) seen.add(p.petType);
+    for (const p of this.pets) if (!p.visitor) seen.add(p.petType);
     return Array.from(seen);
   }
 
@@ -2280,6 +2314,7 @@ export class OfficeState {
   getPetAt(worldX: number, worldY: number): string | null {
     const ordered = this.pets.slice().sort((a, b) => b.y - a.y);
     for (const pet of ordered) {
+      if (pet.alpha === 0) continue; // out of sight by the elevator (office/pets)
       const left = pet.x - PET_HIT_HALF_WIDTH;
       const right = pet.x + PET_HIT_HALF_WIDTH;
       const top = pet.y - PET_HIT_HEIGHT;
@@ -2319,8 +2354,8 @@ export class OfficeState {
     const placed = layout.pets ?? [];
     const placedIds = new Set(placed.map((p) => p.id));
 
-    // 1. Remove pets no longer in layout
-    this.pets = this.pets.filter((p) => placedIds.has(p.id));
+    // 1. Remove pets no longer in layout (visitors from the ground floor stay: office/pets)
+    this.pets = this.pets.filter((p) => p.visitor || placedIds.has(p.id));
 
     // 2. Add pets that exist in layout but not in runtime
     const existingIds = new Set(this.pets.map((p) => p.id));
@@ -2339,7 +2374,9 @@ export class OfficeState {
    * getLayout(), which runs on every render frame.
    */
   private syncLayoutPets(): void {
-    this.layout.pets = this.pets.map((p) => ({ id: p.id, petType: p.petType }));
+    this.layout.pets = this.pets
+      .filter((p) => !p.visitor)
+      .map((p) => ({ id: p.id, petType: p.petType }));
   }
 
   setTeamInfo(
@@ -2503,8 +2540,15 @@ export class OfficeState {
     }
 
     // ── Pet FSM ────────────────────────────────────────────────
+    // The owner counts as someone to follow (office/pets: they greet him out of the elevator)
+    const owner = this.ownerPresence.ch;
+    const followable = owner ? new Map(this.characters).set(owner.id, owner) : this.characters;
+    const tripWorld = this.petTripWorld();
+    this.petTrips.tick(dt, tripWorld);
     for (const pet of this.pets) {
-      updatePet(pet, dt, this.walkableTiles, this.characters, this.tileMap, this.blockedTiles);
+      if (!this.petTrips.update(pet, dt, tripWorld)) {
+        updatePet(pet, dt, this.walkableTiles, followable, this.tileMap, this.blockedTiles);
+      }
 
       // Tick heart bubble timer (mirrors character waiting-bubble pattern)
       if (pet.bubbleType) {
@@ -2515,6 +2559,7 @@ export class OfficeState {
         }
       }
     }
+    this.petTrips.checkDone(this.pets);
   }
 
   private tickBubble(ch: Character, dt: number): void {

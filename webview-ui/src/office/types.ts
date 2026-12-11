@@ -365,6 +365,10 @@ export interface Pet {
   bubbleType: 'heart' | null;
   /** Countdown timer for the heart bubble (mirrors character waiting bubble). */
   bubbleTimer: number;
+  /** A pet of the building that came up from the ground floor: roams here, never saved into this floor's layout. */
+  visitor?: boolean;
+  /** 0..1 while it fades in or out by the elevator (office/pets); absent = fully drawn. */
+  alpha?: number;
 }
 
 /** Persisted record (lives on OfficeLayout). */

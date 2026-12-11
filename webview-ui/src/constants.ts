@@ -932,3 +932,21 @@ export const OWNER_IDLE_EMOTE_SEC = 8;
 export const OWNER_IDLE_EMOTE_CHANCE = 0.5;
 /** The elevator plate (components/Elevator.tsx): the owner never comes in behind it. */
 export const ELEVATOR_PLATE_SELECTOR = '[data-elevator-plate]';
+
+// ── Pets that ride the elevator (office/pets): in a building with floors they follow the page's floor ──
+/** After the page is ready, the first pet comes out of the elevator this long after the owner, the next ones
+ *  this much later each (they come out one by one). */
+export const PET_ARRIVE_FIRST_DELAY_SEC = 0.9;
+export const PET_ARRIVE_STAGGER_SEC = 0.6;
+/** Fade in and out next to the elevator (the same as the owner's). */
+export const PET_TRIP_FADE_SEC = 0.25;
+/** Just out of the elevator, a pet trots to the owner for this long (when he is there); else walks in this far. */
+export const PET_GREET_FOLLOW_SEC = 6;
+export const PET_ENTER_MIN_TILES = 3;
+export const PET_ENTER_MAX_TILES = 7;
+/** Leaving for another floor: runs this many times faster to the elevator, for at most this long, waits there
+ *  for the owner to step in, then fades. Shorter than OWNER_LEAVE_FAILSAFE_MS in all. */
+export const PET_HURRY_MULT = 3;
+export const PET_LEAVE_MAX_SEC = 0.8;
+/** Longest wait at the elevator door for the owner before fading anyway. */
+export const PET_DOOR_WAIT_MAX_SEC = 0.5;

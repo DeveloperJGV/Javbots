@@ -80,6 +80,7 @@ export function renderShadows(
   // Pets
   const petShadow = getCachedSprite(ellipseShadowSprite(PET_SHADOW_WIDTH), zoom);
   for (const pet of pets) {
+    if (pet.alpha !== undefined && pet.alpha < 1) continue; // fading by the elevator (office/pets)
     const x = Math.round(offsetX + pet.x * zoom - petShadow.width / 2);
     const y = Math.round(offsetY + pet.y * zoom - 2 * zoom);
     ctx.drawImage(petShadow, x, y);

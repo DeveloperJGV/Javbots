@@ -709,6 +709,26 @@ components:
             - type: 'null'
         wasReset:
           type: boolean
+        visitingPets:
+          description: |
+            The building's pets (the ground floor's placed pets) when this page
+            shows another floor: they come up by the elevator and roam here
+            without being saved into this floor's layout. Absent on the ground
+            floor and when the ground floor has no pets.
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitingPet'
+
+    VisitingPet:
+      description: A placed pet of the ground floor (same fields as the layout's).
+      type: object
+      additionalProperties: false
+      required: [id, petType]
+      properties:
+        id:
+          type: string
+        petType:
+          type: integer
 
     FurnitureAssetsLoaded:
       description: Furniture catalog and sprite data, sent once after webviewReady.

@@ -337,6 +337,7 @@ export function collectPetLights(
 ): LightSource[] {
   const lights: LightSource[] = [];
   for (const pet of pets) {
+    if (pet.alpha === 0) continue; // out of sight by the elevator (office/pets)
     const custom = colorOf(pet.petType);
     lights.push({
       // Centered on the body (pet.y is the feet)
