@@ -5,6 +5,14 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 11 de diciembre de 2026
 
+- **El HQ tiene un Puente cuadrado.** Muros azules como el resto de la oficina, el guía al centro con sus seis
+  consolas alrededor y la hora abajo; el octágono y el anillo quedan dibujados en el piso.
+- **El Taller es un cuarto propio**, con puerta, a la derecha del Puente; su banco y su estante enseñan los aparatos y
+  cada uno abre su ficha como antes. Proyectos queda a la izquierda y la Agenda abajo, con su consola y la rocola.
+- **Se entra por un vestíbulo**, entre el Puente y la Agenda, con su puerta y un letrero «HQ». Los ayudantes tienen
+  más piso para pasear.
+- **En la azotea, un clic a un ayudante le saca un globito**: «Tengo algo pendiente» si tiene un aviso (sin decir
+  qué es ni abrir el panel) o «Todo en orden». También mientras baja corriendo a su consola.
 - **Los ayudantes del HQ pasean.** Ya no se quedan parados: salen de su consola, dan unas vueltas por el piso con
   paradas y regresan. El que flota sube y baja más y deja una estela; el de ruedas gira las ruedas y sus Javbots lo
   siguen.

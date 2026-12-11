@@ -1,46 +1,38 @@
-import type { MandoTaller } from '../../../../core/src/messages.js';
 import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
 import { TileType } from '../../../../webview-ui/src/office/types.js';
 import {
   MANDO_BRIDGE_CABLE,
+  MANDO_BRIDGE_DOOR,
   MANDO_BRIDGE_FLOOR,
   MANDO_BRIDGE_SPACE,
   MANDO_MAIN_CONSOLE,
-  MANDO_SHOP_BENCH,
-  MANDO_SHOP_SHELF,
-  MANDO_SPACE_WINDOW,
-  MANDO_WALL_SCREEN,
-  PUENTE,
-  TALLER_FORMAS,
 } from '../constants.js';
 import { Lienzo } from '../personajes/lienzo.js';
+import {
+  CABLE_CAJA,
+  CONS_CUADRADO,
+  drawLetreroHQ,
+  drawPuertaVestibulo,
+  drawRotuloTaller,
+  fondoCuadrado,
+  LETRERO_HQ,
+  MAIN_CUADRADO,
+  PUERTA_VESTIBULO,
+  ROTULO_TALLER,
+  SOCKET_CUADRADO,
+} from './cuadrado.js';
 import { CONSOLAS, datoConsola, type FuentesPuente } from './datos.js';
 import {
-  acomodaEstante,
-  CONS,
-  drawBanco,
   drawCable,
   drawConsole,
-  drawDevice,
-  drawEstante,
-  drawEstrellas,
-  drawLuzBanco,
   drawMain,
-  drawVentana,
-  drawWallScreen,
-  drawWallScreenRows,
-  fondoPuente,
-  MAIN,
   pantallaConsola,
   pantallaGrande,
-  type RenglonPantalla,
   roca,
-  VENTANAS,
-  WS,
 } from './dibujo.js';
 
 /**
- * El Puente en la oficina: la capa de la maqueta (fondo, muros, taller) y sus muebles vivos, cada uno con su propia
+ * El Puente en la oficina: el piso del cuarto cuadrado y sus muebles vivos, cada uno con su propia
  * profundidad para que los personajes pasen por delante o por detrás. `o` es la esquina de la capa en el mundo.
  */
 
@@ -48,7 +40,6 @@ import {
 const Z_ESPACIO = -1_000_002;
 const Z_FONDO = -1_000_001;
 const Z_CABLE = -1_000_000;
-const Z_MURO = -999_999;
 
 const TILE = 16;
 
@@ -68,7 +59,7 @@ export interface EntradaPuente {
 
 let fondo: SpriteData | null = null;
 function fondoFijo(): SpriteData {
-  fondo ??= fondoPuente().sprite();
+  fondo ??= fondoCuadrado().sprite();
   return fondo;
 }
 
@@ -102,90 +93,35 @@ function desplazado(c: Lienzo, dx: number, dy: number): Lienzo {
   });
 }
 
-/** Los renglones de la pantalla ancha: lo que viene hoy (lo discreto solo con el candado abierto, en magenta). */
-function renglones(f: FuentesPuente, abierto: boolean): RenglonPantalla[] {
-  const q = f.queViene;
-  if (q?.estado !== 'ok') return [];
-  const out: RenglonPantalla[] = [];
-  for (const r of q.renglones) {
-    if (out.length === 4) break;
-    const privado = !!r.discreto;
-    if (privado && !abierto) {
-      out.push({ largo: 0, color: null, vineta: PUENTE.on2 });
-      continue;
-    }
-    const largo = Math.min(1, 0.25 + (r.titulo.length % 12) / 16);
-    out.push({
-      largo,
-      color: privado ? PUENTE.on2 : r.dia === q.hoy ? PUENTE.on : PUENTE.dim,
-      vineta: privado ? PUENTE.on2 : PUENTE.on,
-    });
-  }
-  return out;
-}
-
-/** El aparato del banco (el primero por probar) y los del estante (los demás, en el orden del archivo). */
-export function repartoTaller(taller: MandoTaller | undefined): {
-  banco: MandoTaller['aparatos'][number] | null;
-  estante: MandoTaller['aparatos'];
-} {
-  const aparatos = taller && taller.estado !== 'roto' ? taller.aparatos : [];
-  const banco = aparatos.find((a) => a.estado === 'por-probar') ?? null;
-  return { banco, estante: aparatos.filter((a) => a !== banco) };
-}
-
-/** Dónde va el estante y el banco en la capa (su esquina y su medida). */
-export const ESTANTE_CAJA = { x: 152, y: 18, w: 36, h: 35 } as const;
-export const BANCO_CAJA = { x: 155, y: 77, w: 32, h: 36 } as const;
-/** Dónde se clica el aparato del banco (en la capa). */
-export const BANCO_APARATO = { x: 162, y: 87, w: 9, h: 6 } as const;
-
-/** El aparato del taller bajo un punto de la capa (null: ninguno). */
-export function aparatoEnPuente(
-  base: string,
-  x: number,
-  y: number,
-  taller: MandoTaller | undefined,
-): string | null {
-  const { banco, estante } = repartoTaller(taller);
-  if (base === MANDO_SHOP_BENCH) {
-    const b = BANCO_APARATO;
-    return banco && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h ? banco.id : null;
-  }
-  if (base !== MANDO_SHOP_SHELF) return null;
-  const hit = acomodaEstante(estante).find(
-    (d) => x >= d.x && x < d.x + d.w && y >= d.y - 1 && y < d.y + d.h + 1,
-  );
-  return hit?.de.id ?? null;
-}
-
-/** Las capas y los muebles del Puente en este cuadro. */
+/** Las capas y los muebles del Puente en este cuadro: el piso cuadrado, las seis consolas, la consola grande, el cable,
+ *  el rótulo del Taller y la puerta del vestíbulo con su letrero. Las ventanas, el tablero y el taller son muebles del
+ *  plano. */
 export function capaPuente(e: EntradaPuente): FurnitureInstance[] {
   const { o, t, fuentes } = e;
-  const abierto = e.candado !== null;
   const out: FurnitureInstance[] = [
     { type: MANDO_BRIDGE_FLOOR, sprite: fondoFijo(), x: o.x, y: o.y, zY: Z_FONDO },
+    pieza(
+      o,
+      MANDO_BRIDGE_FLOOR,
+      ROTULO_TALLER.x,
+      ROTULO_TALLER.y,
+      24,
+      5,
+      Z_FONDO,
+      drawRotuloTaller,
+    ),
   ];
   const cable = e.cable;
-  if (cable)
+  if (cable) {
+    const k = CABLE_CAJA;
     out.push(
-      pieza(o, MANDO_BRIDGE_CABLE, 80, 76, 40, 24, Z_CABLE, (c) => drawCable(c, cable.x, cable.y)),
+      pieza(o, MANDO_BRIDGE_CABLE, k.x, k.y, k.w, k.h, Z_CABLE, (c) =>
+        drawCable(c, cable.x, cable.y, SOCKET_CUADRADO),
+      ),
     );
-  for (const wx of VENTANAS)
-    out.push(
-      pieza(o, MANDO_SPACE_WINDOW, wx, 8, 19, 10, Z_MURO, (c) => {
-        drawVentana(c, wx);
-        drawEstrellas(c, t);
-      }),
-    );
-  out.push(
-    pieza(o, MANDO_WALL_SCREEN, WS[0], WS[1], WS[2], 10, Z_MURO, (c) => {
-      drawWallScreen(c, WS[0], WS[1], WS[2]);
-      drawWallScreenRows(c, WS[0], WS[1], WS[2], t, renglones(fuentes, abierto));
-    }),
-  );
+  }
   CONSOLAS.forEach((k, i) => {
-    const { x, y } = CONS[i];
+    const { x, y } = CONS_CUADRADO[i];
     const d = datoConsola(k.rol, fuentes);
     out.push(
       pieza(o, k.tipo, x, y - 4, 19, 19, o.y + y + 13, (c) => {
@@ -194,28 +130,23 @@ export function capaPuente(e: EntradaPuente): FurnitureInstance[] {
       }),
     );
   });
+  const M = MAIN_CUADRADO;
   out.push(
-    pieza(o, MANDO_MAIN_CONSOLE, MAIN.x, MAIN.y - 4, 29, 18, o.y + MAIN.y + 12, (c) => {
-      drawMain(c, MAIN.x, MAIN.y);
-      pantallaGrande(c, MAIN.x, MAIN.y, t, e.hora, e.avisando, e.candado);
+    pieza(o, MANDO_MAIN_CONSOLE, M.x, M.y - 4, 29, 18, o.y + M.y + 12, (c) => {
+      drawMain(c, M.x, M.y);
+      pantallaGrande(c, M.x, M.y, t, e.hora, e.avisando, e.candado);
     }),
   );
-  const { banco, estante } = repartoTaller(fuentes.taller);
-  const E = ESTANTE_CAJA;
+  // La puerta y el letrero van en la cara del muro de abajo: por delante de él
+  const P = PUERTA_VESTIBULO;
+  const zMuro = o.y + P.y + P.h + 0.5;
   out.push(
-    pieza(o, MANDO_SHOP_SHELF, E.x, E.y, E.w, E.h, o.y + 51, (c) => {
-      drawEstante(c);
-      for (const d of acomodaEstante(estante)) drawDevice(c, d);
-    }),
+    pieza(o, MANDO_BRIDGE_DOOR, P.x - 2, P.y, P.w + 4, P.h, zMuro, (c) =>
+      drawPuertaVestibulo(c, t),
+    ),
   );
-  const B = BANCO_CAJA;
-  const forma = banco ? (TALLER_FORMAS[banco.tipo] ?? TALLER_FORMAS.otro) : null;
-  out.push(
-    pieza(o, MANDO_SHOP_BENCH, B.x, B.y, B.w, B.h, o.y + 100, (c) => {
-      drawBanco(c, forma ? { b: forma.b, sc: forma.sc } : null);
-      drawLuzBanco(c, t);
-    }),
-  );
+  const L = LETRERO_HQ;
+  out.push(pieza(o, MANDO_BRIDGE_DOOR, L.x, L.y, L.w, L.h, zMuro, (c) => drawLetreroHQ(c, t)));
   return out;
 }
 

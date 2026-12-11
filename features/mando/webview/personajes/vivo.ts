@@ -1,11 +1,16 @@
 import { areParticlesEnabled } from '../../../../webview-ui/src/office/effects/effectsSettings.js';
 import type { FurnitureInstance, TileType } from '../../../../webview-ui/src/office/types.js';
 import { floorsOf, officesStore } from '../../../../webview-ui/src/offices.js';
-import { AMBIENTE_BASE, AYUDANTES_PISO_AZOTEA, AYUDANTES_PISO_HQ } from '../constants.js';
+import {
+  AMBIENTE_BASE,
+  AYUDANTES_PISO_AZOTEA,
+  AYUDANTES_PISO_HQ,
+  GLOBO_SEG,
+} from '../constants.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
 import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
-import { PARK } from '../puente/dibujo.js';
+import { PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { agentesOficina } from './agentesOficina.js';
 import {
   type AnclaGuia,
@@ -15,6 +20,7 @@ import {
   GUIA_HABLA_SEC,
 } from './escena.js';
 import { clearHelperState, type HelperEstado, type HelperId, setHelperState } from './estados.js';
+import { globosEn } from './globo.js';
 import { type Losa, PaseoAyudantes, type PoseAyudante } from './paseo.js';
 
 /**
@@ -167,6 +173,7 @@ export function mandoVivos(
   const escena = escenaMando({
     ...entrada,
     ...(paso ? { poses: paso.poses, visita: paso.piso !== AYUDANTES_PISO_HQ } : {}),
+    globos: globosEn(timeSec, GLOBO_SEG),
   });
   mandoStore.setAyudantesInfo(escena.ayudantes);
   if (!puente) return escena.instancias;

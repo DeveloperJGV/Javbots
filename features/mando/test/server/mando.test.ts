@@ -142,17 +142,18 @@ describe('mando (server)', () => {
 
 describe('mando floor plan (planos/piso.json)', () => {
   it('has its size and one entry per tile', () => {
-    expect([PLAN.cols, PLAN.rows]).toEqual([25, 21]);
-    expect(PLAN.tiles).toHaveLength(25 * 21);
-    expect(PLAN.areaTiles).toHaveLength(25 * 21);
+    expect([PLAN.cols, PLAN.rows]).toEqual([25, 24]);
+    expect(PLAN.tiles).toHaveLength(25 * 24);
+    expect(PLAN.areaTiles).toHaveLength(25 * 24);
   });
 
-  it('puts the guide where the mock-up has its tube, three tiles into the bridge layer', () => {
+  it('puts the guide in the middle of the square bridge, four tiles into its layer', () => {
     const bridge = PLAN.furniture.find((f) => f.type === 'MANDO_BRIDGE')!;
     const guide = PLAN.furniture.find((f) => f.type === 'MANDO_GUIDE')!;
-    expect([bridge.col, bridge.row]).toEqual([10, 0]);
-    // The tube's center is x 75 of the layer: tile 3 + 1.5 = 72..80
-    expect([guide.col - bridge.col, guide.row - bridge.row]).toEqual([3, 1]);
+    // The layer's corner is the bridge's first floor tile, under its top wall
+    expect([bridge.col, bridge.row]).toEqual([7, 2]);
+    // The tube stands on the layer's center (x 88): tile 4 + 1.5 = 64..88
+    expect([guide.col - bridge.col, guide.row - bridge.row]).toEqual([4, 2]);
     expect(PLAN.areaTiles[(guide.row + 3) * PLAN.cols + guide.col + 1]).toBe('Mando');
   });
 
@@ -169,24 +170,25 @@ describe('mando floor plan (planos/piso.json)', () => {
     };
     expect(areaOf('MANDO_PLAN_TABLE')).toBe('Proyectos');
     expect(areaOf('MANDO_GUIDE')).toBe('Mando');
-    // The workshop is the mock-up's, right of the octagon: its aisle is «Taller»
+    // The workshop is its own room, right of the bridge
     expect(PLAN.areaTiles[4 * PLAN.cols + 21]).toBe('Taller');
+    expect(PLAN.areaTiles[6 * PLAN.cols + 18]).toBe('Mando');
   });
 
-  it('has the Agenda room the size the Personal floor one had, with only its pieces that do something', () => {
+  it('has the Agenda room below the hall, with only its pieces that do something', () => {
     const agenda: number[] = [];
     PLAN.areaTiles.forEach((a, i) => a === 'Agenda' && agenda.push(i));
     const cols = agenda.map((i) => i % PLAN.cols);
     const rows = agenda.map((i) => Math.floor(i / PLAN.cols));
-    // Interior 17x8 like features/agenda (cols 1-17, rows 2-9), moved by (6, 10)
+    // Interior 15x5, under the bridge and its hall
     expect([Math.min(...cols), Math.max(...cols), Math.min(...rows), Math.max(...rows)]).toEqual([
-      7, 23, 12, 19,
+      5, 19, 18, 22,
     ]);
     // The console opens the agenda panel; the week map and the task list show it; the clock and the music player
     // work as anywhere else. The old room's ornaments (radar, beacons, globe, plants...) did not move.
     expect(
       PLAN.furniture
-        .filter((f) => f.row >= 10)
+        .filter((f) => f.row >= 15)
         .map((f) => f.type)
         .sort(),
     ).toEqual([
@@ -196,10 +198,10 @@ describe('mando floor plan (planos/piso.json)', () => {
       'JUKEBOX_CLASSIC',
       'MANDO_CLOCK',
     ]);
-    // The door's column stays free from the door down
+    // The doors' column stays free from the hall down
     const tapan = PLAN.furniture.filter((f) => {
       const m = manifestOf(f.type)!;
-      return f.row + m.footprintH - 1 >= 12 && f.col <= 16 && f.col + m.footprintW - 1 >= 16;
+      return f.row + m.footprintH - 1 >= 14 && f.col <= 12 && f.col + m.footprintW - 1 >= 12;
     });
     expect(tapan).toEqual([]);
   });
@@ -312,33 +314,44 @@ describe('the bridge (Puente, the mock-up layer)', () => {
     }
   });
 
-  it('walks only on the mock-up floor, leaves the big console in place and keeps the doors open', () => {
-    // Walls, consoles and the tube are empty tiles: the layer draws them, nobody walks on them
+  it('walks only on the bridge floor, keeps the doors open and leaves the lift spot free', () => {
+    // Under each console and the big one: empty tiles, the layer draws them and nobody walks on them
     for (const [c, r] of [
-      [10, 0],
-      [10, 2],
-      [12, 3],
-      [17, 3],
-      [11, 5],
-      [17, 5],
-      [12, 7],
-      [17, 7],
-      [14, 8],
+      [8, 4],
+      [8, 6],
+      [8, 8],
+      [15, 4],
+      [16, 6],
       [15, 8],
+      [12, 10],
     ])
       expect(tileAt(c, r), `${c},${r}`).toBe(VOID);
-    // The door to Proyectos (where the mock-up has its lift), the way to the workshop and the door down to the Agenda,
-    // beside the big console
+    // Doors to Proyectos and the workshop, the hall's and the Agenda's
     for (const [c, r] of [
-      [9, 4],
-      [10, 4],
-      [19, 4],
-      [21, 4],
-      [16, 8],
-      [16, 9],
-      [16, 10],
-      [16, 11],
+      [6, 6],
+      [18, 6],
+      [12, 14],
+      [12, 17],
     ])
       expect(isFloor(tileAt(c, r)), `${c},${r}`).toBe(true);
+    // The lift's spot in the hall (2x2 floor) and the wall above it, with nothing on them
+    for (const [c, r] of [
+      [10, 15],
+      [11, 15],
+      [10, 16],
+      [11, 16],
+    ])
+      expect(isFloor(tileAt(c, r)), `${c},${r}`).toBe(true);
+    expect([tileAt(10, 14), tileAt(11, 14)]).toEqual([WALL, WALL]);
+    const encima = PLAN.furniture.filter((f) => {
+      const m = manifestOf(f.type)!;
+      return (
+        f.col <= 11 &&
+        f.col + m.footprintW - 1 >= 10 &&
+        f.row <= 16 &&
+        f.row + m.footprintH - 1 >= 14
+      );
+    });
+    expect(encima).toEqual([]);
   });
 });

@@ -22,8 +22,8 @@ const RAIZ = path.resolve(__dirname, '..', '..');
 const PLAN = JSON.parse(fs.readFileSync(path.join(RAIZ, 'planos', 'piso.json'), 'utf8')) as {
   furniture: Array<{ uid: string; type: string; col: number; row: number }>;
 };
-/** The bridge: the mock-up's layer (cols 10-21, rows 0-8). */
-const PUENTE = PLAN.furniture.filter((f) => f.col >= 10 && f.col <= 21 && f.row < 9);
+/** The square bridge: its room (cols 6-18, rows 0-14; the windows and the board hang on its top wall). */
+const PUENTE = PLAN.furniture.filter((f) => f.col >= 6 && f.col <= 18 && f.row <= 14);
 
 /** A blank window as drawn: frame color everywhere, glass black. */
 function ventanaBase(): SpriteData {
@@ -44,8 +44,15 @@ const estrellasDe = (s: SpriteData) =>
   );
 
 describe('el Puente: cada mueble hace o dice algo', () => {
-  it('en el plano solo van la marca de la capa y el guía; lo demás es la capa de la maqueta', () => {
-    expect(PUENTE.map((f) => f.type).sort()).toEqual(['MANDO_BRIDGE', 'MANDO_GUIDE']);
+  it('en el Puente del plano van la marca de la capa, el guía, las ventanas y el tablero; lo demás es la capa', () => {
+    expect(PUENTE.map((f) => f.type).sort()).toEqual([
+      'MANDO_BRIDGE',
+      'MANDO_GUIDE',
+      'MANDO_SPACE_WINDOW',
+      'MANDO_SPACE_WINDOW',
+      'MANDO_UPCOMING_BOARD',
+    ]);
+    expect(MANDO_TAB_OF.MANDO_UPCOMING_BOARD).toBe('queViene');
     // Lo que hacía cada pieza de antes lo hace ahora una consola (abre la misma pestaña)
     expect(MANDO_TAB_OF.MANDO_GUIDE).toBe('lista');
     expect(MANDO_TAB_OF.MANDO_CONSOLE_LISTA).toBe('lista');
@@ -61,7 +68,12 @@ describe('el Puente: cada mueble hace o dice algo', () => {
     ])
       expect(isMandoFurniture(t), t).toBe(true);
     // Las capas sin función no se clican
-    for (const t of ['MANDO_BRIDGE_FLOOR', 'MANDO_BRIDGE_SPACE', 'MANDO_BRIDGE_CABLE'])
+    for (const t of [
+      'MANDO_BRIDGE_FLOOR',
+      'MANDO_BRIDGE_SPACE',
+      'MANDO_BRIDGE_CABLE',
+      'MANDO_BRIDGE_DOOR',
+    ])
       expect(isMandoFurniture(t), t).toBe(false);
     expect(PUENTE.some((f) => /PALM|PLANT/.test(f.type))).toBe(false);
   });

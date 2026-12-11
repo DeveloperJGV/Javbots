@@ -7,6 +7,7 @@ import type {
   MandoTaller,
   OtraOficina,
 } from '../../../core/src/messages.js';
+import type { FurnitureInstance } from '../../../webview-ui/src/office/types.js';
 import { agendaStore } from '../../agenda/webview/agendaStore.js';
 import { connectionsStore } from '../../conexiones/webview/connectionsStore.js';
 import {
@@ -15,13 +16,16 @@ import {
   MANDO_DEFAULT_HELPERS,
   MANDO_GUIDE,
   MANDO_HELPER_TYPES,
+  MANDO_HELPER_VISITA_TYPES,
   MANDO_SPACE_WINDOW,
   MANDO_TAB_OF,
   MANDO_TABS,
   type MandoTab,
+  VISITA_MARGEN,
 } from './constants.js';
 import { ayudanteDeOtraOficina } from './otraOficinaAyudante.js';
 import { clearHelperState, type HelperId, setHelperState } from './personajes/estados.js';
+import { pedirGlobo } from './personajes/globo.js';
 import { CONSOLAS, datoConsola, type FuentesPuente, hoyLocal } from './puente/datos.js';
 import { type CieloVentana, letreroVentana } from './ventanaEspacio.js';
 
@@ -158,6 +162,12 @@ class MandoStore {
 
   /** Opens the panel for a clicked piece, on its part's tab. */
   openFor(type: string | undefined): void {
+    // A helper visiting another floor only says how it is: no panel, so the lock stays as it is
+    const visita = MANDO_HELPER_VISITA_TYPES[baseType(type)];
+    if (visita) {
+      pedirGlobo(visita);
+      return;
+    }
     // The bridge's agenda console opens the agenda's own panel (its room is down the bridge's door)
     if (baseType(type) === MANDO_CONSOLE_AGENDA) {
       this.close();
@@ -212,9 +222,27 @@ class MandoStore {
 export const mandoStore = new MandoStore();
 
 /** A piece that opens the panel: the guide, a helper, the main piece of a part of the floor or a bridge window. */
+/** A visiting helper walks, and runs when it leaves: a click anywhere on its box (and a little around) is on it. */
+export function tocaVisita(
+  f: Pick<FurnitureInstance, 'type' | 'x' | 'y' | 'sprite'>,
+  worldX: number,
+  worldY: number,
+): boolean {
+  if (!MANDO_HELPER_VISITA_TYPES[baseType(f.type)]) return false;
+  const m = VISITA_MARGEN;
+  const w = f.sprite[0]?.length ?? 0;
+  return (
+    worldX >= f.x - m &&
+    worldX < f.x + w + m &&
+    worldY >= f.y - m &&
+    worldY < f.y + f.sprite.length + m
+  );
+}
+
 export const isMandoFurniture = (type: string | undefined): boolean =>
   baseType(type) in MANDO_TAB_OF ||
   baseType(type) in MANDO_HELPER_TYPES ||
+  baseType(type) in MANDO_HELPER_VISITA_TYPES ||
   baseType(type) === MANDO_SPACE_WINDOW ||
   baseType(type) === MANDO_CONSOLE_AGENDA;
 
@@ -243,6 +271,9 @@ export function mandoHint(type: string, guia: string, cielo: CieloVentana = 'day
   if (base === MANDO_SPACE_WINDOW) return letreroVentana(cielo);
   const consola = CONSOLAS.find((k) => k.tipo === base);
   if (consola) return datoConsola(consola.rol, fuentesPuente()).texto;
+  // Visiting: only its name; what it has pending stays in the HQ
+  const visita = MANDO_HELPER_VISITA_TYPES[base];
+  if (visita) return mandoStore.get().ayudantes[visita];
   const helper = MANDO_HELPER_TYPES[base];
   if (helper) return mandoStore.ayudanteHint(helper);
   const tab = MANDO_TAB_OF[base];

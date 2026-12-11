@@ -9,12 +9,19 @@ import type {
   TableroConexiones,
 } from '../../../../core/src/messages.js';
 import { agendaStore } from '../../../agenda/webview/agendaStore.js';
+import { TALLER_BENCH_SLOTS, TALLER_SHELF_SLOTS } from '../../webview/constants.js';
+import { aparatoEn } from '../../webview/mandoFurniture.js';
 import { mandoStore } from '../../webview/mandoStore.js';
 import { escenaMando } from '../../webview/personajes/escena.js';
 import { Lienzo } from '../../webview/personajes/lienzo.js';
-import { aparatoEnPuente, capaPuente, repartoTaller } from '../../webview/puente/capa.js';
+import { capaPuente } from '../../webview/puente/capa.js';
+import {
+  GUIA_CUADRADO,
+  MAIN_CUADRADO as MAIN,
+  PARK_CUADRADO as PARK,
+} from '../../webview/puente/cuadrado.js';
 import { CONSOLAS, datoConsola, type FuentesPuente } from '../../webview/puente/datos.js';
-import { acomodaEstante, MAIN, pantallaGrande, PARK } from '../../webview/puente/dibujo.js';
+import { pantallaGrande } from '../../webview/puente/dibujo.js';
 
 const HOY = '2026-12-02';
 
@@ -139,21 +146,43 @@ describe('la consola grande', () => {
   });
 });
 
-describe('el taller de la maqueta', () => {
-  it('en el banco el primero por probar; los demás en el estante, cada uno con su clic', () => {
-    const { banco, estante } = repartoTaller(taller);
-    expect(banco?.id).toBe('p1');
-    expect(estante.map((a) => a.id)).toEqual(['r1', 't1']);
-    for (const d of acomodaEstante(estante))
-      expect(aparatoEnPuente('MANDO_SHOP_SHELF', d.x + 1, d.y + 1, taller)).toBe(d.de.id);
-    expect(aparatoEnPuente('MANDO_SHOP_BENCH', 165, 89, taller)).toBe('p1');
-    expect(aparatoEnPuente('MANDO_SHOP_BENCH', 180, 105, taller)).toBeNull();
+describe('el Taller, cuarto propio', () => {
+  it('en el banco lo que falta probar; lo demás en el estante, cada uno con su clic', () => {
+    const [bx, by] = TALLER_BENCH_SLOTS[0];
+    const [cx, cy] = TALLER_BENCH_SLOTS[1];
+    expect(aparatoEn('MANDO_WORKBENCH', bx + 1, by + 1, taller)).toBe('p1');
+    expect(aparatoEn('MANDO_WORKBENCH', cx + 1, cy + 1, taller)).toBe('t1');
+    const [sx, sy] = TALLER_SHELF_SLOTS[0];
+    const [tx, ty] = TALLER_SHELF_SLOTS[1];
+    expect(aparatoEn('MANDO_SHELF', sx + 1, sy + 1, taller)).toBe('r1');
+    expect(aparatoEn('MANDO_SHELF', tx + 1, ty + 1, taller)).toBeNull();
+    expect(aparatoEn('MANDO_WORKBENCH', 47, 31, taller)).toBeNull();
+  });
+  it('la capa ya no trae su propio taller ni su pantalla de pared', () => {
+    const capa = capaPuente({
+      o: { x: 0, y: 0 },
+      t: 0,
+      fuentes: {},
+      hora: '09:41',
+      avisando: false,
+      candado: null,
+      cable: null,
+    });
+    const tipos = capa.map((f) => f.type);
+    for (const t of [
+      'MANDO_SHOP_SHELF',
+      'MANDO_SHOP_BENCH',
+      'MANDO_WALL_SCREEN',
+      'MANDO_SPACE_WINDOW',
+    ])
+      expect(tipos).not.toContain(t);
+    expect(tipos).toContain('MANDO_BRIDGE_DOOR');
   });
 });
 
 describe('el guía y los ayudantes en el Puente', () => {
   beforeEach(() => mandoStore.close());
-  it('el tubo y los ayudantes quedan donde los pone la maqueta', () => {
+  it('el tubo queda al centro del Puente y los ayudantes junto a sus consolas', () => {
     const o = { x: 160, y: 0 };
     const e = escenaMando({
       ancla: { x: 208, y: 16, zY: 80 },
@@ -165,7 +194,7 @@ describe('el guía y los ayudantes en el Puente', () => {
       puente: o,
     });
     const [g, a, b] = e.instancias;
-    expect([g.x, g.y]).toEqual([o.x + 51, o.y + 22]);
+    expect([g.x, g.y]).toEqual([o.x + GUIA_CUADRADO.x, o.y + GUIA_CUADRADO.y]);
     expect(a.zY).toBe(o.y + PARK.a.y);
     expect(b.zY).toBe(o.y + PARK.b.y);
   });

@@ -56,14 +56,16 @@ y correrlo dos veces da lo mismo. Con la oficina cerrada:
 
 ## El Puente
 
-El Puente es una capa de 12 x 9 losetas (192 x 144 px) que la oficina dibuja en vivo desde `webview/puente/`, con la
-paleta «Puente» y `PUENTE_MAQUETA` de `webview/constants.ts`. Su esquina es la pieza `MANDO_BRIDGE` del plano; el
-plano solo dice por dónde se camina (lo demás es vacío). Tiene:
+El Puente es un cuarto cuadrado del plano (`arte/plano.cjs`, 25 x 24 losetas): muros azules como el resto de la
+oficina, con Proyectos a la izquierda, el Taller a la derecha (los dos con puerta al Puente) y la Agenda abajo. Se
+entra por el vestíbulo, entre el Puente y la Agenda. Su piso y sus consolas los dibuja la oficina en vivo
+(`webview/puente/cuadrado.ts`, con las funciones de dibujo de `puente/dibujo.ts` y la paleta «Puente» de
+`webview/constants.ts`); la esquina de esa capa es la pieza `MANDO_BRIDGE` del plano. Bajo cada consola la loseta
+queda vacía: no se camina por encima. Tiene:
 
-- **El octágono**, con estrellas afuera; el espacio sigue en todas las losetas vacías del piso.
-- **Dos ventanas** con estrellas que titilan y **la pantalla de la pared**, con los renglones de hoy de «Qué viene»
-  (lo discreto es una viñeta sola; con el candado abierto, en magenta).
-- **El tubo del guía** en su sitio y la consola de cada ayudante, su casa (el que flota en la de en medio de la
+- **El piso**: cuadrícula, el anillo alrededor del guía y el octágono de antes dibujado en el piso.
+- **Dos ventanas** con el cielo de afuera y **el tablero de «Qué viene»** en el muro de arriba (muebles del plano).
+- **El guía en su tubo**, al centro, y la consola de cada ayudante, su casa (el que flota en la de en medio de la
   izquierda, el de ruedas en la de en medio de la derecha); el de ruedas se conecta con un cable al enchufe del piso
   cuando trabaja parado en ella. Los dos pasean por el piso (ver «Los ayudantes pasean»).
 - **Seis consolas**, cada una con su dato vivo (`puente/datos.ts`): Lista (para hoy y vencidas), Qué viene (lo de
@@ -72,16 +74,19 @@ plano solo dice por dónde se camina (lo demás es vacío). Tiene:
   Un clic abre su pestaña; la de la Agenda abre el panel de la Agenda.
 - **La consola grande** de abajo: la hora de la oficina en puntos (los dos puntos parpadean) y, con el candado
   abierto, lo que le queda. Abre la Lista.
-- **El taller**, a la derecha: estante, tablero de herramientas, banco con lámpara y el letrero «TALLER».
+- **La puerta del vestíbulo** con su luz y el letrero «HQ», en la cara del muro de abajo. Las columnas 10-11 de las
+  filas 15-16 del vestíbulo (y el muro de arriba de ellas) quedan libres para el elevador; en las columnas 8-9 ya
+  sube el mapa de la semana.
 
-Las animaciones van a 80 ms por cuadro, como la maqueta. Con el movimiento reducido del sistema se quedan en un cuadro;
-sin partículas, el guía no suelta chispas. La puerta de Proyectos queda donde la maqueta tenía el elevador y la de
-la Agenda bajo el paso de abajo, junto a la consola grande, que no se mueve.
+Las animaciones van a 80 ms por cuadro. Con el movimiento reducido del sistema se quedan en un cuadro; sin
+partículas, el guía no suelta chispas.
 
-Un plano guardado de antes (`~/.pixel-agents/layout~mando.json`, 37 x 21) no se cambia solo. Con la oficina cerrada:
-`node features/mando/arte/puente-migrar.cjs <ruta>/layout~mando.json`. Proyectos se queda como está, la Agenda se
-recorre 3 columnas con sus muebles, el Puente y el taller de antes salen (dice qué muebles salieron) y llega el
-Puente nuevo. Deja el original en `.antes-maqueta` la primera vez; correrlo dos veces da lo mismo.
+Un plano guardado (`~/.pixel-agents/layout~mando.json`) no se cambia solo. Con la oficina cerrada:
+`node features/mando/arte/hq-a-migrar.cjs [--ver] <ruta>/layout~mando.json`. Uno del Puente octágono (25 x 21) pasa
+al Puente cuadrado; uno de antes (37 x 21) pasa primero por `puente-migrar.cjs`. Los muebles que no son de fábrica no
+tienen dónde caer: no se pasan y el script dice cuáles y dónde estaban, para ponerlos con el editor. Deja el original
+en `.antes-hq-a` la primera vez; correrlo dos veces da lo mismo. Con `--ver` solo dice qué haría. Si también hace
+falta mudar la Agenda (`agenda-migrar.cjs`), va antes; y este, antes de cualquier migración del elevador.
 
 Las pestañas del panel se explican abajo.
 
@@ -169,9 +174,9 @@ las raíces, y nunca se escribe en un proyecto ni en una nota. El texto de los p
 
 ## El ambiente de abajo
 
-Los cuartos que no son el Puente se ven como sótano: muros de concreto, luz baja y lámparas cálidas. Es una capa que
-se pinta encima (`webview/puente/ambiente.ts`); no cambia el plano guardado. Para quitarlo: `AMBIENTE_BASE = false` en
-`webview/constants.ts` y volver a compilar.
+Hay una capa de sótano para los cuartos que no son el Puente (muros de concreto, luz baja y lámparas cálidas,
+`webview/puente/ambiente.ts`). Con el Puente cuadrado está apagada (`AMBIENTE_BASE = false` en `webview/constants.ts`):
+los muros son los azules de la oficina. Para prenderla, `true` y volver a compilar.
 
 ## Los personajes
 
@@ -212,8 +217,11 @@ el dueño y las mascotas (en el Puente, el plano ya deja vacío lo que está pin
   otro piso aparecen ahí, en un tramado que se va llenando.
 - **Al andar**, el que flota sube y baja más, ladea la cabeza y deja una estela; el de ruedas gira las ruedas, mira
   hacia donde va y sus Javbots lo siguen por detrás.
-- **En la azotea** son de visita: no responden al cursor ni al clic, para que un clic arriba no abra el panel del HQ
-  saltándose el candado del elevador.
+- **En la azotea** son de visita: al pasar el cursor solo dicen su nombre, y un clic no abre el panel del HQ (no se
+  salta el candado del elevador). Les saca un **globito** unos segundos (`webview/personajes/globo.ts`,
+  `GLOBO_SEG`): «Tengo algo pendiente» si tienen un aviso, sin decir qué es, o «Todo en orden». Funciona también
+  mientras uno con aviso camina a la salida para bajar a su consola; a uno en movimiento se le atina con su caja y
+  `VISITA_MARGEN` pixeles alrededor.
 - Con el movimiento reducido del sistema se quedan quietos.
 
 Para ajustar a ojo, al final de `webview/constants.ts`: `AYUDANTES_TURNO_AZOTEA`, `PASEO_VELOCIDAD`, `PASEO_PRISA`,
@@ -221,8 +229,8 @@ Para ajustar a ojo, al final de `webview/constants.ts`: `AYUDANTES_TURNO_AZOTEA`
 
 ## Taller
 
-En el Puente, el banco tiene el primer aparato por probar y el estante los demás, cada uno con la forma y el color de su
-tipo (`TALLER_FORMAS`); un clic en un aparato abre su ficha.
+El Taller es un cuarto con puerta, a la derecha del Puente. Su banco tiene los aparatos por probar (hasta 4) y el
+estante los demás (hasta 9), cada uno con el ícono de su tipo; un clic en un aparato abre su ficha.
 
 El inventario de aparatos (computadoras, placas, teléfonos, audio, red, capturadoras, cámaras, sensores y otros), en
 `~/.pixel-agents/taller.json`:
@@ -268,7 +276,9 @@ El inventario de aparatos (computadoras, placas, teléfonos, audio, red, captura
 - `arte/iconos.py`: dibuja un ícono de 8x8 por tipo de aparato en `webview/tallerIconos.ts` (sus colores están
   en `webview/constants.ts`). `python features/mando/arte/iconos.py [muestra.png]`.
 - `arte/plano.cjs`: arma el plano del piso en `planos/piso.json`. `node features/mando/arte/plano.cjs`.
-- `arte/puente-migrar.cjs`: pasa un `layout~mando.json` guardado al Puente (ver «El Puente»).
+- `arte/hq-a-migrar.cjs`: pasa un `layout~mando.json` guardado al Puente cuadrado (ver «El Puente»).
+- `arte/puente-migrar.cjs`: pasa uno de antes del Puente octágono (37 x 21) al octágono; `hq-a-migrar.cjs` lo usa.
+- `arte/antes/piso-octagono-25x21.json`: el plano del Puente octágono, para que las migraciones lo reconozcan.
 - `arte/agenda-migrar.cjs`: muda la Agenda en planos guardados de los dos pisos (ver «La Agenda»).
 - `core/`: la marca, las repeticiones, duplicados y la fusión de cambios; puro y sin dependencias.
 - `server/`: declara el piso (`mando`, nivel 2, botón «HQ»), sincroniza la lista (`mandoLista.ts`) con el cliente

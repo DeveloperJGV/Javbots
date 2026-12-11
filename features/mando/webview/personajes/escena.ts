@@ -1,13 +1,14 @@
 import type { MandoLista } from '../../../../core/src/messages.js';
 import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
 import {
+  MANDO_GLOBO,
   MANDO_GUIDE,
   MANDO_HELPER_A,
   MANDO_HELPER_B,
   MANDO_HELPER_VISITA_A,
   MANDO_HELPER_VISITA_B,
 } from '../constants.js';
-import { PARK } from '../puente/dibujo.js';
+import { GUIA_CUADRADO, PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { drawFlotante, drawJavbot, drawRodante } from './ayudantes.js';
 import {
   type AgenteResumen,
@@ -20,6 +21,7 @@ import {
   rodantePose,
   tareasVencidas,
 } from './estados.js';
+import { fraseGlobo, GLOBO_H, globoSprite } from './globo.js';
 import { GUIA_H, guiaSprite } from './guia.js';
 import { Lienzo } from './lienzo.js';
 import type { PoseAyudante } from './paseo.js';
@@ -35,9 +37,9 @@ export const CUADRO_SEC = 0.08;
 /** Cuánto mueve la boca el guía al abrir su panel. */
 export const GUIA_HABLA_SEC = 1.8;
 
-/** En el Puente: dónde empieza el sprite del guía en la capa de la maqueta y la profundidad de su plataforma. */
-const PUENTE_GUIA: readonly [number, number] = [51, 22];
-const PUENTE_GUIA_Z = 88;
+/** En el Puente: dónde empieza el sprite del guía en la capa y la profundidad de su plataforma. */
+const PUENTE_GUIA: readonly [number, number] = [GUIA_CUADRADO.x, GUIA_CUADRADO.y];
+const PUENTE_GUIA_Z = GUIA_CUADRADO.z;
 
 /** Medidas de la pieza del guía en el plano (48 x 64): el sprite vivo apoya su base en la misma orilla de abajo. */
 const PIEZA_GUIA_H = 64;
@@ -96,6 +98,8 @@ export interface EscenaEntrada {
   poses?: Record<HelperId, PoseAyudante | null>;
   /** Fuera del HQ (la azotea): se ven, pero un clic no abre el panel del HQ. */
   visita?: boolean;
+  /** De visita: quién tiene su globito abierto (personajes/globo.ts). */
+  globos?: Record<HelperId, boolean>;
 }
 
 export interface Escena {
@@ -212,6 +216,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
     e.chispas ?? true,
     e.poses ?? null,
     e.visita ?? false,
+    e.visita ? (e.globos ?? null) : null,
   ]);
   if (ultima?.clave === clave) return ultima.escena;
 
@@ -221,7 +226,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
   let parado: Record<HelperId, { x: number; y: number }> | null = null;
   if (e.ancla) {
     const { x, y, zY } = e.ancla;
-    // En el Puente de la maqueta: el tubo en su lugar (su sprite empieza en 51, 22) y los ayudantes estacionados
+    // En el Puente: el tubo al centro y los ayudantes estacionados
     const gx = o ? o.x + PUENTE_GUIA[0] : x;
     const gy = o ? o.y + PUENTE_GUIA[1] : y + PIEZA_GUIA_H - GUIA_H;
     parado = {
@@ -273,6 +278,27 @@ export function escenaMando(e: EscenaEntrada): Escena {
       zY: rb.y,
     });
   }
+  // De visita, un clic les abre un globito: si tienen algo pendiente o si todo está en orden
+  if (e.visita)
+    for (const id of ['a', 'b'] as const) {
+      const cuerpo = instancias.find(
+        (f) => f.type === (id === 'a' ? MANDO_HELPER_VISITA_A : MANDO_HELPER_VISITA_B),
+      );
+      if (!e.globos?.[id] || !cuerpo) continue;
+      const sprite = globoSprite(fraseGlobo(ayudantes[id].estado));
+      const tope = Math.max(
+        0,
+        cuerpo.sprite.findIndex((fila) => fila.some((c) => c !== '')),
+      );
+      const pies = id === 'a' ? fa : rb;
+      instancias.push({
+        type: MANDO_GLOBO,
+        sprite,
+        x: Math.round((pies?.x ?? cuerpo.x) - sprite[0].length / 2),
+        y: cuerpo.y + tope - GLOBO_H - 1,
+        zY: Number.MAX_SAFE_INTEGER,
+      });
+    }
   const escena = { instancias, ayudantes };
   ultima = { clave, escena };
   return escena;

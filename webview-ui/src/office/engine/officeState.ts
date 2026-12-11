@@ -57,7 +57,11 @@ import {
   aparatoEn,
   applyMandoFurniture,
 } from '../../../../features/mando/webview/mandoFurniture.js';
-import { isMandoFurniture, mandoStore } from '../../../../features/mando/webview/mandoStore.js';
+import {
+  isMandoFurniture,
+  mandoStore,
+  tocaVisita,
+} from '../../../../features/mando/webview/mandoStore.js';
 import { mandoVivos } from '../../../../features/mando/webview/personajes/vivo.js';
 import {
   applyMusicFurniture,
@@ -1645,9 +1649,10 @@ export class OfficeState {
 
   /** The HQ piece (the guide or a part's main piece) under a world point, or null (features/mando). */
   mandoFurnitureAt(worldX: number, worldY: number): string | null {
-    const hit = this.furniture.find(
-      (f) => isMandoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY),
-    );
+    const hit =
+      this.furniture.find((f) => isMandoFurniture(f.type) && hitsPaintedPixel(f, worldX, worldY)) ??
+      // A visiting helper walks (or runs out): its whole box and a little more, so a click does not miss it
+      this.furniture.find((f) => tocaVisita(f, worldX, worldY));
     return hit?.type ?? null;
   }
 

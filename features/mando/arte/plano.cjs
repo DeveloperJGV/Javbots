@@ -1,15 +1,15 @@
-// Plano del piso HQ (features/mando): el Puente de la maqueta, con Proyectos a su izquierda y la Agenda abajo.
-//   fila de arriba:  Proyectos (cols 0-9) | Puente (cols 10-21: el octágono y, a su derecha, el taller)
-//   abajo:                  Agenda (cols 6-24, desde la fila 10)
-// El Puente lo dibuja la oficina como la maqueta, pixel por pixel (webview/puente): una capa de 12 x 9 losetas cuya
-// esquina es la pieza MANDO_BRIDGE. Aquí solo va por dónde se camina: las losetas del piso del octágono, del paso al
-// taller y del pasillo del taller; lo demás (muros, consolas, el tubo del guía, el estante y el banco) es vacío. Se
-// camina por el centro de cada loseta, así que una loseta es piso si su centro cae en piso de la maqueta y ningún
-// mueble la ocupa.
-// Proyectos: el cuarto de siempre; su puerta da al Puente por donde la maqueta tenía el elevador (fila 4). Agenda: el
-// cuarto de siempre (19 x 11, sus muebles a la misma distancia de su puerta); su puerta queda bajo el paso de abajo del
-// Puente (columna 16), al lado de la consola grande, que no se mueve.
-// El taller ya no es un cuarto aparte: es el de la maqueta, a la derecha del octágono.
+// Plano del piso HQ (features/mando): el Puente cuadrado.
+//   arriba:   Proyectos (cols 0-6) | Puente (cols 6-18, filas 1-14) | Taller (cols 18-24)
+//   en medio: el vestíbulo (cols 7-17, filas 14-17), por donde se entra; entre el Puente y la sala de abajo
+//   abajo:    la Agenda (cols 4-20, filas 17-23), con su consola y el reproductor
+// El Puente es un cuarto con muros de la oficina en azul. Su piso lo dibuja la oficina en vivo (webview/puente): la
+// cuadrícula, el anillo y el octágono dibujados en el piso, las seis consolas alrededor del guía y la consola grande
+// con la hora. Esa capa empieza en la pieza MANDO_BRIDGE (la esquina de adentro del Puente). Aquí solo va por dónde se
+// camina: bajo cada consola la loseta queda vacía (se camina por el centro de cada loseta; una consola ocupa la loseta
+// cuyo centro cae en ella). Las medidas de las consolas son las de webview/puente/dibujo.ts (una prueba lo revisa).
+// El Taller es un cuarto con puerta al Puente; su banco y su estante enseñan los aparatos.
+// En el vestíbulo, las columnas 10-11 de las filas 15-16 (y el muro de arriba de ellas) quedan libres: es el lugar del
+// elevador.
 // Uso: node features/mando/arte/plano.cjs [salida.json]   (por defecto features/mando/planos/piso.json)
 'use strict';
 const fs = require('fs');
@@ -17,131 +17,132 @@ const path = require('path');
 
 const WALL = 0;
 const VOID = 255;
-const ROOM_ROWS = 11;
-// Paleta del piso (acero azul frío, distinta del Frasco y de la Agenda cálida)
-const WALL_COLOR = { h: 212, s: 22, b: -32, c: -5 };
-// El piso de debajo del Puente (no se ve: la capa de la maqueta lo tapa) y el del paso a la Agenda, en su azul
-const PUENTE_FLOOR = { h: 222, s: 55, b: -84, c: -67 };
 const COLS = 25;
-const ROWS = 21;
-// El Puente: su esquina y lo que mide en losetas
-const PUENTE = { c: 10, r: 0, w: 12, h: 9 };
-// Las losetas del Puente donde se camina (columna dentro del Puente, por fila). Fila 4: el paso de Proyectos (0), el
-// octágono, el paso al taller (9) y el pasillo del taller (10, 11). Fila 8: el paso de abajo, a la Agenda.
-const PISO_PUENTE = [
-  [],
-  [1, 2, 6, 7],
-  [1, 2, 6, 7, 8],
-  [1, 6, 8],
-  [0, 1, 2, 6, 7, 8, 9, 10, 11],
-  [2, 3, 4, 5, 6, 8],
-  [1, 2, 3, 4, 5, 6, 7, 8],
-  [1, 3, 4, 5, 6],
-  [6],
+const ROWS = 24;
+const MURO = { h: 222, s: 45, b: -96, c: -35 };
+const PISO = {
+  puente: { type: 5, color: { h: 222, s: 55, b: -84, c: -67 } },
+  proyectos: { type: 3, color: { h: 222, s: 22, b: -26, c: 0 } },
+  taller: { type: 6, color: { h: 28, s: 38, b: -30, c: -60 } },
+  vestibulo: { type: 4, color: { h: 215, s: 25, b: -66, c: -30 } },
+  agenda: { type: 5, color: { h: 196, s: 20, b: -30, c: 0 } },
+};
+// Los cuartos: sus muros (c0..c1, r0..r1); adentro, su piso
+const CUARTOS = {
+  puente: { c0: 6, r0: 1, c1: 18, r1: 14 },
+  proyectos: { c0: 0, r0: 1, c1: 6, r1: 11 },
+  taller: { c0: 18, r0: 1, c1: 24, r1: 11 },
+  vestibulo: { c0: 7, r0: 14, c1: 17, r1: 17 },
+  agenda: { c0: 4, r0: 17, c1: 20, r1: 23 },
+};
+// Puertas: Proyectos y Taller al Puente (fila 6), el vestíbulo al Puente y a la Agenda (columna 12)
+const PUERTAS = [
+  { c: 6, r: 6, piso: PISO.puente },
+  { c: 18, r: 6, piso: PISO.puente },
+  { c: 12, r: 14, piso: PISO.puente },
+  { c: 12, r: 17, piso: PISO.agenda },
 ];
-const ROOMS = {
-  proyectos: { c0: 0, c1: 9, r0: 0, floor: { type: 3, color: { h: 222, s: 22, b: -26, c: 0 } } },
-  agenda: { c0: 6, c1: 24, r0: 10, floor: { type: 2, color: { h: 196, s: 20, b: -30, c: 0 } } },
-};
-// Puertas: la de Proyectos al Puente (fila 4) y la de la Agenda (columna 16, bajo el paso de abajo del Puente)
-const PROYECTOS_DOOR = { c: 9, r: 4 };
-const DOWN_DOOR_COL = PUENTE.c + 6;
-const DOORMAT = {
-  variant: 0,
-  color: { h: 210, s: 20, b: -55, c: 0 },
-  accentColor: { h: 190, s: 70, b: 0, c: 0 },
-};
-// Tapete bajo la consola de la Agenda, en el azul del anillo del Puente (PUENTE.ring)
-const RUG = {
-  variant: 0,
-  color: { h: 216, s: 55, b: -66, c: 0 },
-  accentColor: { h: 205, s: 70, b: -30, c: 0 },
-};
+// La capa del Puente: su esquina (adentro del muro) y las cajas de las consolas en pixeles de la capa
+// (x, y, ancho, alto de lo que ocupa en el piso), como las dibuja webview/puente/dibujo.ts
+const PUENTE_CAPA = { c: 7, r: 2 };
+const CONSOLAS = [
+  [22, 40],
+  [12, 72],
+  [22, 104],
+  [136, 40],
+  [146, 72],
+  [136, 104],
+].map(([x, y]) => ({ x, y: y - 4, w: 18, h: 17 }));
+const CONSOLA_GRANDE = { x: 74, y: 138 - 4, w: 29, h: 16 };
+// El lugar del elevador (lo pone otra obra): libre y caminable
+const ELEVADOR = { c: 10, r: 15, w: 2, h: 2 };
 
-// Áreas (rótulos y colores): el texto que ve el usuario
 const AREAS = {
   mando: { label: 'Mando', color: '#3fd8f0' },
   proyectos: { label: 'Proyectos', color: '#6fa8ff' },
   taller: { label: 'Taller', color: '#ff8a3d' },
   agenda: { label: 'Agenda', color: '#00d2d3' },
 };
+const AREA_DE = {
+  puente: 'mando',
+  vestibulo: 'mando',
+  proyectos: 'proyectos',
+  taller: 'taller',
+  agenda: 'agenda',
+};
 
 const tiles = Array(COLS * ROWS).fill(VOID);
 const tileColors = Array(COLS * ROWS).fill(null);
 const areaTiles = Array(COLS * ROWS).fill(null);
-const carpetTiles = Array(COLS * ROWS).fill(null);
-const at = (r, c) => r * COLS + c;
-const set = (c0, c1, r0, r1, type, color) => {
-  for (let r = r0; r <= r1; r++)
-    for (let c = c0; c <= c1; c++) {
-      tiles[at(r, c)] = type;
-      tileColors[at(r, c)] = color;
+const at = (c, r) => r * COLS + c;
+
+for (const [nombre, k] of Object.entries(CUARTOS)) {
+  const piso = PISO[nombre];
+  for (let r = k.r0; r <= k.r1; r++)
+    for (let c = k.c0; c <= k.c1; c++) {
+      const i = at(c, r);
+      if (r === k.r0 || r === k.r1 || c === k.c0 || c === k.c1) {
+        if (tiles[i] === VOID || tiles[i] === WALL) {
+          tiles[i] = WALL;
+          tileColors[i] = MURO;
+        }
+      } else {
+        tiles[i] = piso.type;
+        tileColors[i] = piso.color;
+        areaTiles[i] = AREAS[AREA_DE[nombre]].label;
+      }
     }
-};
-const area = (c0, c1, r0, r1, name) => {
-  for (let r = r0; r <= r1; r++)
-    for (let c = c0; c <= c1; c++) if (tiles[at(r, c)] !== WALL) areaTiles[at(r, c)] = AREAS[name].label;
-};
-
-// Proyectos y Agenda: piso y sus tres paredes (arriba, izquierda, derecha)
-for (const room of Object.values(ROOMS)) {
-  set(room.c0 + 1, room.c1 - 1, room.r0 + 2, room.r0 + ROOM_ROWS - 2, room.floor.type, room.floor.color);
-  set(room.c0, room.c1, room.r0 + 1, room.r0 + 1, WALL, WALL_COLOR);
-  set(room.c0, room.c0, room.r0 + 1, room.r0 + ROOM_ROWS - 2, WALL, WALL_COLOR);
-  set(room.c1, room.c1, room.r0 + 1, room.r0 + ROOM_ROWS - 2, WALL, WALL_COLOR);
 }
-area(1, 8, 2, 9, 'proyectos');
-area(ROOMS.agenda.c0 + 1, ROOMS.agenda.c1 - 1, ROOMS.agenda.r0 + 2, ROOMS.agenda.r0 + 9, 'agenda');
-
-// El Puente: solo sus losetas de piso (el octágono es «Mando»; el paso y el pasillo del taller, «Taller»)
-PISO_PUENTE.forEach((cols, r) => {
-  for (const c of cols) {
-    set(PUENTE.c + c, PUENTE.c + c, PUENTE.r + r, PUENTE.r + r, 5, PUENTE_FLOOR);
-    areaTiles[at(PUENTE.r + r, PUENTE.c + c)] = AREAS[c >= 9 ? 'taller' : 'mando'].label;
-  }
-});
-
-// Bajo el tubo: la pieza del guía (3 x 4, sus dos filas de abajo la pisan) ocupa ese piso; nadie pasa por ahí
-for (let r = 3; r <= 4; r++)
-  for (let c = 3; c <= 5; c++) {
-    set(PUENTE.c + c, PUENTE.c + c, PUENTE.r + r, PUENTE.r + r, 5, PUENTE_FLOOR);
-    areaTiles[at(PUENTE.r + r, PUENTE.c + c)] = AREAS.mando.label;
-  }
-
-// Puerta de Proyectos al Puente, con tapete
-tiles[at(PROYECTOS_DOOR.r, PROYECTOS_DOOR.c)] = ROOMS.proyectos.floor.type;
-tileColors[at(PROYECTOS_DOOR.r, PROYECTOS_DOOR.c)] = ROOMS.proyectos.floor.color;
-carpetTiles[at(PROYECTOS_DOOR.r, PROYECTOS_DOOR.c)] = DOORMAT;
-// Puerta del Puente a la Agenda: la franja vacía y la pared de la Agenda, en el azul del Puente; tapete en la pared
-for (const r of [ROOMS.agenda.r0 - 1, ROOMS.agenda.r0, ROOMS.agenda.r0 + 1]) {
-  tiles[at(r, DOWN_DOOR_COL)] = 5;
-  tileColors[at(r, DOWN_DOOR_COL)] = PUENTE_FLOOR;
+for (const p of PUERTAS) {
+  tiles[at(p.c, p.r)] = p.piso.type;
+  tileColors[at(p.c, p.r)] = p.piso.color;
+  areaTiles[at(p.c, p.r)] = AREAS.mando.label;
 }
-carpetTiles[at(ROOMS.agenda.r0 + 1, DOWN_DOOR_COL)] = DOORMAT;
 
-// La Agenda: el puesto de la consola a la izquierda de la puerta, bajo el mapa de la semana; a la derecha, la lista de
-// tareas y el reloj, con el reproductor debajo. La columna de la puerta (AG.c + 10) queda libre de arriba abajo.
-const AG = { c: ROOMS.agenda.c0, r: ROOMS.agenda.r0 };
-const AGENDA_RUG = { c0: AG.c + 4, c1: AG.c + 8, r0: AG.r + 3, r1: AG.r + 6 };
-for (let r = AGENDA_RUG.r0; r <= AGENDA_RUG.r1; r++)
-  for (let c = AGENDA_RUG.c0; c <= AGENDA_RUG.c1; c++) carpetTiles[at(r, c)] = RUG;
+// Bajo las consolas del Puente: vacío (la capa las dibuja; nadie camina por encima)
+for (const k of [...CONSOLAS, CONSOLA_GRANDE])
+  for (let r = CUARTOS.puente.r0 + 1; r < CUARTOS.puente.r1; r++)
+    for (let c = CUARTOS.puente.c0 + 1; c < CUARTOS.puente.c1; c++) {
+      const x = (c - PUENTE_CAPA.c) * 16 + 8;
+      const y = (r - PUENTE_CAPA.r) * 16 + 8;
+      if (x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h) {
+        tiles[at(c, r)] = VOID;
+        tileColors[at(c, r)] = null;
+        areaTiles[at(c, r)] = null;
+      }
+    }
 
-// La marca del Puente (su capa empieza ahí) y el guía: su pieza marca el tubo, en el centro de arriba del octágono
+for (let r = ELEVADOR.r; r < ELEVADOR.r + ELEVADOR.h; r++)
+  for (let c = ELEVADOR.c; c < ELEVADOR.c + ELEVADOR.w; c++)
+    if (tiles[at(c, r)] === VOID || tiles[at(c, r)] === WALL)
+      throw new Error(`el lugar del elevador no es piso: ${c},${r}`);
+
 const furniture = [
-  ['mando-puente', 'MANDO_BRIDGE', PUENTE.c, PUENTE.r],
-  ['mando-guia', 'MANDO_GUIDE', PUENTE.c + 3, PUENTE.r + 1],
+  // La marca del Puente (su capa empieza ahí) y el guía, al centro
+  ['mando-puente', 'MANDO_BRIDGE', PUENTE_CAPA.c, PUENTE_CAPA.r],
+  ['mando-guia', 'MANDO_GUIDE', 11, 4],
+  ['mando-ventana-1', 'MANDO_SPACE_WINDOW', 8, 0],
+  ['mando-tablero', 'MANDO_UPCOMING_BOARD', 11, 0],
+  ['mando-ventana-2', 'MANDO_SPACE_WINDOW', 15, 0],
   // Proyectos
-  ['mando-mesa-planos', 'MANDO_PLAN_TABLE', 4, 5],
-  ['mando-kanban', 'PROYECTOS_KANBAN', 3, 0],
+  ['mando-kanban', 'PROYECTOS_KANBAN', 1, 0],
   ['mando-archivero', 'PROYECTOS_FILE_CABINET', 1, 2],
-  ['mando-archivero-2', 'MANDO_FILE_CABINET', 7, 2],
-  ['mando-planta-3', 'PLANT', 1, 8],
+  ['mando-archivero-2', 'MANDO_FILE_CABINET', 4, 2],
+  ['mando-mesa-planos', 'MANDO_PLAN_TABLE', 2, 5],
+  ['mando-planta-3', 'PLANT', 1, 9],
+  // Taller
+  ['mando-banco', 'MANDO_WORKBENCH', 19, 1],
+  ['mando-estante', 'MANDO_SHELF', 22, 1],
+  ['mando-taller-banco', 'LAB_STOOL', 20, 4],
+  ['mando-taller-gato', 'FLOOR_JACK', 21, 4],
+  ['mando-taller-impresora', 'CEREBRO_PRINTER', 19, 6],
+  ['mando-taller-rack', 'FREELANCE_RACK', 22, 7],
   // Agenda (los uid de siempre: un plano guardado los reconoce)
-  ['agenda-mapa', 'AGENDA_WEEK_MAP', AG.c + 4, AG.r],
-  ['agenda-consola', 'AGENDA_CONSOLE', AG.c + 5, AG.r + 3],
-  ['agenda-tareas', 'AGENDA_TASKS', AG.c + 13, AG.r],
-  ['agenda-reloj', 'MANDO_CLOCK', AG.c + 15, AG.r + 1],
-  ['agenda-reproductor', 'JUKEBOX_CLASSIC', AG.c + 14, AG.r + 3],
+  ['agenda-mapa', 'AGENDA_WEEK_MAP', 6, 16],
+  ['agenda-reloj', 'MANDO_CLOCK', 10, 17],
+  ['agenda-tareas', 'AGENDA_TASKS', 16, 16],
+  ['agenda-consola', 'AGENDA_CONSOLE', 7, 19],
+  ['agenda-reproductor', 'JUKEBOX_CLASSIC', 17, 19],
 ].map(([uid, type, col, row]) => ({ uid, type, col, row }));
 
 const layout = {
@@ -153,7 +154,6 @@ const layout = {
   furniture,
   areas: Object.values(AREAS),
   areaTiles,
-  carpetTiles,
 };
 const out = process.argv[2] ?? path.join(__dirname, '..', 'planos', 'piso.json');
 fs.mkdirSync(path.dirname(out), { recursive: true });

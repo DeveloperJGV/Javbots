@@ -77,10 +77,11 @@ export const MANDO_TABS: readonly MandoTabInfo[] = [
   },
 ];
 
-/* ============================ el Puente de la maqueta ============================ */
+/* ============================ el Puente ============================ */
 /**
- * El Puente se dibuja como en la maqueta, pixel por pixel (puente/dibujo.ts): una capa propia del piso HQ de 192x144
- * (12x9 losetas) cuya esquina marca la pieza MANDO_BRIDGE del plano. Caminar y chocar siguen siendo por losetas.
+ * El Puente es un cuarto cuadrado del plano; su piso y sus consolas los dibuja una capa propia (puente/cuadrado.ts,
+ * con las funciones de dibujo de puente/dibujo.ts) cuya esquina marca la pieza MANDO_BRIDGE. Caminar y chocar siguen
+ * siendo por losetas.
  */
 export const MANDO_BRIDGE = 'MANDO_BRIDGE';
 /** Las seis consolas alrededor del guía (vivas, no del plano) y la consola grande de abajo. */
@@ -91,14 +92,11 @@ export const MANDO_CONSOLE_CONEXIONES = 'MANDO_CONSOLE_CONEXIONES';
 export const MANDO_CONSOLE_TALLER = 'MANDO_CONSOLE_TALLER';
 export const MANDO_CONSOLE_AGENDA = 'MANDO_CONSOLE_AGENDA';
 export const MANDO_MAIN_CONSOLE = 'MANDO_MAIN_CONSOLE';
-/** La pantalla ancha de arriba (qué viene), el taller de la derecha (estante con aparatos, y banco con lámpara). */
-export const MANDO_WALL_SCREEN = 'MANDO_WALL_SCREEN';
-export const MANDO_SHOP_SHELF = 'MANDO_SHOP_SHELF';
-export const MANDO_SHOP_BENCH = 'MANDO_SHOP_BENCH';
-/** Las capas sin clic: el fondo (piso, muros, estrellas), las estrellas de afuera y el cable del ayudante de ruedas. */
+/** Las capas sin clic: el piso, la roca de afuera, el cable del ayudante de ruedas y la puerta del vestíbulo. */
 export const MANDO_BRIDGE_FLOOR = 'MANDO_BRIDGE_FLOOR';
 export const MANDO_BRIDGE_SPACE = 'MANDO_BRIDGE_SPACE';
 export const MANDO_BRIDGE_CABLE = 'MANDO_BRIDGE_CABLE';
+export const MANDO_BRIDGE_DOOR = 'MANDO_BRIDGE_DOOR';
 
 /** The tab each piece opens the panel on (the guide opens the first one). */
 export const MANDO_TAB_OF: Record<string, MandoTab> = {
@@ -114,9 +112,6 @@ export const MANDO_TAB_OF: Record<string, MandoTab> = {
   [MANDO_CONSOLE_CONEXIONES]: 'conexiones',
   [MANDO_CONSOLE_TALLER]: 'taller',
   [MANDO_MAIN_CONSOLE]: 'lista',
-  [MANDO_WALL_SCREEN]: 'queViene',
-  [MANDO_SHOP_SHELF]: 'taller',
-  [MANDO_SHOP_BENCH]: 'taller',
 };
 
 /** Text under the tabs while every part is still empty. */
@@ -468,7 +463,7 @@ export const TALLER_DETALLE = {
  * El ambiente de sótano de los cuartos fuera del Puente: muros de concreto, luz baja y lámparas cálidas. Se pinta
  * encima, sin tocar el plano guardado. `false` los deja claros, como antes.
  */
-export const AMBIENTE_BASE: boolean = true;
+export const AMBIENTE_BASE: boolean = false;
 export const MANDO_BRIDGE_AMBIENTE = 'MANDO_BRIDGE_AMBIENTE';
 /** Los colores van con transparencia (#RRGGBBAA): lo de abajo se sigue viendo. */
 export const AMBIENTE = {
@@ -491,6 +486,21 @@ export const AMBIENTE_LAMPARAS = { cada: 80, plena: 9, media: 24, difuso: 14 } a
  */
 export const MANDO_HELPER_VISITA_A = 'MANDO_HELPER_VISITA_A';
 export const MANDO_HELPER_VISITA_B = 'MANDO_HELPER_VISITA_B';
+export const MANDO_HELPER_VISITA_TYPES: Readonly<Record<string, 'a' | 'b'>> = {
+  [MANDO_HELPER_VISITA_A]: 'a',
+  [MANDO_HELPER_VISITA_B]: 'b',
+};
+/**
+ * Un clic en un ayudante de visita: un globito corto sobre él con su estado (sin decir qué es), unos segundos. No
+ * abre nada.
+ */
+export const MANDO_GLOBO = 'MANDO_GLOBO';
+export const GLOBO_PENDIENTE = 'Tengo algo pendiente';
+export const GLOBO_EN_ORDEN = 'Todo en orden';
+export const GLOBO_SEG = 4;
+/** Pixeles de más alrededor de un ayudante de visita para atinarle con el clic aunque vaya corriendo. */
+export const VISITA_MARGEN = 3;
+export const GLOBO_COLORES = { fondo: '#f4f7ff', borde: '#1b2440', texto: '#1b2440' } as const;
 /** Los pisos donde andan: el HQ (su casa, con su consola) y la azotea. */
 export const AYUDANTES_PISO_HQ = 'mando';
 export const AYUDANTES_PISO_AZOTEA = 'azotea';

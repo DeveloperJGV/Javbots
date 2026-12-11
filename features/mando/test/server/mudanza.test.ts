@@ -45,6 +45,8 @@ const PERSONAL_REL = 'features/agenda/planos/piso.json';
 const HQ_REL = 'features/mando/planos/piso.json';
 const PERSONAL = leer(PERSONAL_REL);
 const HQ = leer(HQ_REL);
+/** The HQ plan of the octagon bridge (25x21), frozen for the migrations that lead to it. */
+const OCT = leer('features/mando/arte/antes/piso-octagono-25x21.json');
 
 /** Every piece's manifest by id, from the shared furniture and every feature's; a group's members (rotations,
  * states) inherit what the group says and they don't. */
@@ -216,7 +218,7 @@ describe('migración de planos guardados (agenda-migrar.cjs)', () => {
   }
 
   function hqViejo(): Plano {
-    const p = structuredClone(HQ);
+    const p = structuredClone(OCT);
     p.furniture = p.furniture.filter((f) => f.row < 10);
     p.carpetTiles = p.carpetTiles.map((t, i) => (Math.floor(i / p.cols) >= 12 ? null : t));
     return p;
@@ -263,10 +265,10 @@ describe('migración de planos guardados (agenda-migrar.cjs)', () => {
     expect(p1.areas.map((a) => a.label)).not.toContain('Agenda');
     // HQ: the agenda's pieces and rug arrived; the owner's piece stays
     expect(h1.furniture.map((f) => f.uid).sort()).toEqual(
-      [...HQ.furniture.map((f) => f.uid), 'mio-2'].sort(),
+      [...OCT.furniture.map((f) => f.uid), 'mio-2'].sort(),
     );
-    expect(h1.carpetTiles).toEqual(HQ.carpetTiles);
-    expect(h1.tiles).toEqual(HQ.tiles);
+    expect(h1.carpetTiles).toEqual(OCT.carpetTiles);
+    expect(h1.tiles).toEqual(OCT.tiles);
     // Backups of the originals; another size untouched and without backup
     expect(JSON.parse(fs.readFileSync(personal + '.antes-agenda', 'utf8'))).toEqual(viejoP);
     expect(JSON.parse(fs.readFileSync(hq + '.antes-agenda', 'utf8'))).toEqual(viejoH);
@@ -305,15 +307,15 @@ describe('migración del HQ al Puente de la maqueta (puente-migrar.cjs)', () => 
     const correr = () => execFileSync(process.execPath, [SCRIPT, hq, otro], { encoding: 'utf8' });
     const salida = correr();
     const nuevo = JSON.parse(fs.readFileSync(hq, 'utf8')) as Plano;
-    const esperado = structuredClone(HQ);
+    const esperado = structuredClone(OCT);
     esperado.tileColors[8 * esperado.cols + 2] = { h: 1, s: 2, b: 3, c: 4 };
-    expect([nuevo.cols, nuevo.rows]).toEqual([HQ.cols, HQ.rows]);
+    expect([nuevo.cols, nuevo.rows]).toEqual([OCT.cols, OCT.rows]);
     expect(nuevo.tiles).toEqual(esperado.tiles);
     expect(nuevo.tileColors).toEqual(esperado.tileColors);
     expect(nuevo.areaTiles).toEqual(esperado.areaTiles);
     expect(nuevo.carpetTiles).toEqual(esperado.carpetTiles);
     expect(nuevo.furniture.map((f) => f.uid).sort()).toEqual(
-      [...HQ.furniture.map((f) => f.uid), 'mio-p', 'mio-a'].sort(),
+      [...OCT.furniture.map((f) => f.uid), 'mio-p', 'mio-a'].sort(),
     );
     // Proyectos stays, the Agenda moves three columns left; the old bridge and workshop pieces are named
     expect(nuevo.furniture.find((f) => f.uid === 'mio-p')).toMatchObject({ col: 6, row: 8 });
@@ -329,6 +331,53 @@ describe('migración del HQ al Puente de la maqueta (puente-migrar.cjs)', () => 
     expect(correr()).toContain('ya estaba');
     expect(fs.readFileSync(hq, 'utf8')).toBe(antes);
     expect(JSON.parse(fs.readFileSync(hq + '.antes-maqueta', 'utf8'))).toEqual(viejo);
+  });
+});
+
+describe('migración al Puente cuadrado (hq-a-migrar.cjs)', () => {
+  const SCRIPT = path.join(REPO, 'features', 'mando', 'arte', 'hq-a-migrar.cjs');
+  const ANTES = leer('features/mando/test/server/fixtures/piso-antes-maqueta.json');
+  let dir: string | undefined;
+  afterEach(() => {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+  });
+  const correr = (...args: string[]) =>
+    execFileSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+
+  it('el plano del octágono queda igual al nuevo, dice lo que no pasa, deja respaldo y dos veces no cambia', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hq-a-migrar-'));
+    const hq = path.join(dir, 'layout~mando.json');
+    const otro = path.join(dir, 'layout~otro.json');
+    const viejo = structuredClone(OCT);
+    viejo.furniture.push({ uid: 'mio-1', type: 'PLANT', col: 2, row: 3 });
+    fs.writeFileSync(hq, JSON.stringify(viejo));
+    fs.writeFileSync(otro, JSON.stringify({ cols: 3, rows: 3, furniture: [] }));
+    // A dry run only says what it would do
+    expect(correr('--ver', hq)).toContain('mio-1');
+    expect(JSON.parse(fs.readFileSync(hq, 'utf8'))).toEqual(viejo);
+    expect(fs.existsSync(hq + '.antes-hq-a')).toBe(false);
+    const salida = correr(hq, otro);
+    expect(salida).toContain('mio-1');
+    expect(JSON.parse(fs.readFileSync(hq, 'utf8'))).toEqual(HQ);
+    expect(JSON.parse(fs.readFileSync(hq + '.antes-hq-a', 'utf8'))).toEqual(viejo);
+    expect(fs.existsSync(otro + '.antes-hq-a')).toBe(false);
+    expect(JSON.parse(fs.readFileSync(otro, 'utf8'))).toEqual({ cols: 3, rows: 3, furniture: [] });
+    const antes = fs.readFileSync(hq, 'utf8');
+    correr(hq);
+    expect(fs.readFileSync(hq, 'utf8')).toBe(antes);
+    expect(JSON.parse(fs.readFileSync(hq + '.antes-hq-a', 'utf8'))).toEqual(viejo);
+  });
+
+  it('uno de antes del octágono (37x21) pasa por las dos migraciones y queda igual al nuevo', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hq-a-migrar-37-'));
+    const hq = path.join(dir, 'layout~mando.json');
+    fs.writeFileSync(hq, JSON.stringify(ANTES));
+    correr(hq);
+    const nuevo = JSON.parse(fs.readFileSync(hq, 'utf8')) as Plano;
+    expect([nuevo.cols, nuevo.rows]).toEqual([HQ.cols, HQ.rows]);
+    expect(nuevo).toEqual(HQ);
+    revisar(nuevo);
   });
 });
 

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const PLAN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'planos', 'piso.json'), 'utf8'));
+const PLAN = JSON.parse(fs.readFileSync(path.join(__dirname, 'antes', 'piso-octagono-25x21.json'), 'utf8'));
 const CAPAS = ['tiles', 'tileColors', 'areaTiles', 'carpetTiles'];
 const RESPALDO = '.antes-maqueta';
 const ANTES = { cols: 37, rows: 21 };

@@ -16,7 +16,7 @@ const path = require('path');
 const RAIZ = path.resolve(__dirname, '..', '..', '..');
 const leer = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const PERSONAL = leer(path.join(RAIZ, 'features', 'agenda', 'planos', 'piso.json'));
-const HQ = leer(path.join(RAIZ, 'features', 'mando', 'planos', 'piso.json'));
+const HQ = leer(path.join(__dirname, 'antes', 'piso-octagono-25x21.json'));
 const CAPAS = ['tiles', 'tileColors', 'areaTiles', 'carpetTiles'];
 const RESPALDO = '.antes-agenda';
 

@@ -523,9 +523,14 @@ export function drawLuzBanco(c: Lienzo, t: number): void {
 }
 
 /** El cable del ayudante de ruedas: del enchufe a su espalda, con su comba. */
-export function drawCable(c: Lienzo, x1: number, y1: number): void {
-  const x0: number = SOCKET.x;
-  const y0: number = SOCKET.y;
+export function drawCable(
+  c: Lienzo,
+  x1: number,
+  y1: number,
+  enchufe: { x: number; y: number } = SOCKET,
+): void {
+  const x0: number = enchufe.x;
+  const y0: number = enchufe.y;
   const mx = (x0 + x1) / 2;
   const my = Math.max(y0, y1) + 6;
   let lx: number = x0;

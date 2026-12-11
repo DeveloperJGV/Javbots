@@ -20,8 +20,6 @@ import {
   MANDO_GUIDE,
   MANDO_PLAN_TABLE,
   MANDO_SHELF,
-  MANDO_SHOP_BENCH,
-  MANDO_SHOP_SHELF,
   MANDO_SPACE_WINDOW,
   MANDO_UPCOMING_BOARD,
   MANDO_WORKBENCH,
@@ -35,7 +33,6 @@ import {
 } from './constants.js';
 import { relojSprite } from './personajes/reloj.js';
 import { anclarGuia, anclarPuente } from './personajes/vivo.js';
-import { aparatoEnPuente, BANCO_CAJA, ESTANTE_CAJA } from './puente/capa.js';
 import { columnasTablero } from './queVieneTexto.js';
 import { iconoSprite } from './tallerArte.js';
 import { ICONO_LADO } from './tallerIconos.js';
@@ -148,11 +145,6 @@ export function aparatoEn(
   taller: MandoTaller | undefined,
 ): string | null {
   const base = baseType(type);
-  if (base === MANDO_SHOP_SHELF || base === MANDO_SHOP_BENCH) {
-    // The bridge's workshop: the piece's pixel back to the mock-up's layer (its box starts there)
-    const caja = base === MANDO_SHOP_SHELF ? ESTANTE_CAJA : BANCO_CAJA;
-    return aparatoEnPuente(base, px + caja.x, py + caja.y, taller);
-  }
   const slots = slotsDe(base);
   if (!slots || !taller) return null;
   const { banco, estante } = muebleDelTaller(taller);
