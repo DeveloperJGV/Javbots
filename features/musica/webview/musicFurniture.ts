@@ -1,7 +1,14 @@
-import type { FurnitureInstance, SpriteData } from '../../../webview-ui/src/office/types.js';
+import type {
+  FurnitureInstance,
+  PlacedFurniture,
+  SpriteData,
+} from '../../../webview-ui/src/office/types.js';
 import {
   ALBUM_FRAME_TYPE,
   JUKEBOX_SCREEN,
+  LYRIC_BUBBLE_GAP_PX,
+  LYRIC_SIDE_TAIL_INSET_PX,
+  LYRIC_SIDE_TAIL_PX,
   MUSIC_COVER_SIZE,
   MUSIC_COVER_X,
   MUSIC_COVER_Y,
@@ -11,7 +18,6 @@ import {
   MUSIC_NOTE_PIXELS,
   MUSIC_NOTE_RISE_PX_PER_SEC,
   MUSIC_NOTE_SPAWN_SEC,
-  PLAYER_STYLES,
   TURNTABLE_GLINT,
   TURNTABLE_GLINT_DIM,
   TURNTABLE_RECORD,
@@ -21,6 +27,7 @@ import {
   TURNTABLE_TYPE,
 } from './constants.js';
 import { isMusicPlaying, type MusicState } from './musicStore.js';
+import { isPlayerShown, isPlayerType } from './playerFloors.js';
 
 /** Minimal slice of ParticleSystem the notes need (keeps this module free of the engine). */
 export interface NoteSink {
@@ -129,11 +136,23 @@ export function screenCover(jukebox: SpriteData, cover: SpriteData): SpriteData 
   return out;
 }
 
-const PLAYER_TYPES = new Set(PLAYER_STYLES.map((s) => s.type));
-
 /** Whether a furniture instance is the music player (any style): a click opens the style menu. */
 export function isMusicPlayer(f: FurnitureInstance): boolean {
-  return PLAYER_TYPES.has(baseType(f.type));
+  return isPlayerType(f.type);
+}
+
+/**
+ * The layout's furniture as this floor draws and walks it: without its music players when the floor has them turned
+ * off (never while editing the layout). The layout itself is not touched.
+ */
+export function visibleFurniture(
+  furniture: PlacedFurniture[],
+  office: string,
+  floor: string,
+  editing = false,
+): PlacedFurniture[] {
+  if (editing || isPlayerShown(office, floor)) return furniture;
+  return furniture.filter((f) => !isPlayerType(f.type));
 }
 
 /** Whether a furniture instance is the album frame. */
@@ -156,6 +175,60 @@ export function lyricAnchorY(turntable: FurnitureInstance, furniture: FurnitureI
     if (overlaps && justAbove) top = Math.min(top, f.y);
   }
   return top;
+}
+
+/**
+ * Where the lyric bubble's tail points, in world px: the singer's mouth on a floor that has one (null while it isn't
+ * drawn: the bubble pins to the top), else a little above the floor's player (null without one).
+ */
+export function lyricAnchor(
+  furniture: FurnitureInstance[],
+  singer: { boca: { x: number; y: number } | null } | null,
+): { x: number; y: number } | null {
+  if (singer) return singer.boca;
+  const player = furniture.find(isMusicPlayer);
+  if (!player) return null;
+  return {
+    x: player.x + (player.sprite[0]?.length ?? 0) / 2,
+    y: lyricAnchorY(player, furniture) - LYRIC_BUBBLE_GAP_PX,
+  };
+}
+
+/**
+ * The bubble beside a singer's face, so it never covers it: to its right, else to its left, with the tail level with
+ * the mouth. `tips` are where the tail points on each side (CSS px). Pinned when the mouth is out of view or neither
+ * side has room. `top` is the bubble's; `tailY` the mouth, measured from it.
+ */
+export function lyricBubbleBeside(
+  tips: { left: number; right: number; y: number },
+  view: { width: number; height: number },
+  bubble: { width: number; height: number },
+  margin: number,
+):
+  | { kind: 'pin' }
+  | { kind: 'side'; side: 'left' | 'right'; left: number; top: number; tailY: number } {
+  const { y } = tips;
+  if (y < 0 || y > view.height) return { kind: 'pin' };
+  const room = LYRIC_SIDE_TAIL_PX + bubble.width + margin;
+  const side =
+    tips.right >= 0 && tips.right + room <= view.width
+      ? 'right'
+      : tips.left <= view.width && tips.left - room >= 0
+        ? 'left'
+        : null;
+  if (!side) return { kind: 'pin' };
+  const within = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+  const top = within(y - bubble.height / 2, margin, view.height - bubble.height - margin);
+  return {
+    kind: 'side',
+    side,
+    left:
+      side === 'right'
+        ? tips.right + LYRIC_SIDE_TAIL_PX
+        : tips.left - LYRIC_SIDE_TAIL_PX - bubble.width,
+    top,
+    tailY: within(y - top, LYRIC_SIDE_TAIL_INSET_PX, bubble.height - LYRIC_SIDE_TAIL_INSET_PX),
+  };
 }
 
 /** Turntable spinning while music plays; album frame showing the current cover. */

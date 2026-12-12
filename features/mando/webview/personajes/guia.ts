@@ -58,6 +58,8 @@ export const FACE_OPEN: Readonly<Record<number, string>> = {
 };
 
 export const FACE_W = 24;
+/** La boca en la cara: a media anchura, en la orilla de arriba de su fila. */
+const BOCA = { x: 12, y: 16 };
 /** La nota del silbido: dónde nace en la cara, cuántos cuadros vuela y cada cuántos sale otra. */
 const NOTA_SILBIDO = { x: 14, y: 14, vuelo: 10, cuadros: 14 };
 
@@ -188,7 +190,7 @@ export function drawTube(c: Lienzo, cx: number, top: number, bot: number, st: Gu
     c.r(L - 1, top + 4, 1, bot - top - 4, T.core);
     c.r(L + 20, top + 4, 1, bot - top - 4, T.core);
   }
-  drawFace(c, L - 2, top + 6, T, st);
+  drawFace(c, cx + CARA_DX, top + CARA_DY, T, st);
   c.r(cx - 14, bot, 28, 2, p.metalL);
   c.r(cx - 14, bot + 2, 28, 3, p.metal);
   c.r(cx - 13, bot + 5, 26, 1, p.metalD);
@@ -214,6 +216,13 @@ const GUIA_CX = 24;
 const GUIA_TOP = 0;
 const GUIA_BOT = 56;
 const GUIA_PLAT_Y = 64;
+/** La cara dentro del tubo, desde su centro y su tapa. */
+const CARA_DX = -FACE_W / 2;
+const CARA_DY = 6;
+/** De la boca a la orilla de la cara: hasta ahí llega el piquito del globo de la letra. */
+export const GUIA_MEJILLA = 8;
+/** La boca dentro del sprite del guía: de ahí sale la letra (features/musica). */
+export const GUIA_BOCA = { x: GUIA_CX + CARA_DX + BOCA.x, y: GUIA_TOP + CARA_DY + BOCA.y };
 
 /** El guía completo en un cuadro: plataforma y tubo con la cara. */
 export function guiaSprite(st: GuiaEstado): SpriteData {

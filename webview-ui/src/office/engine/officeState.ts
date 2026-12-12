@@ -68,6 +68,7 @@ import {
   applyMusicFurniture,
   isMusicPlayer,
   MusicNotes,
+  visibleFurniture,
 } from '../../../../features/musica/webview/musicFurniture.js';
 import { musicStore } from '../../../../features/musica/webview/musicStore.js';
 // Playlist of the day (features/musica)
@@ -285,6 +286,8 @@ export class OfficeState {
   private staffPacksVersion = -1;
   private zoneKindsOf: OfficeLayout | null = null;
   private zoneKinds = new Set<string>();
+  /** musicStore's playersVersion the furniture was last built for. */
+  private playersVersion = 0;
   /** Notes off the turntable while music plays (features/musica). */
   private musicNotes = new MusicNotes();
   /** Easter egg: Isaac's click streak and dance (clock = furnitureAnimTimer). */
@@ -406,8 +409,9 @@ export class OfficeState {
     this.layout = layout || createDefaultLayout();
     this.tileMap = layoutToTileMap(this.layout);
     this.seats = layoutToSeats(this.layout.furniture);
-    this.blockedTiles = getBlockedTiles(this.layout.furniture);
-    this.furniture = layoutToFurnitureInstances(this.layout.furniture);
+    const shown = this.shownFurniture();
+    this.blockedTiles = getBlockedTiles(shown);
+    this.furniture = layoutToFurnitureInstances(shown);
     this.walkableTiles = getWalkableTiles(this.tileMap, this.blockedTiles);
     // Pets are built last because they need walkableTiles populated for spawn.
     this.rebuildPetsFromLayout(this.layout);
@@ -428,7 +432,7 @@ export class OfficeState {
     this.layout = layout;
     this.tileMap = layoutToTileMap(layout);
     this.seats = layoutToSeats(layout.furniture);
-    this.blockedTiles = getBlockedTiles(layout.furniture);
+    this.blockedTiles = getBlockedTiles(this.shownFurniture());
     this.rebuildStaff();
     this.rebuildFurnitureInstances();
     this.walkableTiles = getWalkableTiles(this.tileMap, this.blockedTiles);
@@ -1328,6 +1332,23 @@ export class OfficeState {
     }
   }
 
+  /** The layout's pieces this floor draws: without its music player when turned off (features/musica). */
+  private shownFurniture(): PlacedFurniture[] {
+    const { current, floor } = officesStore.get();
+    const { editingLayout } = musicStore.get();
+    return visibleFurniture(this.layout.furniture, current, floor, editingLayout);
+  }
+
+  /** A player was turned on or off (or the editor opened): walls of furniture and drawing follow. */
+  private syncPlayers(): void {
+    const version = musicStore.get().playersVersion ?? 0;
+    if (version === this.playersVersion) return;
+    this.playersVersion = version;
+    this.blockedTiles = getBlockedTiles(this.shownFurniture());
+    this.walkableTiles = getWalkableTiles(this.tileMap, this.blockedTiles);
+    this.rebuildFurnitureInstances();
+  }
+
   /** Rebuild furniture instances with auto-state applied (active agents turn electronics ON) */
   private rebuildFurnitureInstances(): void {
     // Collect tiles where active agents face desks
@@ -1367,13 +1388,13 @@ export class OfficeState {
     }
 
     if (autoOnTiles.size === 0 && this.sleepingBeds.size === 0) {
-      this.furniture = this.withAmbientAnimation(layoutToFurnitureInstances(this.layout.furniture));
+      this.furniture = this.withAmbientAnimation(layoutToFurnitureInstances(this.shownFurniture()));
       return;
     }
 
     // Build modified furniture list with auto-state and animation applied
     const animFrame = Math.floor(this.furnitureAnimTimer / FURNITURE_ANIM_INTERVAL_SEC);
-    const modifiedFurniture: PlacedFurniture[] = this.layout.furniture.map((item) => {
+    const modifiedFurniture: PlacedFurniture[] = this.shownFurniture().map((item) => {
       // Someone asleep in it: its on-state, the same bed with someone tucked in (the agent is not drawn)
       if (this.sleepingBeds.has(item.uid)) return { ...item, type: getOnStateType(item.type) };
       const entry = getCatalogEntry(item.type);
@@ -2581,6 +2602,7 @@ export class OfficeState {
   }
 
   update(dt: number): void {
+    this.syncPlayers();
     // The office (and its packs) became known after the layout: build its staff now
     if (this.staffPacksVersion !== packsVersion()) {
       this.rebuildStaff();

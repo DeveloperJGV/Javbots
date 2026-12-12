@@ -136,6 +136,24 @@ describe('music feature', () => {
     return app;
   }
 
+  it('lists the floors with a player only to whoever has the music token', async () => {
+    const feature = createMusicFeature({
+      templatePath: TEMPLATE,
+      serverUrl: () => 'http://127.0.0.1:3100',
+      run: fakeSpicetify(userdata).run,
+      covers: fakeCovers(),
+      playerFloors: (office) => (office === 'principal' ? [{ floor: 'mando', label: 'HQ' }] : null),
+    });
+    const app = await serverWith(feature);
+    const { token } = readMusicConfig();
+    const url = (t: string, office: string) => `/api/music/floors?token=${t}&office=${office}`;
+
+    expect((await app.inject({ url: url('nope', 'principal') })).statusCode).toBe(401);
+    expect((await app.inject({ url: url(token, 'otra') })).statusCode).toBe(404);
+    const ok = await app.inject({ url: url(token, 'principal') });
+    expect(ok.json()).toEqual({ floors: [{ floor: 'mando', label: 'HQ' }] });
+  });
+
   it('accepts reports only with the music token and broadcasts them', async () => {
     const feature = createMusicFeature({
       templatePath: TEMPLATE,

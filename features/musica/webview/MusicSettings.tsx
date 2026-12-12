@@ -4,6 +4,7 @@ import type { MessageTransport } from '../../../core/src/transport.js';
 import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { Checkbox } from '../../../webview-ui/src/components/ui/Checkbox.js';
 import { type MusicState, musicStore } from './musicStore.js';
+import { PlayerFloorsSettings } from './PlayerFloorsSettings.js';
 import { RuedaSettings } from './rueda/RuedaPanel.js';
 
 /**
@@ -86,6 +87,7 @@ export function MusicSettings({
           onChange={() => musicStore.toggleLyricBubble()}
         />
       )}
+      {status.token && <PlayerFloorsSettings token={status.token} />}
       <div className="px-10 pb-6 text-xs text-text-muted flex flex-col gap-6">
         <span>
           {!status.spicetifyFound

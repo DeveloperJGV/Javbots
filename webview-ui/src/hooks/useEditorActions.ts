@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { musicStore } from '../../../features/musica/webview/musicStore.js';
 import type { ColorValue } from '../components/ui/types.js';
 import {
   CARPET_DEFAULT_ACCENT_COLOR,
@@ -180,6 +181,7 @@ export function useEditorActions(
     setIsEditMode((prev) => {
       const next = !prev;
       editorState.isEditMode = next;
+      musicStore.setEditingLayout(next);
       if (next) {
         // Initialize wallColor from existing wall tiles so new walls match
         const os = getOfficeState();

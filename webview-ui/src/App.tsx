@@ -35,6 +35,7 @@ import { useJardin } from '../../features/jardin/webview/useJardin.js';
 import { LibrosPanel } from '../../features/libros/webview/LibrosPanel.js';
 import { useLibros } from '../../features/libros/webview/useLibros.js';
 import { MandoPanel } from '../../features/mando/webview/MandoPanel.js';
+import { guiaCantante } from '../../features/mando/webview/personajes/vivo.js';
 import { useMando } from '../../features/mando/webview/useMando.js';
 import { JukeboxPicker } from '../../features/musica/webview/JukeboxPicker.js';
 import { LyricBubble } from '../../features/musica/webview/LyricBubble.js';
@@ -641,6 +642,7 @@ function App() {
               panRef={editor.panRef}
             />
             <LyricBubble
+              singer={guiaCantante}
               music={music}
               officeState={officeState}
               containerRef={containerRef}
