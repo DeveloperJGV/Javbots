@@ -12,7 +12,7 @@ export const DEMO = path.join(__dirname, '..', '..', 'demo', 'botiquin-demo.json
 type Raw = Record<string, unknown>;
 const esObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Every collection of the seed by its path ("households/casa-demo/private/uid-sofia/medications" …). */
+/** Every collection of the seed by its path ("households/casa-demo/private/uid-lucia/medications" …). */
 export function coleccionesDe(archivo: string, ahora: number): Map<string, Doc[]> {
   const raiz = JSON.parse(fs.readFileSync(archivo, 'utf8')) as Raw;
   const out = new Map<string, Doc[]>();

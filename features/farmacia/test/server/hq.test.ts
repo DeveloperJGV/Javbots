@@ -60,9 +60,9 @@ describe('la farmacia en el HQ', () => {
     const i = qv.origenes.findIndex((o) => o.tipo === 'farmacia');
     expect(i).toBeGreaterThan(0);
     const suyos = qv.renglones.filter((r) => r.origen === i).map((r) => r.titulo);
-    expect(suyos).toContain('Vitamina D3 1000 UI · Sofía');
-    expect(suyos).toContain('Gotas para oídos 3 gotas · Tango');
-    expect(suyos.some((t) => t === 'Se está acabando: Levotiroxina 100 mcg · Daniel')).toBe(true);
+    expect(suyos).toContain('Vitamina D3 1000 UI · Lucía');
+    expect(suyos).toContain('Gotas para oídos 3 gotas · Luna');
+    expect(suyos.some((t) => t === 'Se está acabando: Levotiroxina 100 mcg · Mateo')).toBe(true);
     expect(JSON.stringify(qv)).not.toMatch(/Cajita Secreta|Pastilla Oculta|uid-/);
   });
 

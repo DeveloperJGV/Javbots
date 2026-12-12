@@ -209,8 +209,11 @@ function CruzApagada() {
 const COLOR_PACIENTE: Record<string, string> = { dueno: P.dueno, casa: P.casa };
 const ROSA = P.rosa;
 
+// Pet name -> dog drawing index (sprite sheet); real pets and the demo pets share the drawings
+const PERRO_POR_NOMBRE: Record<string, number> = { Hunter: 0, Tango: 1, Rocky: 0, Luna: 1 };
+
 function Avatar({ m }: { m: Pick<FarmaciaMed, 'paciente' | 'estante' | 'mascota'> }) {
-  const perro = m.mascota ? (m.paciente === 'Hunter' ? 0 : m.paciente === 'Tango' ? 1 : -1) : -1;
+  const perro = m.mascota ? (PERRO_POR_NOMBRE[m.paciente] ?? -1) : -1;
   if (perro >= 0)
     return (
       <span

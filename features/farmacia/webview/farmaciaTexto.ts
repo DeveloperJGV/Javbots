@@ -90,7 +90,7 @@ export function resumenTomas(tomas: readonly FarmaciaToma[]) {
   };
 }
 
-/** "Hecha a las 07:04 · Daniel", "Sin marcar · era a las 14:00", "Pendiente". */
+/** "Hecha a las 07:04 · Mateo", "Sin marcar · era a las 14:00", "Pendiente". */
 export function estadoTomaTexto(t: FarmaciaToma): string {
   if (t.estado === 'hecha')
     return `Hecha${t.tomadaA ? ` a las ${t.tomadaA}` : ''}${t.quien ? ` · ${t.quien}` : ''}`;

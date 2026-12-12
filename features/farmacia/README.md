@@ -3,7 +3,7 @@
 Un cuarto en el piso 1 «Personal» (la celda de arriba a la izquierda) que enseña el botiquín de la app PharmaVibe:
 una **vitrina**, tres **anaqueles** (el del dueño, el de las mascotas y el de la casa), un **mostrador** con el frasco
 de caducidades, un **pastillero** de la semana, la **tablilla de compras** y el plato de medicina junto a la camita de
-Hunter y Tango.
+Rocky y Luna.
 
 **Solo lectura.** La oficina nunca escribe en la app: las tomas se marcan en los teléfonos. Lo único que hace es subir
 las compras a la Lista del HQ, y solo cuando el dueño aprieta el botón.
@@ -16,7 +16,7 @@ las compras a la Lista del HQ, y solo cuando el dueño aprieta el botón.
 | Frasco del mostrador                                   | parpadea en rojo mientras algo caduca pronto (90 días) o ya caducó                                      | Botiquín     |
 | Cruz grande                                            | prendida mientras se lee el botiquín; apagada si no hay conexión                                        | —            |
 | Pastillero                                             | los 6 días pasados (azul: completos, rojo: faltó alguna) y hoy (ámbar, titila si hay una toma atrasada) | Tomas de hoy |
-| Plato de mascota                                       | tiene pastillas mientras le toca una toma a Hunter o a Tango                                            | Tomas de hoy |
+| Plato de mascota                                       | tiene pastillas mientras le toca una toma a Rocky o a Luna                                              | Tomas de hoy |
 | Tablilla de compras                                    | una marca roja por cosa por comprar (hasta 5)                                                           | Compras      |
 
 ## El panel

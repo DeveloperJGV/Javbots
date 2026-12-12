@@ -57,7 +57,7 @@ const furniture = [
   // El mostrador con el frasco de caducidades
   ['farmacia-mostrador', 'FARMACIA_MOSTRADOR', 4, 5],
   ['farmacia-frasco', 'FARMACIA_FRASCO', 6, 5],
-  // Sala de espera y el rincón de Hunter y Tango
+  // Sala de espera y el rincón de Rocky y Luna
   ['farmacia-planta', 'PLANT', 1, 7],
   ['farmacia-silla-1', 'CUSHIONED_CHAIR_FRONT', 8, 8],
   ['farmacia-silla-2', 'CUSHIONED_CHAIR_FRONT', 9, 8],

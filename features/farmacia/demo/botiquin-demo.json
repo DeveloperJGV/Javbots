@@ -1,24 +1,24 @@
 {
   "_nota": "Datos inventados para la demo, las pruebas y las capturas de la Farmacia. Forma de Firestore (contrato de PharmaVibe). Los valores con @ son relativos al momento en que se leen (ver features/farmacia/README.md).",
   "householdId": "casa-demo",
-  "ownerUid": "uid-daniel",
+  "ownerUid": "uid-mateo",
   "households": {
     "casa-demo": {
       "name": "Casa",
       "members": {
-        "uid-daniel": { "displayName": "Daniel", "joinedAt": "@dia -90 10:00", "joinCode": null },
-        "uid-sofia": { "displayName": "Sofía", "joinedAt": "@dia -89 10:00", "joinCode": "DEMO1234" }
+        "uid-mateo": { "displayName": "Mateo", "joinedAt": "@dia -90 10:00", "joinCode": null },
+        "uid-lucia": { "displayName": "Lucía", "joinedAt": "@dia -89 10:00", "joinCode": "DEMO1234" }
       },
       "medications": {
         "med-losartan": {
-          "ownerUid": "uid-daniel", "visibility": "PERSONAL_BOX",
+          "ownerUid": "uid-mateo", "visibility": "PERSONAL_BOX",
           "name": "Losartán", "patientCategory": "HUMAN",
           "expiryYear": "@anio +15", "expiryMonth": "@mes +15",
           "quantity": 18, "quantityUnit": "tablets", "lowStockThreshold": 5, "packageSize": 30,
-          "createdAt": "@dia -60 09:00", "updatedAt": "@dia -2 09:00", "updatedBy": "uid-daniel", "deleted": false
+          "createdAt": "@dia -60 09:00", "updatedAt": "@dia -2 09:00", "updatedBy": "uid-mateo", "deleted": false
         },
         "med-levo-tombstone": {
-          "ownerUid": "uid-daniel", "createdAt": "@dia -60 09:00", "updatedAt": "@dia -30 09:00", "updatedBy": "uid-daniel", "deleted": true
+          "ownerUid": "uid-mateo", "createdAt": "@dia -60 09:00", "updatedAt": "@dia -30 09:00", "updatedBy": "uid-mateo", "deleted": true
         },
         "med-omeprazol": {
           "name": "Omeprazol", "dosageValue": "20", "dosageUnit": "mg",
@@ -26,44 +26,44 @@
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +8", "expiryMonth": "@mes +8",
           "quantity": 3, "quantityUnit": "capsules", "amountPerIntake": null, "lowStockThreshold": 5,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-sofia",
-          "createdAt": "@dia -40 09:00", "updatedAt": "@hoy 07:41", "updatedBy": "uid-daniel", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-lucia",
+          "createdAt": "@dia -40 09:00", "updatedAt": "@hoy 07:41", "updatedBy": "uid-mateo", "deleted": false
         },
         "med-vitd": {
           "name": "Vitamina D3", "dosageValue": "1000", "dosageUnit": "UI",
-          "patientCategory": "HUMAN", "patientName": "Sofía",
+          "patientCategory": "HUMAN", "patientName": "Lucía",
           "inTreatment": true, "reminderTimes": ["14:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +17", "expiryMonth": "@mes +17",
           "quantity": 40, "quantityUnit": "capsules", "amountPerIntake": 1, "lowStockThreshold": 10,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-sofia",
-          "createdAt": "@dia -50 09:00", "updatedAt": "@dia -1 14:05", "updatedBy": "uid-sofia", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-lucia",
+          "createdAt": "@dia -50 09:00", "updatedAt": "@dia -1 14:05", "updatedBy": "uid-lucia", "deleted": false
         },
         "med-gotas": {
           "name": "Gotas para oídos", "dosageValue": "3", "dosageUnit": "drops",
-          "patientCategory": "PET", "patientName": "Tango",
+          "patientCategory": "PET", "patientName": "Luna",
           "inTreatment": true, "reminderTimes": ["08:00", "20:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +6", "expiryMonth": "@mes +6",
           "quantity": null, "quantityUnit": null, "amountPerIntake": null, "lowStockThreshold": 0,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-sofia",
-          "createdAt": "@dia -5 09:00", "updatedAt": "@hoy 08:15", "updatedBy": "uid-sofia", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-lucia",
+          "createdAt": "@dia -5 09:00", "updatedAt": "@hoy 08:15", "updatedBy": "uid-lucia", "deleted": false
         },
         "med-condro": {
           "name": "Condroprotector", "dosageValue": "1", "dosageUnit": "tablets",
-          "patientCategory": "PET", "patientName": "Hunter",
+          "patientCategory": "PET", "patientName": "Rocky",
           "inTreatment": true, "reminderTimes": ["21:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +14", "expiryMonth": "@mes +14",
           "quantity": 22, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 5, "packageSize": 30,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-daniel",
-          "createdAt": "@dia -30 09:00", "updatedAt": "@dia -1 21:02", "updatedBy": "uid-daniel", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-mateo",
+          "createdAt": "@dia -30 09:00", "updatedAt": "@dia -1 21:02", "updatedBy": "uid-mateo", "deleted": false
         },
         "med-antipulgas": {
           "name": "Antipulgas", "dosageValue": "1", "dosageUnit": "pieces",
-          "patientCategory": "PET", "patientName": "Hunter",
+          "patientCategory": "PET", "patientName": "Rocky",
           "inTreatment": true, "reminderTimes": ["09:00"], "repeatEvery": 1, "repeatUnit": "MONTHS", "repeatStart": "@fecha -23",
           "expiryYear": "@anio +9", "expiryMonth": "@mes +9",
           "quantity": 2, "quantityUnit": "applications", "amountPerIntake": 1, "lowStockThreshold": 1,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-daniel",
-          "createdAt": "@dia -60 09:00", "updatedAt": "@dia -23 09:10", "updatedBy": "uid-daniel", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-mateo",
+          "createdAt": "@dia -60 09:00", "updatedAt": "@dia -23 09:10", "updatedBy": "uid-mateo", "deleted": false
         },
         "med-paracetamol": {
           "name": "Paracetamol", "dosageValue": "500", "dosageUnit": "mg",
@@ -71,8 +71,8 @@
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +0", "expiryMonth": "@mes +0",
           "quantity": 6, "quantityUnit": "tablets", "amountPerIntake": null, "lowStockThreshold": 4,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-daniel",
-          "createdAt": "@dia -200 09:00", "updatedAt": "@hoy 11:20", "updatedBy": "uid-daniel", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-mateo",
+          "createdAt": "@dia -200 09:00", "updatedAt": "@hoy 11:20", "updatedBy": "uid-mateo", "deleted": false
         },
         "med-ibuprofeno": {
           "name": "Ibuprofeno", "dosageValue": "400", "dosageUnit": "mg",
@@ -80,8 +80,8 @@
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio +1", "expiryMonth": "@mes +1",
           "quantity": 14, "quantityUnit": "tablets", "amountPerIntake": null, "lowStockThreshold": 4, "packageSize": 20,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-sofia",
-          "createdAt": "@dia -100 09:00", "updatedAt": "@dia -20 09:00", "updatedBy": "uid-sofia", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-lucia",
+          "createdAt": "@dia -100 09:00", "updatedAt": "@dia -20 09:00", "updatedBy": "uid-lucia", "deleted": false
         },
         "med-amoxicilina": {
           "name": "Amoxicilina", "dosageValue": "5", "dosageUnit": "ml",
@@ -89,95 +89,95 @@
           "inTreatment": false, "reminderTimes": [], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
           "expiryYear": "@anio -2", "expiryMonth": "@mes -2",
           "quantity": 20, "quantityUnit": "ml", "amountPerIntake": null, "lowStockThreshold": 10,
-          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-sofia",
-          "createdAt": "@dia -300 09:00", "updatedAt": "@dia -100 09:00", "updatedBy": "uid-sofia", "deleted": false
+          "photoId": null, "thumbnail": null, "visibility": "SHARED", "ownerUid": "uid-lucia",
+          "createdAt": "@dia -300 09:00", "updatedAt": "@dia -100 09:00", "updatedBy": "uid-lucia", "deleted": false
         },
-        "med-sofia-caja": {
-          "ownerUid": "uid-sofia", "visibility": "PERSONAL_BOX",
-          "name": "Cajita Secreta de Sofía", "patientCategory": "HUMAN",
+        "med-lucia-caja": {
+          "ownerUid": "uid-lucia", "visibility": "PERSONAL_BOX",
+          "name": "Cajita Secreta de Lucía", "patientCategory": "HUMAN",
           "expiryYear": "@anio +0", "expiryMonth": "@mes +0",
           "quantity": 1.5, "quantityUnit": "tablets", "lowStockThreshold": 4,
-          "createdAt": "@dia -10 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false
+          "createdAt": "@dia -10 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-lucia", "deleted": false
         }
       },
       "intakes": {
-        "tk-gotas-1": { "medicationId": "med-gotas", "takenAt": "@hoy 08:15", "scheduledTime": "08:00", "takenByUid": "uid-sofia", "takenByName": "Sofía", "createdAt": "@hoy 08:15", "updatedAt": "@hoy 08:15", "updatedBy": "uid-sofia", "deleted": false },
-        "tk-paracetamol": { "medicationId": "med-paracetamol", "takenAt": "@hoy 11:20", "scheduledTime": null, "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@hoy 11:20", "updatedAt": "@hoy 11:20", "updatedBy": "uid-daniel", "deleted": false },
-        "tk-borrada": { "createdAt": "@hoy 07:00", "updatedAt": "@hoy 07:05", "updatedBy": "uid-daniel", "takenByUid": "uid-daniel", "deleted": true },
-        "tk-vitd-ayer": { "medicationId": "med-vitd", "takenAt": "@dia -1 14:05", "scheduledTime": "14:00", "takenByUid": "uid-sofia", "takenByName": "Sofía", "createdAt": "@dia -1 14:05", "updatedAt": "@dia -1 14:05", "updatedBy": "uid-sofia", "deleted": false },
-        "tk-gotas-ayer-1": { "medicationId": "med-gotas", "takenAt": "@dia -1 08:02", "scheduledTime": "08:00", "takenByUid": "uid-sofia", "takenByName": "Sofía", "createdAt": "@dia -1 08:02", "updatedAt": "@dia -1 08:02", "updatedBy": "uid-sofia", "deleted": false },
-        "tk-gotas-ayer-2": { "medicationId": "med-gotas", "takenAt": "@dia -1 20:10", "scheduledTime": "20:00", "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@dia -1 20:10", "updatedAt": "@dia -1 20:10", "updatedBy": "uid-daniel", "deleted": false },
-        "tk-condro-ayer": { "medicationId": "med-condro", "takenAt": "@dia -1 21:02", "scheduledTime": "21:00", "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@dia -1 21:02", "updatedAt": "@dia -1 21:02", "updatedBy": "uid-daniel", "deleted": false }
+        "tk-gotas-1": { "medicationId": "med-gotas", "takenAt": "@hoy 08:15", "scheduledTime": "08:00", "takenByUid": "uid-lucia", "takenByName": "Lucía", "createdAt": "@hoy 08:15", "updatedAt": "@hoy 08:15", "updatedBy": "uid-lucia", "deleted": false },
+        "tk-paracetamol": { "medicationId": "med-paracetamol", "takenAt": "@hoy 11:20", "scheduledTime": null, "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@hoy 11:20", "updatedAt": "@hoy 11:20", "updatedBy": "uid-mateo", "deleted": false },
+        "tk-borrada": { "createdAt": "@hoy 07:00", "updatedAt": "@hoy 07:05", "updatedBy": "uid-mateo", "takenByUid": "uid-mateo", "deleted": true },
+        "tk-vitd-ayer": { "medicationId": "med-vitd", "takenAt": "@dia -1 14:05", "scheduledTime": "14:00", "takenByUid": "uid-lucia", "takenByName": "Lucía", "createdAt": "@dia -1 14:05", "updatedAt": "@dia -1 14:05", "updatedBy": "uid-lucia", "deleted": false },
+        "tk-gotas-ayer-1": { "medicationId": "med-gotas", "takenAt": "@dia -1 08:02", "scheduledTime": "08:00", "takenByUid": "uid-lucia", "takenByName": "Lucía", "createdAt": "@dia -1 08:02", "updatedAt": "@dia -1 08:02", "updatedBy": "uid-lucia", "deleted": false },
+        "tk-gotas-ayer-2": { "medicationId": "med-gotas", "takenAt": "@dia -1 20:10", "scheduledTime": "20:00", "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@dia -1 20:10", "updatedAt": "@dia -1 20:10", "updatedBy": "uid-mateo", "deleted": false },
+        "tk-condro-ayer": { "medicationId": "med-condro", "takenAt": "@dia -1 21:02", "scheduledTime": "21:00", "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@dia -1 21:02", "updatedAt": "@dia -1 21:02", "updatedBy": "uid-mateo", "deleted": false }
       },
       "shopping": {
-        "auto-med-omeprazol": { "name": "Omeprazol", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-omeprazol", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false },
-        "auto-med-paracetamol": { "name": "Paracetamol", "source": "AUTO", "reason": "EXPIRING", "medicationId": "med-paracetamol", "checked": false, "checkedAt": null, "createdAt": "@dia -3 09:00", "updatedAt": "@dia -3 09:00", "updatedBy": "uid-daniel", "deleted": false },
-        "auto-med-ibuprofeno": { "name": "Ibuprofeno", "source": "AUTO", "reason": "EXPIRING", "medicationId": "med-ibuprofeno", "checked": false, "checkedAt": null, "createdAt": "@dia -2 09:00", "updatedAt": "@dia -2 09:00", "updatedBy": "uid-sofia", "deleted": false },
-        "auto-med-amoxicilina": { "name": "Amoxicilina", "source": "AUTO", "reason": "EXPIRED", "medicationId": "med-amoxicilina", "checked": false, "checkedAt": null, "createdAt": "@dia -40 09:00", "updatedAt": "@dia -40 09:00", "updatedBy": "uid-sofia", "deleted": false },
-        "auto-med-sofia-caja": { "name": "Cajita Secreta de Sofía", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-sofia-caja", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false },
-        "manual-curitas": { "name": "Curitas", "source": "MANUAL", "reason": null, "medicationId": null, "checked": false, "checkedAt": null, "createdAt": "@dia -2 18:00", "updatedAt": "@dia -2 18:00", "updatedBy": "uid-sofia", "deleted": false },
-        "manual-suero": { "name": "Suero oral", "source": "MANUAL", "reason": null, "medicationId": null, "checked": false, "checkedAt": null, "createdAt": "@dia -1 18:00", "updatedAt": "@dia -1 18:00", "updatedBy": "uid-daniel", "deleted": false },
-        "manual-termometro": { "name": "Termómetro", "source": "MANUAL", "reason": null, "medicationId": null, "checked": true, "checkedAt": "@hoy 10:00", "createdAt": "@dia -4 18:00", "updatedAt": "@hoy 10:00", "updatedBy": "uid-daniel", "deleted": false },
-        "manual-borrado": { "createdAt": "@dia -4 18:00", "updatedAt": "@dia -1 10:00", "updatedBy": "uid-daniel", "deleted": true }
+        "auto-med-omeprazol": { "name": "Omeprazol", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-omeprazol", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-lucia", "deleted": false },
+        "auto-med-paracetamol": { "name": "Paracetamol", "source": "AUTO", "reason": "EXPIRING", "medicationId": "med-paracetamol", "checked": false, "checkedAt": null, "createdAt": "@dia -3 09:00", "updatedAt": "@dia -3 09:00", "updatedBy": "uid-mateo", "deleted": false },
+        "auto-med-ibuprofeno": { "name": "Ibuprofeno", "source": "AUTO", "reason": "EXPIRING", "medicationId": "med-ibuprofeno", "checked": false, "checkedAt": null, "createdAt": "@dia -2 09:00", "updatedAt": "@dia -2 09:00", "updatedBy": "uid-lucia", "deleted": false },
+        "auto-med-amoxicilina": { "name": "Amoxicilina", "source": "AUTO", "reason": "EXPIRED", "medicationId": "med-amoxicilina", "checked": false, "checkedAt": null, "createdAt": "@dia -40 09:00", "updatedAt": "@dia -40 09:00", "updatedBy": "uid-lucia", "deleted": false },
+        "auto-med-lucia-caja": { "name": "Cajita Secreta de Lucía", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-lucia-caja", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-lucia", "deleted": false },
+        "manual-curitas": { "name": "Curitas", "source": "MANUAL", "reason": null, "medicationId": null, "checked": false, "checkedAt": null, "createdAt": "@dia -2 18:00", "updatedAt": "@dia -2 18:00", "updatedBy": "uid-lucia", "deleted": false },
+        "manual-suero": { "name": "Suero oral", "source": "MANUAL", "reason": null, "medicationId": null, "checked": false, "checkedAt": null, "createdAt": "@dia -1 18:00", "updatedAt": "@dia -1 18:00", "updatedBy": "uid-mateo", "deleted": false },
+        "manual-termometro": { "name": "Termómetro", "source": "MANUAL", "reason": null, "medicationId": null, "checked": true, "checkedAt": "@hoy 10:00", "createdAt": "@dia -4 18:00", "updatedAt": "@hoy 10:00", "updatedBy": "uid-mateo", "deleted": false },
+        "manual-borrado": { "createdAt": "@dia -4 18:00", "updatedAt": "@dia -1 10:00", "updatedBy": "uid-mateo", "deleted": true }
       },
       "private": {
-        "uid-daniel": {
+        "uid-mateo": {
           "medications": {
             "med-losartan": {
               "name": "Losartán", "dosageValue": "50", "dosageUnit": "mg",
-              "patientCategory": "HUMAN", "patientName": "Daniel",
+              "patientCategory": "HUMAN", "patientName": "Mateo",
               "inTreatment": true, "reminderTimes": ["08:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
               "expiryYear": "@anio +15", "expiryMonth": "@mes +15",
               "quantity": 18, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 5, "packageSize": 30,
-              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_BOX", "ownerUid": "uid-daniel",
-              "createdAt": "@dia -60 09:00", "updatedAt": "@hoy 08:02", "updatedBy": "uid-daniel", "deleted": false
+              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_BOX", "ownerUid": "uid-mateo",
+              "createdAt": "@dia -60 09:00", "updatedAt": "@hoy 08:02", "updatedBy": "uid-mateo", "deleted": false
             },
             "med-levo": {
               "name": "Levotiroxina", "dosageValue": "100", "dosageUnit": "mcg",
-              "patientCategory": "HUMAN", "patientName": "Daniel",
+              "patientCategory": "HUMAN", "patientName": "Mateo",
               "inTreatment": true, "reminderTimes": ["07:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
               "expiryYear": "@anio +11", "expiryMonth": "@mes +11",
               "quantity": 4.5, "quantityUnit": "tablets", "amountPerIntake": 0.5, "lowStockThreshold": 5, "packageSize": 30,
-              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_HIDDEN", "ownerUid": "uid-daniel",
-              "createdAt": "@dia -60 09:00", "updatedAt": "@hoy 07:04", "updatedBy": "uid-daniel", "deleted": false
+              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_HIDDEN", "ownerUid": "uid-mateo",
+              "createdAt": "@dia -60 09:00", "updatedAt": "@hoy 07:04", "updatedBy": "uid-mateo", "deleted": false
             }
           },
           "intakes": {
-            "tk-levo": { "medicationId": "med-levo", "takenAt": "@hoy 07:04", "scheduledTime": "07:00", "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@hoy 07:04", "updatedAt": "@hoy 07:04", "updatedBy": "uid-daniel", "deleted": false },
-            "tk-losartan": { "medicationId": "med-losartan", "takenAt": "@hoy 08:02", "scheduledTime": "08:00", "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@hoy 08:02", "updatedAt": "@hoy 08:02", "updatedBy": "uid-daniel", "deleted": false },
-            "tk-levo-ayer": { "medicationId": "med-levo", "takenAt": "@dia -1 07:01", "scheduledTime": "07:00", "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@dia -1 07:01", "updatedAt": "@dia -1 07:01", "updatedBy": "uid-daniel", "deleted": false },
-            "tk-losartan-ayer": { "medicationId": "med-losartan", "takenAt": "@dia -1 08:05", "scheduledTime": "08:00", "takenByUid": "uid-daniel", "takenByName": "Daniel", "createdAt": "@dia -1 08:05", "updatedAt": "@dia -1 08:05", "updatedBy": "uid-daniel", "deleted": false }
+            "tk-levo": { "medicationId": "med-levo", "takenAt": "@hoy 07:04", "scheduledTime": "07:00", "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@hoy 07:04", "updatedAt": "@hoy 07:04", "updatedBy": "uid-mateo", "deleted": false },
+            "tk-losartan": { "medicationId": "med-losartan", "takenAt": "@hoy 08:02", "scheduledTime": "08:00", "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@hoy 08:02", "updatedAt": "@hoy 08:02", "updatedBy": "uid-mateo", "deleted": false },
+            "tk-levo-ayer": { "medicationId": "med-levo", "takenAt": "@dia -1 07:01", "scheduledTime": "07:00", "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@dia -1 07:01", "updatedAt": "@dia -1 07:01", "updatedBy": "uid-mateo", "deleted": false },
+            "tk-losartan-ayer": { "medicationId": "med-losartan", "takenAt": "@dia -1 08:05", "scheduledTime": "08:00", "takenByUid": "uid-mateo", "takenByName": "Mateo", "createdAt": "@dia -1 08:05", "updatedAt": "@dia -1 08:05", "updatedBy": "uid-mateo", "deleted": false }
           },
           "shopping": {
-            "mine-med-levo": { "name": "Levotiroxina", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-levo", "checked": false, "checkedAt": null, "createdAt": "@dia -1 07:10", "updatedAt": "@dia -1 07:10", "updatedBy": "uid-daniel", "deleted": false }
+            "mine-med-levo": { "name": "Levotiroxina", "source": "AUTO", "reason": "LOW_STOCK", "medicationId": "med-levo", "checked": false, "checkedAt": null, "createdAt": "@dia -1 07:10", "updatedAt": "@dia -1 07:10", "updatedBy": "uid-mateo", "deleted": false }
           }
         },
-        "uid-sofia": {
+        "uid-lucia": {
           "medications": {
-            "med-sofia-caja": {
-              "name": "Cajita Secreta de Sofía", "dosageValue": "10", "dosageUnit": "mg",
-              "patientCategory": "HUMAN", "patientName": "Sofía",
+            "med-lucia-caja": {
+              "name": "Cajita Secreta de Lucía", "dosageValue": "10", "dosageUnit": "mg",
+              "patientCategory": "HUMAN", "patientName": "Lucía",
               "inTreatment": true, "reminderTimes": ["22:00"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
               "expiryYear": "@anio +0", "expiryMonth": "@mes +0",
               "quantity": 1.5, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 4,
-              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_BOX", "ownerUid": "uid-sofia",
-              "createdAt": "@dia -10 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false
+              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_BOX", "ownerUid": "uid-lucia",
+              "createdAt": "@dia -10 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-lucia", "deleted": false
             },
-            "med-sofia-oculta": {
-              "name": "Pastilla Oculta de Sofía", "dosageValue": "5", "dosageUnit": "mg",
-              "patientCategory": "HUMAN", "patientName": "Sofía",
+            "med-lucia-oculta": {
+              "name": "Pastilla Oculta de Lucía", "dosageValue": "5", "dosageUnit": "mg",
+              "patientCategory": "HUMAN", "patientName": "Lucía",
               "inTreatment": true, "reminderTimes": ["09:30"], "repeatEvery": 1, "repeatUnit": "DAYS", "repeatStart": null,
               "expiryYear": "@anio -1", "expiryMonth": "@mes -1",
               "quantity": 1, "quantityUnit": "tablets", "amountPerIntake": 1, "lowStockThreshold": 4,
-              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_HIDDEN", "ownerUid": "uid-sofia",
-              "createdAt": "@dia -10 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false
+              "photoId": null, "thumbnail": null, "visibility": "PERSONAL_HIDDEN", "ownerUid": "uid-lucia",
+              "createdAt": "@dia -10 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-lucia", "deleted": false
             }
           },
           "intakes": {
-            "tk-sofia-oculta": { "medicationId": "med-sofia-oculta", "takenAt": "@hoy 09:31", "scheduledTime": "09:30", "takenByUid": "uid-sofia", "takenByName": "Sofía", "createdAt": "@hoy 09:31", "updatedAt": "@hoy 09:31", "updatedBy": "uid-sofia", "deleted": false }
+            "tk-lucia-oculta": { "medicationId": "med-lucia-oculta", "takenAt": "@hoy 09:31", "scheduledTime": "09:30", "takenByUid": "uid-lucia", "takenByName": "Lucía", "createdAt": "@hoy 09:31", "updatedAt": "@hoy 09:31", "updatedBy": "uid-lucia", "deleted": false }
           },
           "shopping": {
-            "mine-med-sofia-oculta": { "name": "Pastilla Oculta de Sofía", "source": "AUTO", "reason": "EXPIRED", "medicationId": "med-sofia-oculta", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-sofia", "deleted": false }
+            "mine-med-lucia-oculta": { "name": "Pastilla Oculta de Lucía", "source": "AUTO", "reason": "EXPIRED", "medicationId": "med-lucia-oculta", "checked": false, "checkedAt": null, "createdAt": "@dia -1 09:00", "updatedAt": "@dia -1 09:00", "updatedBy": "uid-lucia", "deleted": false }
           }
         }
       }

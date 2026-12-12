@@ -21,13 +21,13 @@ import { coleccionesDe, DEMO, firestoreFalso, sembrarEmulador } from './semilla.
 const AHORA = new Date(2026, 11, 5, 15, 0).getTime();
 const now = () => AHORA;
 
-/** Everything that belongs to another member (Sofía) and is personal: none of it may ever get out. */
+/** Everything that belongs to another member (Lucía) and is personal: none of it may ever get out. */
 const AJENO = [
   'Cajita Secreta',
   'Pastilla Oculta',
-  'med-sofia',
-  'uid-sofia',
-  'uid-daniel',
+  'med-lucia',
+  'uid-lucia',
+  'uid-mateo',
   'DEMO1234',
 ];
 
@@ -87,7 +87,7 @@ describe('lo personal de otro miembro nunca sale', () => {
     await f.subirCompras();
     const salidas = JSON.stringify([f.status(), f.avisosHQ(), f.connections?.(), enviados]);
     for (const x of AJENO) expect(salidas).not.toContain(x);
-    // And what is shared or Daniel's own does get out
+    // And what is shared or Mateo's own does get out
     expect(salidas).toContain('Levotiroxina');
     expect(salidas).toContain('Losartán');
     expect(salidas).toContain('Vitamina D3');
@@ -158,7 +158,7 @@ describe('la fuente del emulador solo lee, y solo lo suyo', () => {
     const fuente = crearFuenteEmulador({
       host: 'localhost:8080',
       proyecto: 'demo-pharmavibe',
-      dueno: 'uid-daniel',
+      dueno: 'uid-mateo',
       fetch: fs2.fetch,
     });
     const f = await leidaCon(fuente);
@@ -170,9 +170,9 @@ describe('la fuente del emulador solo lee, y solo lo suyo', () => {
     expect(pedidos.length).toBeGreaterThan(0);
     for (const p of pedidos) {
       const url = decodeURIComponent(p.url);
-      expect(url).not.toContain('uid-sofia');
+      expect(url).not.toContain('uid-lucia');
       expect(url).not.toMatch(/\/private(\?|$|:)/);
-      if (url.includes('/private/')) expect(url).toMatch(/\/private\/uid-daniel[/:]/);
+      if (url.includes('/private/')) expect(url).toMatch(/\/private\/uid-mateo[/:]/);
       expect(p.body ?? '').not.toMatch(/"allDescendants":true|collectionGroup/);
     }
   });
@@ -214,7 +214,7 @@ describe('la fuente del emulador solo lee, y solo lo suyo', () => {
 
   it('rechaza un uid o un hogar con caracteres de ruta', () => {
     expect(() =>
-      crearFuenteEmulador({ host: 'localhost:8080', proyecto: 'p', dueno: '../uid-sofia' }),
+      crearFuenteEmulador({ host: 'localhost:8080', proyecto: 'p', dueno: '../uid-lucia' }),
     ).toThrow();
     expect(() =>
       crearFuenteEmulador({ host: 'localhost:8080', proyecto: 'p', hogar: 'a/b' }),
@@ -296,7 +296,7 @@ describe('el botiquín de ejemplo', () => {
     const losartan = s.meds.find((m) => m.id === 'med-losartan');
     expect(losartan).toMatchObject({
       dosis: '50 mg',
-      paciente: 'Daniel',
+      paciente: 'Mateo',
       estante: 'dueno',
       personal: true,
       caja: false,
@@ -335,10 +335,10 @@ describe('el botiquín de ejemplo', () => {
     expect(de('med-levo')).toMatchObject({
       estado: 'hecha',
       tomadaA: '07:04',
-      quien: 'Daniel',
+      quien: 'Mateo',
       porToma: '½ tableta',
     });
-    expect(de('med-gotas', '08:00')).toMatchObject({ estado: 'hecha', quien: 'Sofía' });
+    expect(de('med-gotas', '08:00')).toMatchObject({ estado: 'hecha', quien: 'Lucía' });
     expect(de('med-vitd')).toMatchObject({ estado: 'atrasada', hora: '14:00' });
     expect(de('med-gotas', '20:00')).toMatchObject({ estado: 'pendiente' });
     // Taken without a reminder
@@ -382,7 +382,7 @@ describe('el botiquín de ejemplo', () => {
     });
     expect(s.cuarto.porComprar).toBe(7);
     expect(s.avisos.find((a) => a.tipo === 'sinMarcar')).toMatchObject({
-      titulo: 'Vitamina D3 1000 UI · Sofía',
+      titulo: 'Vitamina D3 1000 UI · Lucía',
       hora: '14:00',
     });
     // Each one that expires soon, on the last day of its month
@@ -486,7 +486,7 @@ describe.skipIf(!process.env.FARMACIA_EMULADOR_PRUEBA)(
       const fuente = crearFuenteEmulador({
         host,
         proyecto: 'demo-pharmavibe',
-        dueno: 'uid-daniel',
+        dueno: 'uid-mateo',
         fetch: (url, init) => {
           pedidos.push(`${init.method} ${url}`);
           return globalThis.fetch(url, init);
@@ -509,7 +509,7 @@ describe.skipIf(!process.env.FARMACIA_EMULADOR_PRUEBA)(
       );
       const todo = JSON.stringify(s);
       for (const x of AJENO) expect(todo).not.toContain(x);
-      expect(pedidos.join('\n')).not.toContain('uid-sofia');
+      expect(pedidos.join('\n')).not.toContain('uid-lucia');
       expect(pedidos.every((p) => p.startsWith('GET ') || /^POST .*:runQuery$/.test(p))).toBe(true);
     }, 30_000);
   },

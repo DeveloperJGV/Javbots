@@ -270,36 +270,36 @@ describe('farmacia (page): texts', () => {
 
   it('expiry and the filters by patient and expiry', () => {
     const meds = [
-      med({ id: 'a', paciente: 'Daniel', estante: 'dueno' }),
+      med({ id: 'a', paciente: 'Mateo', estante: 'dueno' }),
       med({
         id: 'b',
-        paciente: 'Hunter',
+        paciente: 'Rocky',
         estante: 'mascotas',
         mascota: true,
         caducidad: 'pronto',
       }),
       med({ id: 'c', paciente: 'Casa', caducidad: 'caducado', caduca: '10/2026' }),
-      med({ id: 'd', paciente: 'Sofía', estante: 'casa' }),
-      med({ id: 'e', paciente: 'Tango', estante: 'mascotas', mascota: true }),
+      med({ id: 'd', paciente: 'Lucía', estante: 'casa' }),
+      med({ id: 'e', paciente: 'Luna', estante: 'mascotas', mascota: true }),
     ];
-    expect(pacientes(meds)).toEqual(['Daniel', 'Sofía', 'Hunter', 'Tango', 'Casa']);
-    expect(filtrarMeds(meds, 'Hunter', 'todas').map((m) => m.id)).toEqual(['b']);
+    expect(pacientes(meds)).toEqual(['Mateo', 'Lucía', 'Luna', 'Rocky', 'Casa']);
+    expect(filtrarMeds(meds, 'Rocky', 'todas').map((m) => m.id)).toEqual(['b']);
     expect(filtrarMeds(meds, null, 'pronto').map((m) => m.id)).toEqual(['b']);
     expect(filtrarMeds(meds, null, 'caducadas').map((m) => m.id)).toEqual(['c']);
-    expect(filtrarMeds(meds, 'Daniel', 'caducadas')).toEqual([]);
+    expect(filtrarMeds(meds, 'Mateo', 'caducadas')).toEqual([]);
     expect(caducidadTexto(meds[2])).toBe('Caducó 10/2026');
     expect(caducidadTexto(meds[1])).toBe('Caduca pronto');
   });
 
   it("today's intakes: who marked it, late, pending", () => {
     const tomas = [
-      toma({ clave: '1', hora: '07:00', estado: 'hecha', tomadaA: '07:04', quien: 'Daniel' }),
+      toma({ clave: '1', hora: '07:00', estado: 'hecha', tomadaA: '07:04', quien: 'Mateo' }),
       toma({ clave: '2', hora: '14:00', estado: 'atrasada' }),
       toma({ clave: '3', hora: '20:00' }),
-      toma({ clave: 't:x', estado: 'hecha', tomadaA: '11:20', quien: 'Sofía' }),
+      toma({ clave: 't:x', estado: 'hecha', tomadaA: '11:20', quien: 'Lucía' }),
     ];
     expect(resumenTomas(tomas)).toEqual({ hechas: 1, total: 3, atrasadas: 1 });
-    expect(estadoTomaTexto(tomas[0])).toBe('Hecha a las 07:04 · Daniel');
+    expect(estadoTomaTexto(tomas[0])).toBe('Hecha a las 07:04 · Mateo');
     expect(estadoTomaTexto(tomas[1])).toBe('Sin marcar · era a las 14:00');
     expect(estadoTomaTexto(tomas[2])).toBe('Pendiente');
   });
