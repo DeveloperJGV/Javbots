@@ -153,6 +153,7 @@ export type ClientMessage =
   | PonerClaveMando
   | AbrirCandadoMando
   | CerrarCandadoMando
+  | SeguirMandoAvisoGoogle
   | RefreshEstudio
   | SubirEstudioPendiente
   | RevisarConexiones
@@ -1416,6 +1417,7 @@ export interface MandoStatus {
   ayudantes?: MandoAyudantes;
   taller?: MandoTaller;
   candado?: MandoCandado;
+  avisoGoogle?: MandoAvisoGoogle;
   revelados?: MandoRevelado[];
 }
 
@@ -1563,6 +1565,10 @@ export interface MandoCandado {
   restante?: number;
   espera?: number;
   aviso?: string;
+}
+
+export interface MandoAvisoGoogle {
+  desde: string;
 }
 
 export interface MandoRevelado {
@@ -2574,10 +2580,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1402;
+  action: AnonymousSchema_1403;
 }
 
-export type AnonymousSchema_1402 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1403 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2887,6 +2893,10 @@ export interface AbrirCandadoMando {
 
 export interface CerrarCandadoMando {
   type: 'cerrarCandadoMando';
+}
+
+export interface SeguirMandoAvisoGoogle {
+  type: 'seguirMandoAvisoGoogle';
 }
 
 export interface RefreshEstudio {

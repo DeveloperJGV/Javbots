@@ -127,3 +127,14 @@ export function etiquetaOrigen(origen: string | undefined): string | undefined {
   }
   return `${nombre}: ${legible}`;
 }
+
+/** Lo que dice el guía: «Google sigue conectado desde el 3 de noviembre.» (con año si no es el de hoy). */
+export function fraseAvisoGoogle(desde: string, hoy: Date): string {
+  const [y, m, d] = desde.split('-').map(Number);
+  const fecha = new Date(y, m - 1, d).toLocaleDateString('es-MX', {
+    day: 'numeric',
+    month: 'long',
+    ...(y === hoy.getFullYear() ? {} : { year: 'numeric' }),
+  });
+  return `Google sigue conectado desde el ${fecha}.`;
+}

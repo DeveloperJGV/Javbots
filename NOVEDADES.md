@@ -11,6 +11,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 - **La rocola es opcional en cada piso.** En Ajustes, en la parte de música, hay una casilla por cada piso que la
   tiene; también se quita con un clic en ella y «Quitar de este piso». El HQ empieza sin rocola. Tu plano no cambia: al
   marcarla de nuevo regresa a su lugar.
+- **El guía del HQ recuerda que Google sigue conectado.** Cada 30 días, con el HQ a la vista, sale un globo sobre él
+  con la fecha desde la que está conectado y dos botones: «Sigue así» (vuelve a preguntar en 30 días) y «Desconectar»
+  (pide confirmar). Si la oficina estaba cerrada ese día, sale la siguiente vez que se abra; sin Google conectado no
+  sale nunca.
 
 ## 11 de diciembre de 2026
 

@@ -9,8 +9,10 @@ import type { FeatureClient, ServerFeature } from '../../../server/src/serverFea
 import type { GoogleSession } from '../../google/server/googleFeature.js';
 import { mismoTitulo } from '../core/proyectos.js';
 import type { AvisoFarmaciaHQ } from '../core/queViene.js';
+import { createAvisoGoogle } from './avisoGoogle.js';
 import { createCandado } from './candado.js';
 import {
+  AVISO_GOOGLE_FILE,
   CANDADO_FILE,
   FRASCO_FILE,
   LOG_PREFIX,
@@ -61,6 +63,7 @@ const MESSAGES = [
   'ponerClaveMando',
   'abrirCandadoMando',
   'cerrarCandadoMando',
+  'seguirMandoAvisoGoogle',
 ] as const;
 
 /** Photo uploads: the raw image body (the bytes are checked, never this header alone). */
@@ -104,6 +107,8 @@ export interface MandoFeatureOptions {
   tallerFotos?: string;
   /** A seed file imported once when the feature starts (devices already there, by id, are skipped). */
   tallerSemilla?: string;
+  /** The Google reminder's file (only dates); next to dataFile by default. */
+  avisoGoogleFile?: string;
   /** The HQ lock's file (only a salted hash of its code); next to dataFile by default. */
   candadoFile?: string;
   /** Cheaper hashing for tests. */
@@ -189,7 +194,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 /**
  * The HQ floor (features/mando): a floor of its own with the guide in the middle and the rooms its parts fill. The
  * list part keeps the Google Tasks list "Mando" (FORMATO-MANDO v1): read when the panel opens, after each change and
- * every few minutes; the office never sends notices of its own.
+ * every few minutes; the office never sends notices of its own (the Google reminder is only the guide's bubble).
  */
 export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeature & {
   lista: ReturnType<typeof createMandoLista>;
@@ -208,8 +213,10 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     const abierto = c ? candado.abiertoPara(c) : false;
     const revelar = abierto ? new Map<string, string>() : undefined;
     const qv = queViene.estado(revelar);
+    const avisoDeGoogle = avisoGoogle.pendiente();
     return {
       ...statusBase(),
+      ...(avisoDeGoogle ? { avisoGoogle: avisoDeGoogle } : {}),
       queViene: qv,
       ...(c ? { candado: candado.estado(c) } : {}),
       ...(revelar ? { revelados: [...revelar].map(([clave, titulo]) => ({ clave, titulo })) } : {}),
@@ -232,6 +239,11 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     for (const c of clients) send(c);
   };
 
+  const avisoGoogle = createAvisoGoogle({
+    archivo: opts.avisoGoogleFile ?? path.join(path.dirname(dataFile), AVISO_GOOGLE_FILE),
+    fuente,
+    now: opts.now,
+  });
   const lista = createMandoLista({
     fuente,
     archivo: dataFile,
@@ -375,7 +387,17 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   let timer: ReturnType<typeof setInterval> | undefined;
   let timerQueViene: ReturnType<typeof setInterval> | undefined;
   let first: ReturnType<typeof setTimeout> | undefined;
+  // The day can turn with a page open: tell the pages when the reminder starts or stops being due
+  let avisoVisto: string | undefined;
+  const mirarAviso = () => {
+    if (!clients.size) return;
+    const desde = avisoGoogle.pendiente()?.desde;
+    if (desde === avisoVisto) return;
+    avisoVisto = desde;
+    broadcast();
+  };
   const offFuente = fuente?.onChange?.(() => {
+    broadcast();
     void lista.sincronizar();
     void queViene.leer();
   });
@@ -387,7 +409,10 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
       void proyectos.leer();
     }, MANDO_FIRST_SYNC_MS);
     first.unref?.();
-    timer = setInterval(() => void lista.sincronizar(), MANDO_SYNC_MS);
+    timer = setInterval(() => {
+      void lista.sincronizar();
+      mirarAviso();
+    }, MANDO_SYNC_MS);
     timer.unref?.();
     timerQueViene = setInterval(() => void queViene.leer(), MANDO_UPCOMING_MS);
     timerQueViene.unref?.();
@@ -533,6 +558,10 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
         case 'cerrarCandadoMando':
           candado.cerrar(client);
           send(client);
+          break;
+        case 'seguirMandoAvisoGoogle':
+          avisoGoogle.seguir();
+          broadcast();
           break;
         case 'borrarMandoTarea':
           if (str(msg.taskId)) void lista.borrar(str(msg.taskId), str(msg.updated));

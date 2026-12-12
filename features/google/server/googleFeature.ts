@@ -45,6 +45,8 @@ export interface GoogleSession {
   reconnectInDays(): number | undefined;
   /** Log out (every feature loses Google). */
   forget(): void;
+  /** ISO time of the current login, while connected. */
+  readonly connectedAt?: string;
   /** Login, logout or expiry; returns the unsubscribe. */
   onChange(listener: () => void): () => void;
 }
@@ -181,6 +183,9 @@ export function createGoogleFeature(opts: GoogleFeatureOptions): ServerFeature &
     },
     get connected() {
       return !!fresh()?.connected;
+    },
+    get connectedAt() {
+      return fresh()?.connected ? config.connectedAt : undefined;
     },
     hasScope(scope: string) {
       return !!fresh()?.connected && (config.scopes ?? GOOGLE_SCOPES).includes(scope);

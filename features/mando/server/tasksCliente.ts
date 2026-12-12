@@ -65,6 +65,8 @@ export interface MandoFuente {
   /** Simulated (never touches a Google account). */
   readonly simulado: boolean;
   estado(): EstadoFuente;
+  /** When the current login happened (ISO), if the source knows it. */
+  conectadoDesde?(): string | undefined;
   /** Login, logout or expiry; returns the unsubscribe. */
   onChange?(listener: () => void): () => void;
 }

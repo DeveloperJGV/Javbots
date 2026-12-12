@@ -110,6 +110,10 @@ export const TALLER_PHOTO_ROUTE = '/api/mando/taller/foto/:id';
 /** A seed file to import when the office starts (same format; devices already there, by id, are skipped). */
 export const TALLER_SEED_ENV = 'PIXEL_AGENTS_TALLER_SEMILLA';
 
+/** The reminder that Google is still connected: every how many days, and its own file (only dates). */
+export const AVISO_GOOGLE_CADA_DIAS = 30;
+export const AVISO_GOOGLE_FILE = 'mando-aviso-google.json';
+
 /** The HQ lock ("sin censura"): its own file under ~/.pixel-agents/, with only a salted hash of the code. */
 export const CANDADO_FILE = 'mando-candado.json';
 export const CANDADO_VERSION = 1;

@@ -68,6 +68,8 @@ export interface MandoState {
   revelados: Readonly<Record<string, string>>;
   /** The other office as the connections board last checked it (features/conexiones). */
   otraOficina?: OtraOficina;
+  /** The guide's reminder that Google is still connected, only while it is due. */
+  avisoGoogle?: { desde: string };
   /** The HQ is open (the guide lowers its glasses, its tube turns magenta). The lock that sets it comes later. */
   abierto: boolean;
   /** The helpers' names and which one is this office's. */
@@ -128,6 +130,7 @@ class MandoStore {
           ? Object.fromEntries(status.revelados.map((r) => [r.clave, r.titulo]))
           : {},
       enviando: false,
+      avisoGoogle: status.avisoGoogle,
     });
     if (status.ayudantes) this.alimentarOtra();
   }
