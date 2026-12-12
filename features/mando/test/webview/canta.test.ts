@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MusicState } from '../../../musica/webview/musicStore.js';
-import { guiaCanta } from '../../webview/personajes/canta.js';
+import { guiaCanta, guiaSilba } from '../../webview/personajes/canta.js';
 
 const AHORA = 1_000_000;
 const pista = {
@@ -55,5 +55,37 @@ describe('el guía canta', () => {
 
   it('la misma canción se canta igual cada vez', () => {
     expect(guiaCanta(en(10_500), AHORA)).toBe(guiaCanta(en(10_500), AHORA));
+  });
+});
+
+describe('el guía silba', () => {
+  const instrumental = { title: 'Canción', artist: 'Alguien', instrumental: true };
+
+  it('silba por frases en una instrumental y toma aire entre una y otra', () => {
+    expect(guiaSilba(en(1_000, { lyrics: instrumental } as never), AHORA)).toBe(true);
+    expect(guiaSilba(en(4_800, { lyrics: instrumental } as never), AHORA)).toBe(false);
+    expect(guiaSilba(en(6_000, { lyrics: instrumental } as never), AHORA)).toBe(true);
+  });
+
+  it('también silba si no hay letra o viene sin tiempos', () => {
+    const sinLetra = { title: 'Canción', artist: 'Alguien' };
+    expect(guiaSilba(en(1_000, { lyrics: sinLetra } as never), AHORA)).toBe(true);
+    expect(guiaSilba(en(1_000, { lyrics: { ...letra, synced: false } } as never), AHORA)).toBe(
+      true,
+    );
+  });
+
+  it('no silba con letra, en pausa ni mientras la letra viene en camino', () => {
+    expect(guiaSilba(en(1_000), AHORA)).toBe(false);
+    expect(
+      guiaSilba(
+        en(1_000, {
+          lyrics: instrumental,
+          track: { ...pista, positionMs: 1_000, isPaused: true },
+        } as never),
+        AHORA,
+      ),
+    ).toBe(false);
+    expect(guiaSilba(en(1_000, { lyrics: undefined }), AHORA)).toBe(false);
   });
 });

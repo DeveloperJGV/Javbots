@@ -58,6 +58,8 @@ export const FACE_OPEN: Readonly<Record<number, string>> = {
 };
 
 export const FACE_W = 24;
+/** La nota del silbido: dónde nace en la cara, cuántos cuadros vuela y cada cuántos sale otra. */
+const NOTA_SILBIDO = { x: 14, y: 14, vuelo: 10, cuadros: 14 };
 
 /** Cómo está el guía en un cuadro. */
 export interface GuiaEstado {
@@ -67,6 +69,8 @@ export interface GuiaEstado {
   open?: boolean;
   /** Mueve la boca. */
   talk?: boolean;
+  /** Silba: boca chiquita y una nota que sale flotando. */
+  whistle?: boolean;
   /** Parpadeo (solo se nota con los ojos a la vista). */
   blink?: boolean;
   /** El tubo resaltado (cursor encima). */
@@ -90,6 +94,8 @@ export function drawFace(c: Lienzo, x: number, y: number, T: TonoTubo, st: GuiaE
     if (st.talk && r === 16 && !st.open)
       row = '....sSSSSSMMMMSSSSSs....'.replace('MMMM', (st.t >> 1) & 1 ? 'MMMM' : 'MddM');
     if (st.talk && r === 17 && (st.t >> 1) & 1) row = '.....sSSSSMMMMSSSSs.....';
+    if (st.whistle && !st.talk && r === 16) row = row.replace(/M+/, (m) => silbido(m.length, 'MM'));
+    if (st.whistle && !st.talk && r === 17 && (st.t >> 2) & 1) row = '.....sSSSSSMMSSSSSs.....';
     if (st.blink && st.open && r === 11) row = row.replace(/E/g, 'S');
     for (let i = 0; i < FACE_W; i++) {
       const ch = row[i];
@@ -115,6 +121,26 @@ export function drawFace(c: Lienzo, x: number, y: number, T: TonoTubo, st: GuiaE
       c.p(x + i, y + r, col);
     }
   }
+  if (st.whistle && !st.talk) drawNota(c, x, y, T, st.t);
+}
+
+/** La boca de silbar: `boca` al centro de un hueco de `n` pixeles de piel. */
+function silbido(n: number, boca: string): string {
+  const lado = (n - boca.length) >> 1;
+  return 'S'.repeat(lado) + boca + 'S'.repeat(n - boca.length - lado);
+}
+
+/** La nota del silbido: sale de la boca y sube hacia la derecha; al llegar al borde descansa un momento. */
+function drawNota(c: Lienzo, x: number, y: number, T: TonoTubo, t: number): void {
+  const paso = t % NOTA_SILBIDO.cuadros;
+  if (paso >= NOTA_SILBIDO.vuelo) return;
+  const nx = x + NOTA_SILBIDO.x + (((paso * 7) / 10) | 0);
+  const ny = y + NOTA_SILBIDO.y - (((paso * 4) / 10) | 0);
+  c.p(nx + 1, ny, T.deep);
+  c.p(nx + 2, ny, T.deep);
+  c.p(nx + 1, ny + 1, T.deep);
+  c.p(nx + 1, ny + 2, T.deep);
+  c.p(nx, ny + 2, T.deep);
 }
 
 /** El tubo: tapa, vidrio con barrido y partículas, la cara dentro y la base. `cx` es su centro. */

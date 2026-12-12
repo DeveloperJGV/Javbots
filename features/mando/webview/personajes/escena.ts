@@ -85,6 +85,8 @@ export interface EscenaEntrada {
   abierto: boolean;
   /** Mueve la boca. */
   hablando: boolean;
+  /** Silba (música sin letra). */
+  silbando?: boolean;
   /** Qué ayudante es el de esta oficina. */
   local: HelperId;
   /** La esquina del Puente de la maqueta en el mundo: el guía y sus ayudantes van en sus lugares de la maqueta. */
@@ -210,6 +212,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
     e.ancla,
     e.abierto,
     e.hablando,
+    e.silbando ?? false,
     ayudantes,
     chispas,
     e.puente ?? null,
@@ -239,6 +242,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
         t,
         open: e.abierto,
         talk: e.hablando,
+        whistle: e.silbando,
         blink: t % 48 < 2,
         chispas: e.chispas ?? true,
       }),

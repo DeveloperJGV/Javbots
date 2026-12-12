@@ -15,7 +15,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   está por empezar o en curso, es ámbar. Se quita sola al palomearlo, moverlo de día o cuando pasa.
 - **Con música, el Puente late al compás** y su neón se pone morado; del tubo sale una onda con cada golpe.
 - **El guía canta.** Cuando la canción trae la letra con tiempos, abre la boca mientras suena cada renglón y se calla
-  en los solos. No sigue cada palabra: solo parece que canta.
+  en los solos. No sigue cada palabra: solo parece que canta. Si la canción es
+  instrumental o no hay letra que seguir, silba: boca chiquita y una nota que sale flotando.
 
 - **Hay un elevador de verdad en cada piso.** El mismo en los cuatro: marco gris, dos puertas y una pantallita
   ámbar arriba. Está arriba a la izquierda en la planta baja, en Personal y en la azotea, y en el vestíbulo del HQ.

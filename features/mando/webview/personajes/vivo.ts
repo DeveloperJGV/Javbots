@@ -19,7 +19,7 @@ import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
 import { PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { agentesOficina } from './agentesOficina.js';
-import { guiaCanta } from './canta.js';
+import { guiaCanta, guiaSilba } from './canta.js';
 import {
   type AnclaGuia,
   casaJuntoGuia,
@@ -200,6 +200,7 @@ export function mandoVivos(
     lista: s.lista,
     abierto: s.abierto,
     hablando: timeSec < hablaHasta || (!quieto() && guiaCanta(musicStore.get())),
+    silbando: !quieto() && guiaSilba(musicStore.get()),
     local: s.ayudantes.local,
     puente,
     chispas: areParticlesEnabled(),
