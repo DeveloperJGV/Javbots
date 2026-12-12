@@ -26,7 +26,8 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 ## Novedades
 
 - **12 de diciembre de 2026**: en el HQ **la letra de la canción sale de la boca del guía**, y **la rocola ahora es
-  opcional en cada piso** (desde Ajustes o desde la rocola misma); el HQ empieza sin ella.
+  opcional en cada piso** (desde Ajustes o desde la rocola misma); el HQ empieza sin ella. Y sus ventanas ahora son
+  **monitores que enseñan en vivo el cielo de la azotea**.
 - **12 de diciembre de 2026**: **la azotea de noche** estrena luces, fogata con humo, hamaca, faroles, constelaciones y
   luciérnagas; de día pasan sombras de nubes y mariposas. Ahora es toda de pasto y está menos llena.
 - **11 de diciembre de 2026**: **el HQ tiene luz propia**, azul y viva: late con el tubo del guía, se aviva cuando hay

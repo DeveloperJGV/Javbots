@@ -3,19 +3,18 @@ import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
 import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
+import { skyRowsOf } from '../../../jardin/webview/cielo.js';
 import {
   MANDO_CLOCK,
   MANDO_SPACE_WINDOW,
   MANDO_TAB_OF,
-  VENTANA_CIELO,
-  VENTANA_ESTRELLA,
+  MONITOR_CIELO,
+  MONITOR_VIDRIO,
   VENTANA_LETRERO,
-  VENTANA_PASO_SEC,
-  VENTANA_VIDRIO,
 } from '../../webview/constants.js';
 import { applyMandoFurniture } from '../../webview/mandoFurniture.js';
 import { isMandoFurniture, mandoHint } from '../../webview/mandoStore.js';
-import { ventanaSprite } from '../../webview/ventanaEspacio.js';
+import { monitorSprite, type Panorama, tramoCamara } from '../../webview/monitorAzotea.js';
 import { PROHIBIDO } from '../nadaPersonal.js';
 
 const RAIZ = path.resolve(__dirname, '..', '..');
@@ -28,23 +27,25 @@ const PUENTE = PLAN.furniture.filter(
   (f) => f.col >= 6 && f.col <= 18 && f.row <= 14 && f.type !== 'ELEVATOR',
 );
 
-/** A blank window as drawn: frame color everywhere, glass black. */
+/** A blank monitor as drawn: frame color everywhere, screen black. */
 function ventanaBase(): SpriteData {
   return Array.from({ length: 32 }, (_, y) =>
     Array.from({ length: 32 }, (_, x) => {
       const enVidrio =
-        x >= VENTANA_VIDRIO.x &&
-        x < VENTANA_VIDRIO.x + VENTANA_VIDRIO.w &&
-        y >= VENTANA_VIDRIO.y &&
-        y < VENTANA_VIDRIO.y + VENTANA_VIDRIO.h;
+        x >= MONITOR_VIDRIO.x &&
+        x < MONITOR_VIDRIO.x + MONITOR_VIDRIO.w &&
+        y >= MONITOR_VIDRIO.y &&
+        y < MONITOR_VIDRIO.y + MONITOR_VIDRIO.h;
       return enVidrio ? '#020309' : '#3b4566';
     }),
   );
 }
-const estrellasDe = (s: SpriteData) =>
-  s.flatMap((fila, y) =>
-    fila.flatMap((c, x) => ((VENTANA_ESTRELLA as readonly string[]).includes(c) ? [[x, y]] : [])),
-  );
+/** A sky of a single color, the size of the roof's. */
+function cieloParejo(r = 20, g = 40, b = 80): Panorama {
+  const datos = new Uint8ClampedArray(592 * 64 * 4);
+  for (let i = 0; i < datos.length; i += 4) datos.set([r, g, b, 255], i);
+  return { datos, ancho: 592 };
+}
 
 describe('el Puente: cada mueble hace o dice algo', () => {
   it('en el Puente del plano van la marca de la capa, el guía, las ventanas y el tablero; lo demás es la capa', () => {
@@ -97,54 +98,62 @@ describe('el Puente: cada mueble hace o dice algo', () => {
       y: 0,
       zY: 32,
     };
-    const out = applyMandoFurniture([guia, reloj, ventana], undefined, undefined, undefined, {
-      t: 3,
-      cielo: 'night',
-    });
+    const out = applyMandoFurniture([guia, reloj, ventana], undefined, undefined, undefined, {});
     expect(out.map((f) => f.type)).toEqual([MANDO_CLOCK, MANDO_SPACE_WINDOW]);
     expect(out[0].sprite).not.toBe(reloj.sprite);
-    expect(out[1].sprite).toEqual(ventanaSprite(ventana.sprite, 3, 'night', 12));
+    expect(out[1].sprite).toEqual(monitorSprite(ventana.sprite, null, 0, null));
     // Sin el guía (otro piso con ventanas) la ventana se pinta igual
     expect(applyMandoFurniture([ventana], undefined)[0].sprite).not.toBe(ventana.sprite);
   });
 });
 
-describe('ventanas al espacio', () => {
-  it('pinta el cielo según el día y la noche, sin tocar el marco', () => {
+describe('los monitores de la azotea', () => {
+  it('pinta la cámara dentro de la pantalla, sin tocar el marco', () => {
     const base = ventanaBase();
-    for (const cielo of ['day', 'dusk', 'night'] as const) {
-      const s = ventanaSprite(base, 0, cielo);
-      const { x, y, w, h } = VENTANA_VIDRIO;
-      expect(s[y][x + w - 1] === VENTANA_CIELO[cielo].arriba || estrellasDe(s).length > 0).toBe(
-        true,
-      );
-      expect(s[y + h - 1].slice(x, x + w)).toContain(VENTANA_CIELO[cielo].abajo);
-      expect(s[0]).toEqual(base[0]);
-      expect(s[31]).toEqual(base[31]);
-      expect(estrellasDe(s).length).toBeLessThanOrEqual(VENTANA_CIELO[cielo].estrellas);
-      expect(estrellasDe(s).length).toBeGreaterThan(0);
-    }
-    // De noche hay más estrellas que de día
-    expect(estrellasDe(ventanaSprite(base, 0, 'night')).length).toBeGreaterThan(
-      estrellasDe(ventanaSprite(base, 0, 'day')).length,
-    );
+    const s = monitorSprite(base, cieloParejo(), 0, null);
+    const { x, y, w, h } = MONITOR_VIDRIO;
+    expect(s[0]).toEqual(base[0]);
+    expect(s[31]).toEqual(base[31]);
+    expect(s[y + 6].slice(x, x + w)).toEqual(Array(w).fill('#142850'));
+    // Barrido: una línea sí y otra no va un poco más oscura
+    expect(s[y + 7][x]).toBe('#122448');
   });
 
-  it('las estrellas se corren despacio, y cada ventana tiene las suyas', () => {
+  it('cada cámara mira otro tramo y lleva su número', () => {
+    const cielo = cieloParejo();
+    // Una estrella que solo alcanza a ver la primera cámara
+    cielo.datos.set([255, 255, 255, 255], (20 * cielo.ancho + 70) * 4);
+    const blancos = (cam: number) =>
+      tramoCamara(cielo, cam)
+        .flat()
+        .filter((px) => px[0] === 255).length;
+    expect(blancos(0)).toBe(1);
+    expect(blancos(1)).toBe(0);
     const base = ventanaBase();
-    const antes = ventanaSprite(base, 0, 'night', 12);
-    expect(ventanaSprite(base, VENTANA_PASO_SEC * 0.5, 'night', 12)).toBe(antes);
-    const despues = ventanaSprite(base, VENTANA_PASO_SEC * 4, 'night', 12);
-    expect(estrellasDe(despues)).not.toEqual(estrellasDe(antes));
-    expect(estrellasDe(ventanaSprite(base, 0, 'night', 23))).not.toEqual(estrellasDe(antes));
-    // Nunca se salen del vidrio
-    for (let t = 0; t < 60; t += VENTANA_PASO_SEC)
-      for (const [x, y] of estrellasDe(ventanaSprite(base, t, 'night', 12))) {
-        expect(x).toBeGreaterThanOrEqual(VENTANA_VIDRIO.x);
-        expect(x).toBeLessThan(VENTANA_VIDRIO.x + VENTANA_VIDRIO.w);
-        expect(y).toBeGreaterThanOrEqual(VENTANA_VIDRIO.y);
-        expect(y).toBeLessThan(VENTANA_VIDRIO.y + VENTANA_VIDRIO.h);
-      }
+    expect(monitorSprite(base, null, 0, null)).not.toEqual(monitorSprite(base, null, 1, null));
+  });
+
+  it('quieto no cambia; en vivo el puntito parpadea', () => {
+    const base = ventanaBase();
+    const cielo = cieloParejo();
+    expect(monitorSprite(base, cielo, 0, null)).toEqual(monitorSprite(base, cielo, 0, null));
+    const punto = (seg: number) =>
+      monitorSprite(base, cielo, 0, seg)[MONITOR_VIDRIO.y + 2][
+        MONITOR_VIDRIO.x + MONITOR_VIDRIO.w - 4
+      ];
+    expect(punto(0)).not.toBe(punto(1));
+  });
+});
+
+describe('el cielo de los monitores', () => {
+  it('mide lo mismo que el de la azotea, para que sea la misma vista', () => {
+    const azotea = JSON.parse(
+      fs.readFileSync(path.join(RAIZ, '..', 'jardin', 'planos', 'azotea.json'), 'utf8'),
+    ) as { cols: number; rows: number; tiles: number[] };
+    const mapa = Array.from({ length: azotea.rows }, (_, r) =>
+      azotea.tiles.slice(r * azotea.cols, (r + 1) * azotea.cols),
+    );
+    expect(MONITOR_CIELO).toEqual({ cols: azotea.cols, rows: skyRowsOf(mapa) });
   });
 });
 
@@ -155,7 +164,7 @@ describe('nada personal en el Puente', () => {
       'arte/armar.py',
       'planos/piso.json',
       'arte/puente-migrar.cjs',
-      'webview/ventanaEspacio.ts',
+      'webview/monitorAzotea.ts',
       'webview/constants.ts',
       'webview/puente/dibujo.ts',
       'webview/puente/datos.ts',

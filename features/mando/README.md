@@ -64,7 +64,10 @@ entra por el vestíbulo, entre el Puente y la Agenda. Su piso y sus consolas los
 queda vacía: no se camina por encima. Tiene:
 
 - **El piso**: cuadrícula, el anillo alrededor del guía y el octágono de antes dibujado en el piso.
-- **Dos ventanas** con el cielo de afuera y **el tablero de «Qué viene»** en el muro de arriba (muebles del plano).
+- **Dos monitores de la azotea** y **el tablero de «Qué viene»** en el muro de arriba (muebles del plano). Los
+  monitores (`webview/monitorAzotea.ts`) enseñan un tramo cada uno del cielo que ya dibuja la azotea
+  (`features/jardin/webview/cielo.ts`), con la misma hora de la oficina; sin partículas, con movimiento reducido o sin
+  WebGL2 quedan en una imagen fija, y la luz del HQ no los pinta encima.
 - **El guía en su tubo**, al centro, y la consola de cada ayudante, su casa (el que flota en la de en medio de la
   izquierda, el de ruedas en la de en medio de la derecha); el de ruedas se conecta con un cable al enchufe del piso
   cuando trabaja parado en ella. Los dos pasean por el piso (ver «Los ayudantes pasean»).
@@ -189,7 +192,8 @@ los muros son los azules de la oficina. Para prenderla, `true` y volver a compil
 ## Las luces
 
 `webview/luces/` alumbra el piso que tiene el Puente, en lugar de la luz de día y noche de la oficina (los otros pisos
-no cambian). Es la misma a cualquier hora; el botón de día y noche no la mueve. Con la oficina en edición se apaga.
+no cambian). Es la misma a cualquier hora; lo único que cambia con el día y la noche es la de los
+monitores de la azotea. Con la oficina en edición se apaga.
 
 | Archivo       | Qué hace                                                                                            |
 | ------------- | --------------------------------------------------------------------------------------------------- |

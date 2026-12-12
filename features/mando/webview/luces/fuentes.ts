@@ -1,6 +1,13 @@
 import { hexToRgb } from '../../../../webview-ui/src/office/effects/dayNight.js';
 import type { FurnitureInstance } from '../../../../webview-ui/src/office/types.js';
-import { DATOS_VIAJE, FARO, LUCES, TUBO_ABIERTO } from '../constants.js';
+import {
+  DATOS_VIAJE,
+  FARO,
+  LUCES,
+  MANDO_SPACE_WINDOW,
+  MONITOR_LUZ,
+  TUBO_ABIERTO,
+} from '../constants.js';
 import { CENTRO, CONS_CUADRADO, LETRERO_HQ, MAIN_CUADRADO } from '../puente/cuadrado.js';
 import type { Animo } from './animo.js';
 import { CABLES, ESQUINAS, type PlanoLuces, type Tono } from './plano.js';
@@ -106,7 +113,8 @@ type Vida = 'datos' | 'fija' | 'latido' | 'brasa';
 /** Los muebles del HQ que alumbran: color, radio, fuerza y cómo se mueve su luz. */
 const MUEBLES: Readonly<Record<string, readonly [keyof typeof LUCES, number, number, Vida]>> = {
   MANDO_UPCOMING_BOARD: ['cian', 52, 0.6, 'datos'],
-  MANDO_SPACE_WINDOW: ['azul', 34, 0.35, 'fija'],
+  // Los monitores: radio y fuerza salen de la hora (MONITOR_LUZ)
+  MANDO_SPACE_WINDOW: ['azul', MONITOR_LUZ.dia.radio, MONITOR_LUZ.dia.fuerza, 'fija'],
   PROYECTOS_KANBAN: ['hielo', 58, 0.6, 'fija'],
   MANDO_PLAN_TABLE: ['cian', 46, 0.6, 'datos'],
   MANDO_WORKBENCH: ['calida', 64, 0.75, 'fija'],
@@ -147,6 +155,8 @@ export function escenaLuces(
   muebles: readonly FurnitureInstance[],
   a: Animo,
   abierto: boolean,
+  /** Qué tan de noche es afuera (0 a 1): los monitores muestran el cielo y alumbran según se vea. */
+  noche = 0,
 ): EscenaLuces {
   const aviso = colorAlerta(a);
   const tuboC = colorTubo(abierto);
@@ -196,7 +206,13 @@ export function escenaLuces(
     const base = f.type && sinEstado(f.type);
     const m = base ? MUEBLES[base] : undefined;
     if (!base || !m) continue;
-    const [tono, radio, fuerza, vida] = m;
+    const [tono, , , vida] = m;
+    let [, radio, fuerza] = m;
+    if (base === MANDO_SPACE_WINDOW) {
+      const { dia, noche: oscuro } = MONITOR_LUZ;
+      radio = dia.radio + (oscuro.radio - dia.radio) * noche;
+      fuerza = dia.fuerza + (oscuro.fuerza - dia.fuerza) * noche;
+    }
     const w = f.sprite[0]?.length ?? 0;
     const enMuro = EN_MURO.has(base);
     // «Qué viene» avisa: su tablero toma el color de la alerta

@@ -23,11 +23,11 @@ import {
   type MandoTab,
   VISITA_MARGEN,
 } from './constants.js';
+import { type CieloVentana, letreroVentana } from './monitorAzotea.js';
 import { ayudanteDeOtraOficina } from './otraOficinaAyudante.js';
 import { clearHelperState, type HelperId, setHelperState } from './personajes/estados.js';
 import { pedirGlobo } from './personajes/globo.js';
 import { CONSOLAS, datoConsola, type FuentesPuente, hoyLocal } from './puente/datos.js';
-import { type CieloVentana, letreroVentana } from './ventanaEspacio.js';
 
 const baseType = (type: string | undefined): string => (type ?? '').split(':')[0];
 

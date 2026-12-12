@@ -19,8 +19,8 @@ export const MANDO_DEFAULT_GUIDE_NAME = 'Mando';
 /** The room's wall clock: on the HQ floor it shows the time as a dot matrix (personajes/reloj.ts). */
 export const MANDO_CLOCK = 'MANDO_CLOCK';
 
-/** The bridge's windows to space (features/mando/arte/armar.py): the sky outside follows the office's day and night,
- *  with stars drifting slowly (ventanaEspacio.ts). Hovering one says what time of day it is outside. */
+/** The bridge's «windows» (features/mando/arte/armar.py): the HQ is a basement, so they are monitors with a live camera
+ *  of the roof (monitorAzotea.ts). Hovering one says what time of day it is outside. */
 export const MANDO_SPACE_WINDOW = 'MANDO_SPACE_WINDOW';
 
 /** The two helpers by the guide, one per machine (drawn live, not in the plan): the tall floating one and the short one
@@ -375,24 +375,36 @@ export const TALLER_ICON_PALETTE: Readonly<Record<string, string>> = {
   T: '#7A4F2A', // tierra
 };
 
-/* ============================ ventanas del Puente ============================ */
-/** El vidrio de la ventana en su PNG (x, y, ancho, alto): ahí la página pinta el cielo de afuera. */
-export const VENTANA_VIDRIO = { x: 3, y: 4, w: 26, h: 21 } as const;
-/** Cada cuánto se corre una estrella un pixel a la izquierda (despacio: la nave avanza). */
-export const VENTANA_PASO_SEC = 1.6;
-/** Cielo de arriba y de abajo del vidrio, según la hora de la oficina (día, atardecer, noche). */
-export const VENTANA_CIELO = {
-  day: { arriba: '#0b2350', abajo: '#123a78', estrellas: 3 },
-  dusk: { arriba: '#1c0f3a', abajo: '#4a1f5e', estrellas: 6 },
-  night: { arriba: '#020309', abajo: '#05081a', estrellas: 11 },
-} as const;
-/** Las estrellas: tenue, normal y la que brilla (a veces titila). */
-export const VENTANA_ESTRELLA = ['#53648f', '#9fb4e6', '#e6f4ff'] as const;
-/** El texto al pasar el mouse por una ventana, según el cielo de afuera. */
+/* ======================= monitores de la azotea (HQ) ======================= */
+/** La pantalla del monitor dentro de su PNG (x, y, ancho, alto): ahí la página pinta la cámara de la azotea. */
+export const MONITOR_VIDRIO = { x: 2, y: 3, w: 28, h: 20 } as const;
+/** El cielo que miran las cámaras, en casillas: el mismo tamaño que el de la azotea (salen los mismos edificios). */
+export const MONITOR_CIELO = { cols: 37, rows: 4 } as const;
+/** Cuántos pixeles del cielo caben, por lado, en un pixel de la pantalla. */
+export const MONITOR_ESCALA = 2;
+/** La esquina del tramo de cielo de cada cámara: la de la antena y la de la luna. */
+export const MONITOR_CAMARAS = [
+  { x: 52, y: 2 },
+  { x: 494, y: 2 },
+] as const;
+/** Cuántas veces por segundo se vuelve a mirar el cielo. */
+export const MONITOR_FPS = 5;
+/** Barrido: cuánto se oscurece una línea sí y otra no, y la banda que baja despacio. */
+export const MONITOR_BARRIDO = { linea: 0.9, banda: 1.12, filasPorSeg: 3, pausaFilas: 14 } as const;
+/** El puntito de «en vivo»: encendido, apagado y cada cuánto cambia. */
+export const MONITOR_VIVO = { si: '#ff5a5a', no: '#7a2430', seg: 1 } as const;
+/** El rótulo dentro de la pantalla («CAM 1»): la letra y la placa oscura que la despega del cielo. */
+export const MONITOR_ROTULO = { letra: '#e6f4ff', placa: '#0a1024' } as const;
+/** El texto al pasar el mouse por un monitor, según el cielo de afuera. */
 export const VENTANA_LETRERO = {
-  day: 'Afuera: de día',
-  dusk: 'Afuera: atardece',
-  night: 'Afuera: de noche',
+  day: 'Azotea en vivo: de día',
+  dusk: 'Azotea en vivo: atardece',
+  night: 'Azotea en vivo: de noche',
+} as const;
+/** La luz que dan los monitores al cuarto (radio y fuerza): más de día que de noche. */
+export const MONITOR_LUZ = {
+  dia: { radio: 46, fuerza: 0.65 },
+  noche: { radio: 34, fuerza: 0.3 },
 } as const;
 
 /** Colores sueltos de la maqueta (los demás son PUENTE y TUBO). */
