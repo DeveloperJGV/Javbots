@@ -25,6 +25,8 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
 
 ## Novedades
 
+- **12 de diciembre de 2026**: en el HQ **la letra de la canción sale de la boca del guía**, y **la rocola ahora es
+  opcional en cada piso** (desde Ajustes o desde la rocola misma); el HQ empieza sin ella.
 - **11 de diciembre de 2026**: **el HQ tiene luz propia**, azul y viva: late con el tubo del guía, se aviva cuando hay
   agentes trabajando, avisa en rojo o ámbar si algo urge y sigue el compás de la música. También **hay un elevador de verdad en cada piso**: el dueño camina a él, entra con sus
   mascotas, la pantallita cuenta los pisos y sale caminando en el otro; los ayudantes del HQ también lo toman. Además, el HQ estrena un **Puente cuadrado**, con el guía al centro y sus seis consolas, el
@@ -32,9 +34,6 @@ cambiamos el idioma, el arte, los cuartos y le agregamos cosas nuevas. La docume
   su consola** a señalarlo. Cada uno **sube un rato a la azotea** cada hora, nunca los dos a la vez; ahí, con un clic,
   te dice en un globito si tiene algo pendiente. La **azotea se reacomodó** con un pasillo de lado a lado y caminos
   entre las plantas.
-- **10 de diciembre de 2026**: **Isaac regresa a su cuarto** y vuelve a bailar, **el HQ baja al sótano** con sus
-  ayudantes en sus consolas, hay una **farmacia** en el piso 1 con el botiquín, y **las mascotas suben y bajan
-  contigo** entre los pisos.
 
 Todo lo nuevo, por fecha, en [NOVEDADES.md](NOVEDADES.md).
 

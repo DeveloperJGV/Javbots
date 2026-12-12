@@ -14,6 +14,10 @@ export const LYRIC_LEAD_MS = 250;
 /** The bubble over the turntable: max width (CSS px) and how far above the sprite it floats (world px). */
 export const LYRIC_BUBBLE_MAX_WIDTH_PX = 280;
 export const LYRIC_BUBBLE_GAP_PX = 6;
+/** Beside a singer: from the tail's tip to the bubble (the sum of the tail's three steps). */
+export const LYRIC_SIDE_TAIL_PX = 20;
+/** Beside a singer: how close to the bubble's top or bottom the tail may sit. */
+export const LYRIC_SIDE_TAIL_INSET_PX = 8;
 /**
  * When the floor's player is off screen (or the floor has none) the bubble pins small at the top center: its max
  * width and distance from the top (CSS px). Kept narrow so it never reaches the elevator at the top left.
@@ -26,6 +30,12 @@ export const LYRIC_BUBBLE_MARGIN_PX = 8;
 export const LYRIC_NOTE = '♪';
 /** Browser storage key remembering that the viewer turned the lyric bubble off (Settings). */
 export const LYRIC_BUBBLE_HIDDEN_KEY = 'javbots.musica.globitoOculto';
+/** localStorage, then `<office>:<floor>`: '1' the floor shows its music player, '0' it doesn't. */
+export const PLAYER_FLOOR_KEY_PREFIX = 'javbots.musica.reproductor:';
+/** Floors that start without their player (the HQ, where the guide is the one who sings). */
+export const PLAYER_OFF_BY_DEFAULT_FLOORS: readonly string[] = ['mando'];
+/** The server's list of floors whose layout has a music player (Settings shows a checkbox for each). */
+export const PLAYER_FLOORS_PATH = '/api/music/floors';
 
 export const TURNTABLE_TYPE = 'TURNTABLE';
 export const ALBUM_FRAME_TYPE = 'ALBUM_FRAME';

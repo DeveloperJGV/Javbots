@@ -11,6 +11,7 @@
 import * as os from 'os';
 import * as path from 'path';
 
+import { GROUND_FLOOR, MAIN_OFFICE } from '../../core/src/offices.js';
 import { createAccesosFeature } from '../../features/accesos/server/accesosFeature.js';
 import { createAgendaFeature } from '../../features/agenda/server/agendaFeature.js';
 import { AGENDA_FLOOR_LAYOUT_FILE } from '../../features/agenda/server/constants.js';
@@ -59,6 +60,7 @@ import {
 } from '../../features/mando/server/constants.js';
 import { createMandoFeature } from '../../features/mando/server/mandoFeature.js';
 import { createMusicFeature } from '../../features/musica/server/musicFeature.js';
+import { playerFloorsOf } from '../../features/musica/server/playerFloors.js';
 import { createOfertasFeature } from '../../features/ofertas/server/ofertasFeature.js';
 import { createPerfilFeature } from '../../features/perfil/server/perfilFeature.js';
 import { createPomodoroFeature } from '../../features/pomodoro/server/pomodoroFeature.js';
@@ -84,7 +86,14 @@ import {
 import { MAX_PORT, MIN_PORT } from './constants.js';
 import { FileStateAdapter } from './fileStateAdapter.js';
 import { folderNameFromTranscript } from './folderName.js';
-import { addFloors, setOffices } from './officeRegistry.js';
+import { readLayoutFromFile } from './layoutPersistence.js';
+import {
+  addFloors,
+  floorDefaultLayout,
+  getFloors,
+  knownOffice,
+  setOffices,
+} from './officeRegistry.js';
 import { loadOrCreateOfficeToken } from './officeToken.js';
 import { loadPacks, readLayoutFile } from './packLoader.js';
 import { PACK_SERVERS } from './packs.generated.js';
@@ -351,6 +360,19 @@ async function main(): Promise<void> {
     const music = createMusicFeature({
       templatePath: path.join(distRoot, 'musica', 'spicetify', 'javbots-musica.js'),
       serverUrl: () => (currentConfig ? `http://127.0.0.1:${currentConfig.port}` : null),
+      playerFloors: (office) =>
+        knownOffice(office) === null
+          ? null
+          : playerFloorsOf(
+              getFloors(office),
+              (floor) =>
+                readLayoutFromFile(office, floor) ??
+                (floor !== GROUND_FLOOR
+                  ? floorDefaultLayout(office, floor)
+                  : office === MAIN_OFFICE
+                    ? assetCache.defaultLayout
+                    : assetCache.officeLayouts?.[office]),
+            ),
     });
 
     // Optional feature: one Google session (Calendar + Tasks) for every feature that uses Google (features/google).

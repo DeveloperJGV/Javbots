@@ -3,6 +3,15 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 12 de diciembre de 2026
+
+- **La letra sale de la boca del guía.** En el HQ, el globito de la canción ya no flota sobre la rocola: aparece junto
+  a la cara del guía, con el piquito apuntando a su boca, y lo sigue al mover la vista o hacer zoom. Si el guía queda
+  fuera de la vista, se pone chico arriba al centro.
+- **La rocola es opcional en cada piso.** En Ajustes, en la parte de música, hay una casilla por cada piso que la
+  tiene; también se quita con un clic en ella y «Quitar de este piso». El HQ empieza sin rocola. Tu plano no cambia: al
+  marcarla de nuevo regresa a su lugar.
+
 ## 11 de diciembre de 2026
 
 - **El HQ tiene luz propia.** Es un sótano, así que ya no sigue al reloj: se ve igual de bien a las tres de la tarde

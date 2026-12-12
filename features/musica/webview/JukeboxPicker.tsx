@@ -5,6 +5,7 @@ import { ItemSelect } from '../../../webview-ui/src/components/ui/ItemSelect.js'
 import { Modal } from '../../../webview-ui/src/components/ui/Modal.js';
 import { getCatalogEntry } from '../../../webview-ui/src/office/layout/furnitureCatalog.js';
 import { getCachedSprite } from '../../../webview-ui/src/office/sprites/spriteCache.js';
+import { officesStore } from '../../../webview-ui/src/offices.js';
 import { PLAYER_STYLES, PLAYER_THUMB_PX } from './constants.js';
 import { musicStore } from './musicStore.js';
 import { RuedaOptions, RuedaPanel } from './rueda/RuedaPanel.js';
@@ -61,11 +62,24 @@ export function JukeboxPicker({
             );
           })}
         </div>
-        <div className="mt-6">
+        <div className="mt-6 flex gap-6">
           <Button size="sm" onClick={() => musicStore.toggleColumn()}>
             {columnHidden ? 'Mostrar la columna de música' : 'Ocultar la columna de música'}
           </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              const { current, floor } = officesStore.get();
+              musicStore.setPlayerShown(current, floor, false);
+              musicStore.closeJukeboxPicker();
+            }}
+          >
+            Quitar de este piso
+          </Button>
         </div>
+        <p className="mt-4 text-xs text-text-muted">
+          Regresa desde Ajustes, en la parte de música.
+        </p>
         <RuedaPanel />
         <RuedaOptions />
       </div>

@@ -39,12 +39,19 @@ export function guiaCanta(state: MusicState, nowMs = Date.now()): boolean {
 }
 
 /**
- * Si el guía silba ahora: mientras suena algo que no puede cantar (instrumental, sin letra o con letra sin tiempos),
- * por frases con su respiro. Mientras la letra viene en camino, espera.
+ * Si la canción es de las que el guía silba (instrumental, sin letra o con letra sin tiempos), contando sus respiros.
+ * Mientras la letra viene en camino, todavía no.
  */
-export function guiaSilba(state: MusicState, nowMs = Date.now()): boolean {
+export function guiaDeSilbido(state: MusicState): boolean {
   if (!isMusicPlaying(state)) return false;
   const letra = lyricsStatus(state);
-  if (letra === 'loading' || (letra === 'ready' && currentLyrics(state)?.synced)) return false;
+  return letra !== 'loading' && !(letra === 'ready' && currentLyrics(state)?.synced);
+}
+
+/**
+ * Si el guía silba ahora: en una canción de silbido, por frases con su respiro.
+ */
+export function guiaSilba(state: MusicState, nowMs = Date.now()): boolean {
+  if (!guiaDeSilbido(state)) return false;
   return playbackPositionMs(state, nowMs) % (SILBIDO_MS.frase + SILBIDO_MS.aire) < SILBIDO_MS.frase;
 }

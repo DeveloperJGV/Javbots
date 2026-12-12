@@ -6,6 +6,7 @@ import {
   MUSIC_COLUMN_HIDDEN_KEY,
   MUSIC_PAUSE_HIDE_SEC,
 } from './constants.js';
+import { rememberPlayerShown } from './playerFloors.js';
 
 type SpriteData = string[][];
 
@@ -24,6 +25,10 @@ export interface MusicState {
   columnHidden: boolean;
   /** The viewer turned off the lyric bubble in Settings (remembered in this browser; on by default). */
   lyricBubbleHidden?: boolean;
+  /** Grows when a floor's player is turned on or off, or the layout editor opens or closes: the office redraws. */
+  playersVersion?: number;
+  /** The layout editor is open: every player is drawn, so nothing gets placed on top of a hidden one. */
+  editingLayout?: boolean;
   /** Lyrics of the current track (none until they arrive, or when there aren't any). */
   lyrics?: MusicLyrics;
 }
@@ -92,6 +97,17 @@ class MusicStore {
     const lyricBubbleHidden = !this.state.lyricBubbleHidden;
     writeFlag(LYRIC_BUBBLE_HIDDEN_KEY, lyricBubbleHidden);
     this.set({ lyricBubbleHidden });
+  }
+
+  /** Show or take away a floor's music player (Settings, or the player's own menu). */
+  setPlayerShown(office: string, floor: string, shown: boolean): void {
+    rememberPlayerShown(office, floor, shown);
+    this.set({ playersVersion: (this.state.playersVersion ?? 0) + 1 });
+  }
+
+  setEditingLayout(editingLayout: boolean): void {
+    if (editingLayout === Boolean(this.state.editingLayout)) return;
+    this.set({ editingLayout, playersVersion: (this.state.playersVersion ?? 0) + 1 });
   }
 
   /** Kept even without lines: "still looking" and "there are none" matter too (loader / message). */

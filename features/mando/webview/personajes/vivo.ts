@@ -12,6 +12,7 @@ import {
   AYUDANTES_PISO_AZOTEA,
   AYUDANTES_PISO_HQ,
   GLOBO_SEG,
+  MANDO_GUIDE,
 } from '../constants.js';
 import { lucesHQ } from '../luces/luces.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
@@ -19,7 +20,7 @@ import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
 import { PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { agentesOficina } from './agentesOficina.js';
-import { guiaCanta, guiaSilba } from './canta.js';
+import { guiaCanta, guiaDeSilbido, guiaSilba } from './canta.js';
 import {
   type AnclaGuia,
   casaJuntoGuia,
@@ -29,6 +30,7 @@ import {
 } from './escena.js';
 import { clearHelperState, type HelperEstado, type HelperId, setHelperState } from './estados.js';
 import { globosEn } from './globo.js';
+import { GUIA_BOCA, GUIA_MEJILLA } from './guia.js';
 import { type ElevadorPaseo, type Losa, PaseoAyudantes, type PoseAyudante } from './paseo.js';
 
 /**
@@ -179,6 +181,22 @@ function relojAyudantes(): Date {
 /** Solo para pruebas y capturas: adelanta (o atrasa) el reloj de los turnos. */
 export function relojAyudantesPrueba(ms: number): void {
   corrimientoMs = ms;
+}
+
+/**
+ * El guía como cantante, para el globito de la letra (features/musica): dónde tiene la boca (mundo, en pixeles) y si
+ * la canción es de las que silba. null fuera del HQ; sin boca si el guía no está dibujado.
+ */
+export function guiaCantante(
+  muebles: readonly FurnitureInstance[],
+): { boca: { x: number; y: number } | null; mejilla: number; silbando: boolean } | null {
+  if (officesStore.get().floor !== AYUDANTES_PISO_HQ) return null;
+  const guia = muebles.find((f) => f.type === MANDO_GUIDE);
+  return {
+    boca: guia ? { x: guia.x + GUIA_BOCA.x, y: guia.y + GUIA_BOCA.y } : null,
+    mejilla: GUIA_MEJILLA,
+    silbando: !quieto() && guiaDeSilbido(musicStore.get()),
+  };
 }
 
 /** Los personajes vivos del HQ en este instante (nada si el piso que se ve no es el HQ). */

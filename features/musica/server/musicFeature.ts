@@ -8,6 +8,7 @@ import type {
 } from '../../../core/src/messages.js';
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import type { Runner } from '../../ofertas/server/asistente/runner.js';
+import { PLAYER_FLOORS_PATH } from '../webview/constants.js';
 import {
   CONTROL_ERROR_MAX_CHARS,
   CONTROL_RESULT_TIMEOUT_MS,
@@ -72,6 +73,8 @@ export interface MusicFeatureOptions {
   templatePath: string;
   /** This server's local URL once it listens (baked into the extension). */
   serverUrl: () => string | null;
+  /** The floors of a building whose layout has a music player (Settings lists them); null: no such office. */
+  playerFloors?: (office: string) => Array<{ floor: string; label: string }> | null;
   /** Injectable for tests. */
   run?: SpicetifyRunner;
   covers?: CoverCache;
@@ -1277,6 +1280,14 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         // No lyrics for this song yet (e.g. the office restarted mid-song): ask the extension to resend them.
         const needLyrics = Boolean(songNow && !lyrics && !pendingLyrics.has(songNow));
         return reply.send({ ok: true, needLyrics });
+      });
+      app.get(PLAYER_FLOORS_PATH, async (request, reply) => {
+        const params = new URL(request.url, 'http://localhost').searchParams;
+        if (!timingSafeEqual(params.get('token') ?? '', config.token))
+          return reply.code(401).send({ error: 'unauthorized' });
+        const floors = opts.playerFloors?.(params.get('office') ?? '');
+        if (!floors) return reply.code(404).send({ error: 'unknown office' });
+        return reply.send({ floors });
       });
       // Playback control: the extension keeps this socket open and runs what arrives on it.
       app.get(MUSIC_CONTROL_PATH, { websocket: true }, (socket, request) => {

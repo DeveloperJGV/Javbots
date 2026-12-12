@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MusicState } from '../../../musica/webview/musicStore.js';
-import { guiaCanta, guiaSilba } from '../../webview/personajes/canta.js';
+import { guiaCanta, guiaDeSilbido, guiaSilba } from '../../webview/personajes/canta.js';
 
 const AHORA = 1_000_000;
 const pista = {
@@ -65,6 +65,11 @@ describe('el guía silba', () => {
     expect(guiaSilba(en(1_000, { lyrics: instrumental } as never), AHORA)).toBe(true);
     expect(guiaSilba(en(4_800, { lyrics: instrumental } as never), AHORA)).toBe(false);
     expect(guiaSilba(en(6_000, { lyrics: instrumental } as never), AHORA)).toBe(true);
+  });
+
+  it('la canción sigue siendo de silbido mientras toma aire', () => {
+    expect(guiaDeSilbido(en(4_800, { lyrics: instrumental } as never))).toBe(true);
+    expect(guiaDeSilbido(en(4_800))).toBe(false);
   });
 
   it('también silba si no hay letra o viene sin tiempos', () => {
