@@ -3,7 +3,7 @@ import type { EscenaLuces } from './fuentes.js';
 import type { PlanoLuces } from './plano.js';
 
 /**
- * La luz del HQ en la tarjeta de video: un lienzo WebGL2 fuera de pantalla donde cada texel es un pixel de sprite.
+ * La luz del HQ (y de la azotea) en la tarjeta de video: un lienzo WebGL2 fuera de pantalla donde cada texel es un pixel de sprite.
  * Arriba sale lo que multiplica a la escena (la luz que llega) y abajo lo que se le suma (el resplandor), los dos en
  * bandas con tramado para que siga siendo pixel art. Sin librerías.
  */
@@ -11,8 +11,6 @@ import type { PlanoLuces } from './plano.js';
 const VERTICES = `#version 300 es
 in vec2 p;
 void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
-
-const vec = (v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(3)).join(', ')})`;
 
 const FRAGMENTOS = `#version 300 es
 precision highp float;
@@ -31,6 +29,8 @@ uniform vec3 uTuboColor;
 uniform vec3 uOndaColor;
 uniform vec3 uFaroColor;
 uniform float uFaroHaz;
+// La luz pareja de cada superficie: roca, piso, cara, alto, fuera
+uniform vec3 uPareja[5];
 out vec4 sale;
 
 vec4 plano(vec2 w) { return texture(uPlano, vec2(w.x, w.y - uOrigenY) / uMide); }
@@ -68,10 +68,9 @@ void main() {
   int s = int(g.r * 255.0 + 0.5);
   float h = g.g * 255.0;
   float d = bayer(ivec2(px.x, int(fila)));
-  if (s == 0 && W.y < 0.0) { sale = vec4(0.0); return; }
+  if (s == 5 || (s == 0 && W.y < 0.0)) { sale = vec4(0.0); return; }
 
-  vec3 luz = s == 1 ? ${vec(LUZ_PAREJA.piso)} : s == 2 ? ${vec(LUZ_PAREJA.cara)}
-    : s == 3 ? ${vec(LUZ_PAREJA.alto)} : s == 4 ? ${vec(LUZ_PAREJA.fuera)} : ${vec(LUZ_PAREJA.roca)};
+  vec3 luz = uPareja[s];
   vec3 brillo = vec3(0.0);
   // El pie del pixel en el piso: una cara de muro se alumbra desde enfrente
   vec2 P = vec2(W.x, s >= 2 ? W.y + h + 1.0 : W.y);
@@ -138,9 +137,12 @@ void main() {
   }
 }`;
 
+/** La luz pareja de cada superficie: lo que multiplica a lo dibujado antes de sumar las luces. */
+export type LuzPareja = Record<keyof typeof LUZ_PAREJA, readonly [number, number, number]>;
+
 export interface LuzGpu {
   /** El lienzo: `ancho` x dos veces `alto` (arriba la luz, abajo el resplandor). Null si se perdió el contexto. */
-  dibujar(plano: PlanoLuces, e: EscenaLuces): HTMLCanvasElement | null;
+  dibujar(plano: PlanoLuces, e: EscenaLuces, base?: LuzPareja): HTMLCanvasElement | null;
 }
 
 /** Prepara el shader; null si el navegador no tiene WebGL2 (o no lo compila). */
@@ -173,7 +175,7 @@ export function crearLuzGpu(): LuzGpu | null {
       gl.shaderSource(sh, texto);
       gl.compileShader(sh);
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        if (!gl.isContextLost()) console.warn('[Webview] luces del HQ:', gl.getShaderInfoLog(sh));
+        if (!gl.isContextLost()) console.warn('[Webview] luces:', gl.getShaderInfoLog(sh));
         return false;
       }
       gl.attachShader(p, sh);
@@ -207,8 +209,9 @@ export function crearLuzGpu(): LuzGpu | null {
   const color = new Float32Array(LUCES_MAX * 4);
   const tira = new Float32Array(TIRAS_MAX * 4);
   const tiraColor = new Float32Array(TIRAS_MAX * 4);
+  const pareja = new Float32Array(5 * 3);
   return {
-    dibujar(plano, e) {
+    dibujar(plano, e, base = LUZ_PAREJA) {
       if (!prog || gl.isContextLost()) return null;
       if (planoDe !== plano) {
         canvas.width = plano.ancho;
@@ -252,6 +255,8 @@ export function crearLuzGpu(): LuzGpu | null {
       gl.uniform3f(u('uOndaColor'), ...e.tubo.ondaColor);
       gl.uniform3f(u('uFaroColor'), ...e.faro.color);
       gl.uniform1f(u('uFaroHaz'), e.faro.haz);
+      pareja.set([...base.roca, ...base.piso, ...base.cara, ...base.alto, ...base.fuera]);
+      gl.uniform3fv(u('uPareja'), pareja);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return canvas;
     },

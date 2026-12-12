@@ -7,6 +7,8 @@ import {
 import { getDayNightMode } from '../../../webview-ui/src/office/effects/effectsSettings.js';
 import type { FurnitureInstance } from '../../../webview-ui/src/office/types.js';
 import { TILE_SIZE, TileType } from '../../../webview-ui/src/office/types.js';
+import { seeded } from './ambiente/azar.js';
+import { fondoNoche, haloAntena, nubesNoche } from './ambiente/cieloNoche.js';
 import {
   ROOF_SKY_TYPE,
   SHOOTING_STAR_FIRST_MAX_SEC,
@@ -61,17 +63,7 @@ export function hasRoofSky(furniture: ReadonlyArray<Pick<FurnitureInstance, 'typ
   return furniture.some((f) => f.type === ROOF_SKY_TYPE);
 }
 
-/** Small seeded generator, so the stars and the skyline stay put from frame to frame. */
-export function seeded(seed: number): () => number {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { seeded };
 
 export interface Star {
   x: number;
@@ -263,6 +255,8 @@ export function renderRoofSky(
   // Stars and the moon, fading in at dusk
   const starAlpha = clamp01((night - SKY_STARS_FROM_NIGHT) / (1 - SKY_STARS_FROM_NIGHT));
   if (starAlpha > 0) {
+    const at = { x: offsetX, y: offsetY, zoom };
+    fondoNoche(ctx, px, at, width, height, scene.moon, t, starAlpha);
     for (const s of scene.stars) {
       const breath =
         s.kind === 0 ? 0.5 : 0.75 + 0.25 * Math.sin((t / s.period) * Math.PI * 2 + s.phase);
@@ -286,6 +280,7 @@ export function renderRoofSky(
         if (inMoon && !inShadow) px(mx + dx, my + dy, 1, 1);
       }
   }
+  if (starAlpha > 0) nubesNoche(ctx, px, width, t, starAlpha);
   // Clouds by day, drifting slowly
   if (night < 0.9) {
     ctx.fillStyle = css(C.cloud, 0.85 * (1 - night));
@@ -320,7 +315,9 @@ export function renderRoofSky(
   px(ax - 3, aTop + 14, 7, 1);
   px(ax - 2, aTop + 20, 5, 1);
   if (night > 0) {
-    ctx.fillStyle = css(C.aLight, night * (0.6 + 0.4 * Math.sin(t * 1.3)));
+    const pulse = night * (0.6 + 0.4 * Math.sin(t * 1.3));
+    haloAntena(ctx, px, ax, aTop - 1, pulse);
+    ctx.fillStyle = css(C.aLight, pulse);
     px(ax, aTop - 1, 1, 1);
   }
   // City skyline, its windows lit at night

@@ -12,7 +12,8 @@ const TILE = 16;
 const MURO_SUBE = 16;
 const MURO_ALTO = 8;
 
-export const Superficie = { ROCA: 0, PISO: 1, CARA: 2, ALTO: 3, FUERA: 4 } as const;
+/** CIELO es de los pisos al aire libre: ahí la luz no toca lo dibujado. El HQ no lo usa. */
+export const Superficie = { ROCA: 0, PISO: 1, CARA: 2, ALTO: 3, FUERA: 4, CIELO: 5 } as const;
 
 export type Tono = 'azul' | (typeof LUCES_CUARTOS)[number]['tono'];
 export interface Tira {

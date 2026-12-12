@@ -90,6 +90,15 @@ beforeAll(() => {
 });
 
 describe('caminos de la azotea', () => {
+  it('tiene un solo suelo: todo en pasto', () => {
+    const suelo = new Set(
+      layout.tiles.flatMap((t, i) =>
+        t === 0 || t === 255 ? [] : [`${t}|${JSON.stringify(layout.tileColors![i])}`],
+      ),
+    );
+    expect(suelo.size).toBe(1);
+  });
+
   const mapa = () => layoutToTileMap(layout);
   const bloqueadas = () => getBlockedTiles(layout.furniture);
 
