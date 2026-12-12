@@ -3,6 +3,13 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 12 de diciembre de 2026
+
+- **El guía del HQ recuerda que Google sigue conectado.** Cada 30 días, con el HQ a la vista, sale un globo sobre él
+  con la fecha desde la que está conectado y dos botones: «Sigue así» (vuelve a preguntar en 30 días) y «Desconectar»
+  (pide confirmar). Si la oficina estaba cerrada ese día, sale la siguiente vez que se abra; sin Google conectado no
+  sale nunca.
+
 ## 11 de diciembre de 2026
 
 - **El HQ tiene luz propia.** Es un sótano, así que ya no sigue al reloj: se ve igual de bien a las tres de la tarde

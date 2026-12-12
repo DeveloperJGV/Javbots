@@ -112,9 +112,17 @@ un enlace para conectar. Para probar sin cuenta hay un **Google simulado**: arra
 `PIXEL_AGENTS_MANDO_SIMULADO=1` (en memoria) o `PIXEL_AGENTS_MANDO_SIMULADO=/ruta/cuenta.json` (en un archivo, que
 se puede editar para fingir cambios de afuera). Sin esa variable se usa siempre el Google real.
 
-**El HQ no avisa.** La consola de la Lista cuenta lo de hoy y lo vencido (al pasar el cursor, «N de hoy, M
+**El HQ no avisa** (salvo el recordatorio de Google, abajo). La consola de la Lista cuenta lo de hoy y lo vencido (al pasar el cursor, «N de hoy, M
 vencidas»; el punto magenta dice que hay vencidas), sin sonido, globo ni notificación. La hora de una tarea (`h=`) se
 enseña destacada, aquí y en «Qué viene». Ninguna acción del HQ escribe en un calendario.
+
+**Recordatorio de Google.** Cada 30 días (`AVISO_GOOGLE_CADA_DIAS`, en `server/constants.ts`) el guía pregunta, con
+un globo sobre él en el piso del HQ, si Google se queda conectado: «Sigue así» cuenta otros 30 días y «Desconectar»
+(con una confirmación) usa la desconexión de la oficina. Se cuentan días de calendario en horario local, desde el
+inicio de sesión o desde el último «Sigue así»; un inicio de sesión nuevo empieza la cuenta otra vez. Las fechas se
+guardan en `~/.pixel-agents/mando-aviso-google.json`, sin nada de la cuenta. Es lo único que el HQ dice por su cuenta.
+Con Google en modo «Prueba» la sesión caduca a los 7 días, así que no se llega a los 30: hace falta la aplicación
+publicada.
 
 ## Qué viene
 

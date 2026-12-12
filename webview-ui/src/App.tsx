@@ -34,6 +34,7 @@ import { JardinPanel } from '../../features/jardin/webview/JardinPanel.js';
 import { useJardin } from '../../features/jardin/webview/useJardin.js';
 import { LibrosPanel } from '../../features/libros/webview/LibrosPanel.js';
 import { useLibros } from '../../features/libros/webview/useLibros.js';
+import { GuiaAvisoGoogle } from '../../features/mando/webview/GuiaAvisoGoogle.js';
 import { MandoPanel } from '../../features/mando/webview/MandoPanel.js';
 import { useMando } from '../../features/mando/webview/useMando.js';
 import { JukeboxPicker } from '../../features/musica/webview/JukeboxPicker.js';
@@ -772,6 +773,14 @@ function App() {
         <EstudioPanel />
         {/* Optional feature (features/mando): the HQ panel, from the guide or a part's main piece */}
         <MandoPanel transport={transport} />
+        {/* Optional feature (features/mando): the guide's reminder that Google is still connected, over him */}
+        <GuiaAvisoGoogle
+          transport={transport}
+          officeState={officeState}
+          containerRef={containerRef}
+          zoom={editor.zoom}
+          panRef={editor.panRef}
+        />
         {/* Optional feature (features/ofertas): the deals finder, from the kiosk (or the page's #ofertas hash) */}
         <OfertasPanel transport={transport} />
         {/* Optional feature (features/decks): the deck boxes, from the shelf (or the page's #decks hash) */}

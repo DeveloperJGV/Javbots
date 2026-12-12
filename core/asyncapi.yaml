@@ -266,6 +266,7 @@ components:
         - $ref: '#/components/schemas/PonerClaveMando'
         - $ref: '#/components/schemas/AbrirCandadoMando'
         - $ref: '#/components/schemas/CerrarCandadoMando'
+        - $ref: '#/components/schemas/SeguirMandoAvisoGoogle'
         # Video studio on the ground floor (feature: features/estudio)
         - $ref: '#/components/schemas/RefreshEstudio'
         - $ref: '#/components/schemas/SubirEstudioPendiente'
@@ -2523,6 +2524,8 @@ components:
           $ref: '#/components/schemas/MandoTaller'
         candado:
           $ref: '#/components/schemas/MandoCandado'
+        avisoGoogle:
+          $ref: '#/components/schemas/MandoAvisoGoogle'
         revelados:
           type: array
           description: >-
@@ -2552,6 +2555,26 @@ components:
         aviso:
           type: string
           description: What happened with the last try (wrong code, code saved...).
+
+    MandoAvisoGoogle:
+      description: >-
+        Present only when the guide has to remind that Google is still connected (every 30 days).
+      type: object
+      additionalProperties: false
+      required: [desde]
+      properties:
+        desde:
+          type: string
+          description: Local date (YYYY-MM-DD) since when it is connected.
+
+    SeguirMandoAvisoGoogle:
+      description: Leave Google connected and count the reminder's days again. Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: seguirMandoAvisoGoogle
 
     MandoRevelado:
       type: object

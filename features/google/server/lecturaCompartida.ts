@@ -63,6 +63,9 @@ export function conLecturaCompartida(
     get connected() {
       return google.connected;
     },
+    get connectedAt() {
+      return google.connectedAt;
+    },
     hasScope: (scope) => google.hasScope(scope),
     api,
     download: (url) => google.download(url),

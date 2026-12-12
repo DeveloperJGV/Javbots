@@ -590,3 +590,14 @@ export const LUCES_CUARTOS = [
   { c0: 12, r0: 0, c1: 16, r1: 8, tono: 'calida' },
   { c0: -2, r0: 15, c1: 12, r1: 21, tono: 'agua' },
 ] as const;
+
+/** El globo del guía que recuerda que Google sigue conectado. */
+export const AVISO_GOOGLE_SEPARACION_PX = 6;
+export const AVISO_GOOGLE_MARGEN_PX = 8;
+export const AVISO_GOOGLE_TEXTOS = {
+  confirmar: '¿Desconecto Google de la oficina?',
+  sigue: 'Sigue así',
+  desconectar: 'Desconectar',
+  si: 'Sí, desconectar',
+  no: 'No',
+};

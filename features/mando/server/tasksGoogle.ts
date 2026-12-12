@@ -146,6 +146,7 @@ export function fuenteGoogle(google: GoogleSession): MandoFuente {
       if (!google.hasScope(GOOGLE_TASKS_SCOPE)) return 'sinPermiso';
       return 'ok';
     },
+    conectadoDesde: () => google.connectedAt,
     onChange: (listener) => google.onChange(listener),
   };
 }

@@ -12,6 +12,7 @@ import {
   AYUDANTES_PISO_AZOTEA,
   AYUDANTES_PISO_HQ,
   GLOBO_SEG,
+  MANDO_GUIDE,
 } from '../constants.js';
 import { lucesHQ } from '../luces/luces.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
@@ -29,6 +30,7 @@ import {
 } from './escena.js';
 import { clearHelperState, type HelperEstado, type HelperId, setHelperState } from './estados.js';
 import { globosEn } from './globo.js';
+import { GUIA_W } from './guia.js';
 import { type ElevadorPaseo, type Losa, PaseoAyudantes, type PoseAyudante } from './paseo.js';
 
 /**
@@ -42,6 +44,17 @@ let puente: { x: number; y: number } | null = null;
 let hablaHasta = -1;
 let pideHablar = false;
 let panelAbierto = mandoStore.get().open;
+/** La cabeza del guía en el mundo, como se dibujó en el último cuadro (null: no está en el piso que se ve). */
+let cabezaGuia: { x: number; y: number } | null = null;
+
+export function lugarGuia(): { x: number; y: number } | null {
+  return cabezaGuia;
+}
+
+/** El guía habla un momento (lo usa su globo de aviso). */
+export function pedirQueHable(): void {
+  pideHablar = true;
+}
 
 mandoStore.subscribe(() => {
   const { open } = mandoStore.get();
@@ -52,6 +65,7 @@ mandoStore.subscribe(() => {
 /** Dónde está la pieza del guía en el piso que se ve (null: este piso no la tiene). */
 export function anclarGuia(a: AnclaGuia | null): void {
   ancla = a;
+  if (!a) cabezaGuia = null;
 }
 
 /** Dónde empieza el Puente de la maqueta en el piso que se ve (null: este piso no lo tiene). */
@@ -214,6 +228,8 @@ export function mandoVivos(
     globos: globosEn(timeSec, GLOBO_SEG),
   });
   mandoStore.setAyudantesInfo(escena.ayudantes);
+  const guia = escena.instancias.find((f) => f.type === MANDO_GUIDE);
+  cabezaGuia = guia ? { x: guia.x + GUIA_W / 2, y: guia.y } : null;
   const neon = lucesHQ(timeSec, puente, mapa, {
     quieto: quieto() || !areParticlesEnabled(),
     abierto: s.abierto,
