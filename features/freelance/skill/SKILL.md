@@ -227,7 +227,8 @@ Cada resultado:
 - `veredicto`: `recomendado` (60 o más), `dudoso` o `descartado`.
 - `nota`: opcional, algo que quien busca deba saber de ese anuncio ("no se pudo verificar sin iniciar sesión").
 - `detalles`: opcional, a lo más 6 renglones cortos `{ "etiqueta": "…", "valor": "…" }`. Usa estos, solo si los viste
-  en la página: **Pago** (con la moneda y si es por hora, mensual o precio fijo), **Publicado** (fecha `AAAA-MM-DD`),
+  en la página: **Pago** (en pesos mexicanos primero, con el tipo de cambio del día redondeado, y entre paréntesis el
+  monto original con su moneda: `Unos 5,000 a 14,900 MXN (250 a 750 USD fijo)`; di si es por hora, mensual o precio fijo), **Publicado** (fecha `AAAA-MM-DD`),
   **Cliente** (empresa o lo que se sepa de su historial), **Modalidad** (remoto, zona horaria o países aceptados) y,
   si aplica, **Duración** y **Propuestas** (cuántas lleva). Un dato que no aparece en la página no se pone.
 

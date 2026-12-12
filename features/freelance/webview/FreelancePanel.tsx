@@ -1,6 +1,10 @@
 import { useState, useSyncExternalStore } from 'react';
 
-import type { FreelanceOfferSpec, SearchCriteriaSet } from '../../../core/src/messages.js';
+import type {
+  FreelanceOfferSpec,
+  SearchCriteriaSet,
+  SearchResult,
+} from '../../../core/src/messages.js';
 import type { MessageTransport } from '../../../core/src/transport.js';
 import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { Modal } from '../../../webview-ui/src/components/ui/Modal.js';
@@ -28,6 +32,17 @@ const TABS = [
   { id: 'criterios', label: 'Criterios' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
+
+/** Topic boxes over the found jobs: only these three; with none checked every job shows. */
+const TOPICS = [
+  { id: 'claude', label: 'Claude', match: /claude/i },
+  { id: 'android', label: 'Android', match: /android|kotlin|jetpack|google play/i },
+  { id: 'ios', label: 'iOS', match: /\bios\b|iphone|ipad|app store|testflight|swift/i },
+] as const;
+
+/** Everything a job says, to look for a topic in it. */
+const jobText = (r: SearchResult): string =>
+  [r.name, r.why, r.note ?? '', ...(r.details ?? []).map((d) => d.value)].join(' ');
 
 /** One labeled line of the offer (lists joined). */
 function OfferLine({ label, value }: { label: string; value: string | string[] }) {
@@ -193,8 +208,16 @@ export function FreelancePanel({ transport }: { transport: MessageTransport }) {
   const [editingOffer, setEditingOffer] = useState(false);
   const [editingCriteria, setEditingCriteria] = useState(false);
   const [tab, setTab] = useState<Tab>('trabajos');
+  const [topics, setTopics] = useState<readonly string[]>([]);
+  const [requestId, setRequestId] = useState<string | null>(null);
   if (!open || !status) return null;
   const leads = openLeads(status);
+  const chosen = TOPICS.filter((t) => topics.includes(t.id));
+  const inTopics = (r: SearchResult) =>
+    chosen.length === 0 || chosen.some((t) => t.match.test(jobText(r)));
+  const allJobs = status.requests.flatMap((r) => r.results);
+  // One search on screen at a time; the buttons over it jump between them.
+  const current = status.requests.find((r) => r.id === requestId) ?? status.requests[0];
 
   return (
     <div style={FREELANCE_THEME}>
@@ -333,15 +356,59 @@ export function FreelancePanel({ transport }: { transport: MessageTransport }) {
             </section>
           )}
 
+          {tab === 'trabajos' && allJobs.length > 0 && (
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="text-text-muted">Ver solo:</span>
+              {TOPICS.map((t) => {
+                const on = topics.includes(t.id);
+                return (
+                  <label key={t.id} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() =>
+                        setTopics(on ? topics.filter((x) => x !== t.id) : [...topics, t.id])
+                      }
+                    />
+                    {t.label} ({allJobs.filter((r) => t.match.test(jobText(r))).length})
+                  </label>
+                );
+              })}
+              {chosen.length > 0 && (
+                <span className="text-text-muted">
+                  {allJobs.filter(inTopics).length} de {allJobs.length} trabajos
+                </span>
+              )}
+            </div>
+          )}
+
+          {tab === 'trabajos' && status.requests.length > 1 && (
+            <div className="flex flex-wrap gap-4" role="tablist">
+              {status.requests.map((r, i) => (
+                <Button
+                  key={r.id}
+                  size="sm"
+                  role="tab"
+                  aria-selected={r.id === current.id}
+                  variant={r.id === current.id ? 'active' : 'default'}
+                  title={r.text}
+                  onClick={() => setRequestId(r.id)}
+                >
+                  {`Búsqueda ${i + 1}: ${r.text.length > 26 ? `${r.text.slice(0, 26).trimEnd()}…` : r.text} (${r.results.filter(inTopics).length})`}
+                </Button>
+              ))}
+            </div>
+          )}
+
           {tab !== 'trabajos' ? null : status.requests.length === 0 ? (
             <span className="text-text-muted">
               Todavía no hay pedidos. Crea uno en «Nuevo pedido».
             </span>
           ) : (
-            status.requests.map((request) => (
+            [current].map((request) => (
               <SearchRequestCard
                 key={request.id}
-                request={request}
+                request={{ ...request, results: request.results.filter(inTopics) }}
                 launcher={status.launcher}
                 criteriaLabel={
                   status.criteria.find((c) => c.id === request.criteriaId)?.label ??
