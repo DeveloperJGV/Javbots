@@ -17,6 +17,8 @@ process.env.USERPROFILE = isolatedHome;
 delete process.env.CLAUDE_CONFIG_DIR;
 // The volume wheel's folder lives under %APPDATA%, not the home: keep the real one out too.
 process.env.JAVBOTS_RUEDA_DIR = path.join(isolatedHome, 'rueda-volumen');
+// The music's lyrics translation would call Google's endpoint: off unless a test passes its own translator.
+process.env.JAVBOTS_TRANSLATE_URL = 'off';
 
 const realHomedir = os.homedir;
 os.homedir = () => process.env.HOME || realHomedir();

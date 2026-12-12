@@ -6,6 +6,59 @@ import { Checkbox } from '../../../webview-ui/src/components/ui/Checkbox.js';
 import { type MusicState, musicStore } from './musicStore.js';
 import { RuedaSettings } from './rueda/RuedaPanel.js';
 
+/**
+ * The optional second Spotify account: read-only (the office only sees what plays there, never sends it a command),
+ * asked only while the main account is quiet or stuck.
+ */
+function GuestAccount({
+  status,
+  transport,
+}: {
+  status: NonNullable<MusicState['status']>;
+  transport: MessageTransport;
+}) {
+  const label = status.spotifyGuestLabel ?? 'invitada';
+  return (
+    <div className="flex flex-col gap-6 pt-6 border-t-2 border-border" data-testid="music-guest">
+      {status.spotifyGuestConnected ? (
+        <>
+          <span>
+            Otra cuenta conectada (<b className="text-text">{label}</b>), solo para ver lo que
+            suena: si tu cuenta está en pausa o Spotify se queda trabado, la oficina sigue a la que
+            sí avanza. Los botones siguen mandando solo a tu cuenta.
+          </span>
+          {status.token && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => transport.send({ type: 'disconnectSpotify', account: 'guest' })}
+            >
+              Desconectar la cuenta {label}
+            </Button>
+          )}
+        </>
+      ) : (
+        <>
+          <span>
+            ¿En la casa suena otra cuenta de Spotify? Conéctala para que la oficina también la siga
+            (solo lee lo que suena; no le manda nada).
+          </span>
+          {status.token && (
+            <a
+              className="self-start text-accent-bright underline text-xs"
+              href={`/api/music/spotify/login?account=guest&token=${encodeURIComponent(status.token)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Conectar otra cuenta
+            </a>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Settings → Música: show/hide, and install the Spicetify extension into Spotify. */
 export function MusicSettings({
   music,
@@ -83,7 +136,9 @@ export function MusicSettings({
               <span>
                 Conectada a tu cuenta de Spotify: la oficina ve lo que suena aunque Spotify no esté
                 abierto aquí
-                {status.source === 'spotify' ? ' (ahora mismo la canción viene de ahí).' : '.'}
+                {status.source === 'spotify'
+                  ? ` (ahora mismo la canción viene de ahí${status.spotifyAccount ? `: cuenta ${status.spotifyAccount}` : ''}).`
+                  : '.'}
               </span>
               {status.token && (
                 <Button
@@ -114,6 +169,12 @@ export function MusicSettings({
             </>
           )}
         </div>
+        {status.spotifyConfigured && <GuestAccount status={status} transport={transport} />}
+        {status.reason && (
+          <span className="text-text" data-testid="music-reason">
+            Ahora: {status.reason}
+          </span>
+        )}
         <RuedaSettings />
       </div>
     </div>

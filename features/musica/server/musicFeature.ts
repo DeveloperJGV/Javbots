@@ -12,28 +12,40 @@ import {
   CONTROL_ERROR_MAX_CHARS,
   CONTROL_RESULT_TIMEOUT_MS,
   CONTROL_RESULT_TYPE,
+  GUEST_CONTROL_REFUSED,
   LOG_PREFIX,
   LYRICS_FALLBACK_MS,
   LYRICS_PENDING_SIZE,
   MUSIC_API_PATH,
   MUSIC_CONTROL_PATH,
+  MUSIC_GUEST_LABEL,
   MUSIC_LYRICS_API_PATH,
+  MUSIC_MAIN_LABEL,
   MUSIC_STALE_MS,
   SCREEN_NOW_PATH,
   SPOTIFY_API_FRESH_MARGIN_MS,
   SPOTIFY_BOOST_FOR_MS,
+  SPOTIFY_BUDGET_SLOW_AT,
   SPOTIFY_BUDGET_WARN_AT,
   SPOTIFY_CALLBACK_PATH,
   SPOTIFY_EXTENSION_FRESH_MS,
+  SPOTIFY_FROZEN_AFTER_MS,
+  SPOTIFY_GUEST_ACCOUNT,
+  SPOTIFY_GUEST_IDLE_CHECK_MS,
+  SPOTIFY_GUEST_SCOPES,
   SPOTIFY_LOGIN_PATH,
+  SPOTIFY_MAIN_CHECK_WHILE_GUEST_MS,
+  SPOTIFY_NO_ANSWER_AFTER,
   SPOTIFY_RECENT_429_MS,
   SPOTIFY_SCOPES,
+  TRANSLATE_URL_ENV,
   WEB_API_CONTROL_REJECTED,
   WS_CLOSE_POLICY,
 } from './constants.js';
 import { CoverCache } from './cover.js';
 import { cleanLines, fetchLrclib, type Lyrics, songKey } from './lyrics.js';
 import { type MusicConfig, readMusicConfig, writeMusicConfig } from './musicConfig.js';
+import { createMusicLog, type MusicLog } from './musicLog.js';
 import { createPlaylists, type Playlists } from './playlists/playlistFeature.js';
 import { createRueda, type Rueda, type RuedaOptions } from './rueda/ruedaFeature.js';
 import { type ControlOutcome, startScreenServer } from './screenServer.js';
@@ -44,10 +56,16 @@ import {
   type SpicetifyRunner,
   spicetifyUserdata,
 } from './spicetify.js';
-import { createSpotifyApi, type SpotifyApi } from './spotifyApi.js';
+import {
+  createSpotifyApi,
+  createSpotifyCounter,
+  type SpotifyApi,
+  type SpotifyPlayback,
+} from './spotifyApi.js';
 import { idlePollMs, type Rhythm, spotifyRhythm } from './spotifyRhythm.js';
 import { timingSafeEqual } from './token.js';
 import { parseTrackReport } from './track.js';
+import { createTranslator, type Translation, type Translator } from './translate.js';
 
 export interface MusicFeatureOptions {
   /** Extension template (features/musica/spicetify/javbots-musica.js, copied to dist by esbuild.js). */
@@ -73,10 +91,60 @@ export interface MusicFeatureOptions {
   rueda?: RuedaOptions;
   /** The local Claude Code CLI the playlist talks with (tests pass one over a fake CLI). */
   playlistClaude?: (model: () => string) => Runner;
+  /** The music log; default ~/.pixel-agents/musica-bitacora.log, null to keep none. */
+  log?: MusicLog | null;
+  /** Lyrics to Spanish (Google's free endpoint); null = no translation. */
+  translator?: Translator | null;
 }
+
+/** The rhythm's reasons, in words for the music log. */
+const RHYTHM_WORDS: Record<Rhythm['reason'], string> = {
+  blocked: 'Spotify pidió esperar',
+  extension: 'reporta la extensión, no se pregunta a la API',
+  boost: 'tras un comando',
+  stuck: 'Spotify repite la misma respuesta sin avanzar',
+  playing: 'sonando',
+  idle: 'en pausa o sin música',
+};
 
 /** Who reported the current track. */
 export type TrackSource = 'extension' | 'spotify';
+
+/**
+ * Why there are no lyrics, or no song alive, as GET /api/music/now gives it (absent when all is well):
+ * wait = Spotify asked to wait (429), until `until`; budget = the hour's calls are spent, until `until`;
+ * no-answer = Spotify doesn't answer; frozen = Spotify repeats the same answer without moving;
+ * nothing = nothing plays; no-lyrics = this song has no lyrics (or is instrumental).
+ */
+export type MusicReasonCode = 'wait' | 'budget' | 'no-answer' | 'frozen' | 'nothing' | 'no-lyrics';
+export interface MusicReason {
+  code: MusicReasonCode;
+  /** A short line in Spanish, ready to show. */
+  text: string;
+  /** ms epoch the wait ends (wait, budget). */
+  until?: number;
+}
+
+/** One Spotify session the office asks what plays: the main account, or the optional read-only second one. */
+interface Account {
+  id: 'main' | 'guest';
+  api: SpotifyApi;
+  /** Its last answer with a song playing: to tell an answer that moves from one stuck in place. */
+  lastSong?: { key: string; positionMs: number; at: number };
+  /** Answers in a row that repeated the same song without moving while "playing" (the rhythm spaces them out). */
+  stuck: number;
+  /** When the repeated answer was first given (the start of the streak). */
+  frozenSince: number;
+  /** Its last answer was nothing, a pause or a stuck song (or it was never asked). */
+  quiet: boolean;
+  lastAskedAt: number;
+}
+
+/** "18:40": a wall-clock time, digital, on this computer's clock. */
+export function clockText(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 /** Body of GET /api/music/now on the screen port. `positionMs` is already moved forward to "now". */
 export interface ScreenState {
@@ -114,6 +182,12 @@ export interface ScreenState {
   positionAt: number;
   /** The server's clock when it answered (ms epoch): `now - positionAt` is the age, whatever the client's clock. */
   now: number;
+  /** Why there are no lyrics or no song alive (absent when all is well). */
+  reason?: MusicReason;
+  /** Which account the Web API answer comes from, by its label ("principal", "invitada"); only when source is api. */
+  account?: string;
+  /** `lyrics` in Spanish, one text per line with the same indexes; absent when not translated (or already Spanish). */
+  translation?: Translation;
 }
 
 /** The last playback command and its outcome, as GET /api/music/now shows it. */
@@ -200,6 +274,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   const run = opts.run ?? runSpicetify;
   const covers = opts.covers ?? new CoverCache();
   const now = opts.now ?? Date.now;
+  const log: MusicLog = opts.log === null ? () => {} : (opts.log ?? createMusicLog({ now }));
   let config: MusicConfig = readMusicConfig();
   let track: MusicTrack | undefined;
   /** CDN URL of the current track's cover (to tell a new cover from the same one). */
@@ -215,6 +290,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   let supportsVolume: boolean | undefined;
   /** A command was just given: ask the Web API every second until then. */
   let boostUntil = 0;
+  /** Questions in a row without a good answer (the rhythm backs off). */
+  let failedPolls = 0;
   /** Last LRCLIB lookup and last cover download (the connections board shows them). */
   let lastLrclibAt = 0;
   let lastCoverAt = 0;
@@ -239,8 +316,11 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   let lastControl: LastControl | undefined;
   // The account's playback through Spotify's Web API, when music.json has a client id: it also works with
   // Spotify closed here (a phone, an Echo…). The session (refresh token) lives in music.json.
+  /** One budget and one Retry-After for both sessions: they use the same Spotify app. */
+  const spotifyCounter = createSpotifyCounter({ now, onEvent: log });
   const spotify: SpotifyApi | undefined = config.spotifyClientId
     ? createSpotifyApi({
+        counter: spotifyCounter,
         clientId: config.spotifyClientId,
         redirectUri: () => `${opts.serverUrl() ?? 'http://127.0.0.1'}${SPOTIFY_CALLBACK_PATH}`,
         refreshToken: config.spotifyRefreshToken,
@@ -248,6 +328,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         fetcher: opts.spotifyFetch,
         sleep: opts.spotifySleep,
         now,
+        onEvent: log,
         onRefreshToken: (refresh) => {
           const { spotifyRefreshToken: _old, spotifyScopes: scopes, ...rest } = config;
           // Spotify rotates the refresh token on every refresh: the session is the same one and keeps its
@@ -273,6 +354,79 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         },
       })
     : undefined;
+  /**
+   * The optional second account: same app, same login, read-only permissions. It is asked only while the main
+   * account is quiet or stuck, never sent a command, and its session lives apart in music.json.
+   */
+  const guestApi: SpotifyApi | undefined = config.spotifyClientId
+    ? createSpotifyApi({
+        counter: spotifyCounter,
+        clientId: config.spotifyClientId,
+        redirectUri: () => `${opts.serverUrl() ?? 'http://127.0.0.1'}${SPOTIFY_CALLBACK_PATH}`,
+        refreshToken: config.spotifyGuestRefreshToken,
+        scopes: config.spotifyGuestScopes,
+        requestScopes: SPOTIFY_GUEST_SCOPES,
+        fetcher: opts.spotifyFetch,
+        sleep: opts.spotifySleep,
+        now,
+        onEvent: log,
+        onRefreshToken: (refresh) => {
+          const { spotifyGuestRefreshToken: _old, spotifyGuestScopes: scopes, ...rest } = config;
+          config = refresh
+            ? {
+                ...rest,
+                spotifyGuestRefreshToken: refresh,
+                ...(scopes ? { spotifyGuestScopes: scopes } : {}),
+              }
+            : rest;
+          writeMusicConfig(config);
+          if (!refresh) {
+            log('cuenta invitada desconectada');
+            if (shownId === 'guest') shownId = 'main';
+          }
+          broadcastStatus();
+          if (refresh) scheduleSpotify();
+        },
+        onScopes: (scopes) => {
+          config = { ...config, spotifyGuestScopes: scopes };
+          writeMusicConfig(config);
+        },
+      })
+    : undefined;
+  const newAccount = (id: Account['id'], api: SpotifyApi): Account => ({
+    id,
+    api,
+    stuck: 0,
+    frozenSince: 0,
+    quiet: true,
+    lastAskedAt: 0,
+  });
+  const mainAccount = spotify ? newAccount('main', spotify) : undefined;
+  const guestAccount = guestApi ? newAccount('guest', guestApi) : undefined;
+  /** Whose answer the current track is (when the Web API is the source). */
+  let shownId: Account['id'] = 'main';
+  const shown = (): Account | undefined => (shownId === 'guest' ? guestAccount : mainAccount);
+  const guestConnected = () => guestApi?.connected() ?? false;
+  const accountLabel = (id: Account['id']) =>
+    id === 'guest'
+      ? (config.spotifyGuestLabel ?? MUSIC_GUEST_LABEL)
+      : (config.spotifyMainLabel ?? MUSIC_MAIN_LABEL);
+  function forgetApiAnswers(): void {
+    for (const a of [mainAccount, guestAccount]) {
+      if (!a) continue;
+      a.lastSong = undefined;
+      a.stuck = 0;
+      a.frozenSince = 0;
+    }
+  }
+  const translator: Translator | undefined =
+    opts.translator === null ||
+    (opts.translator === undefined && process.env[TRANSLATE_URL_ENV] === 'off')
+      ? undefined
+      : (opts.translator ?? createTranslator({ onEvent: log }));
+  /** The translation of the current lyrics (tied to that very lyrics object), and what was last asked. */
+  let translation: { lyrics: Lyrics; value: Translation } | undefined;
+  let translationAskedFor: Lyrics | undefined;
   /** "Playlist del día": only the owner (privileged clients) sees it or drives it. */
   const playlists: Playlists = createPlaylists({
     spotify,
@@ -288,9 +442,11 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     for (const c of clients) if (c.privileged) c.send(msg);
   }
   const spotifyConnected = () => spotify?.connected() ?? false;
+  /** Some session to ask (the main account, or only the second one). */
+  const anyConnected = () => spotifyConnected() || guestConnected();
   let spotifyTimer: ReturnType<typeof setTimeout> | undefined;
   /** Off by default where Spicetify isn't installed (and no Spotify session): nobody sees an empty music corner. */
-  const isEnabled = () => config.enabled ?? (spicetify.found || spotifyConnected());
+  const isEnabled = () => config.enabled ?? (spicetify.found || anyConnected());
   const fetchLyrics = opts.fetchLyrics ?? fetchLrclib;
   /** Song the current lyrics belong to (title|artist), and the lyrics themselves. */
   let songNow: string | undefined;
@@ -314,6 +470,10 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     extensionInstalled: spicetify.installed,
     spotifyConfigured: spotify !== undefined,
     spotifyConnected: spotifyConnected(),
+    ...(guestApi ? { spotifyGuestConnected: guestConnected() } : {}),
+    ...(guestApi ? { spotifyGuestLabel: accountLabel('guest') } : {}),
+    ...(track && source === 'spotify' ? { spotifyAccount: accountLabel(shownId) } : {}),
+    ...(currentReason ? { reason: currentReason.text } : {}),
     ...(track && source ? { source } : {}),
     ...(client.privileged ? { token: config.token } : {}),
     ...(client.privileged && lastMessage ? { message: lastMessage } : {}),
@@ -328,7 +488,37 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   const broadcastLyrics = () => {
     const msg = lyricsMessage();
     for (const c of clients) c.send(msg);
+    maybeTranslate();
+    checkReason();
   };
+
+  /** Once per lyrics (a song played again reads the disk cache): the lines in Spanish, for the screens. */
+  function maybeTranslate(): void {
+    const current = lyrics;
+    const key = songNow;
+    if (!translator || !current || !key || current.instrumental || current.lines.length === 0)
+      return;
+    if (translationAskedFor === current) return;
+    translationAskedFor = current;
+    void translator
+      .translate(
+        `${key}|${current.source}|${current.synced ? 's' : 'p'}`,
+        current.lines.map((l) => l.text),
+      )
+      .then((value) => {
+        if (value && lyrics === current) translation = { lyrics: current, value };
+      });
+  }
+
+  /** What the panel shows as the reason (a status goes out only when it changes). */
+  let currentReason: MusicReason | undefined;
+  function checkReason(): void {
+    const next = reasonNow(now());
+    if (next?.text === currentReason?.text) return;
+    currentReason = next;
+    if (next && next.code !== 'no-lyrics' && next.code !== 'nothing') log(`motivo: ${next.text}`);
+    broadcastStatus();
+  }
   const broadcastNowPlaying = () => {
     const msg = nowPlaying();
     for (const c of clients) c.send(msg);
@@ -435,7 +625,11 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     const parsed = parseTrackReport(body);
     if (parsed === undefined) return false;
     // Spotify here sees the whole account (Connect devices included): while it reports, it is the source.
-    if (from === 'extension') lastExtensionAt = now();
+    if (from === 'extension') {
+      lastExtensionAt = now();
+      // The API's last answer is old news now: once the extension goes quiet, it starts judging afresh.
+      forgetApiAnswers();
+    }
     lastReportAt = now();
     source = parsed ? from : undefined;
     armStaleTimer();
@@ -445,7 +639,10 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       volume = undefined;
       tempo = undefined;
       supportsVolume = undefined;
-      if (songNow) songChanged(undefined);
+      if (songNow) {
+        log(`sin canción (${from === 'extension' ? 'extensión' : 'API'})`);
+        songChanged(undefined);
+      }
     } else {
       // The same cover as before: keep it (no re-download, no flicker between reports).
       const sameCover = Boolean(track?.cover) && parsed.coverUrl === trackCoverUrl;
@@ -466,7 +663,12 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       supportsVolume = parsed.supportsVolume;
       trackCoverUrl = parsed.coverUrl;
       const key = songKey(parsed.title, parsed.artist);
-      if (key !== songNow) songChanged(key);
+      if (key !== songNow) {
+        log(
+          `canción: ${parsed.title} — ${parsed.artist} (${from === 'extension' ? 'extensión' : 'API'})`,
+        );
+        songChanged(key);
+      }
       if (parsed.coverUrl && !sameCover) {
         void covers.get(parsed.coverUrl).then((cover) => {
           if (cover) lastCoverAt = now();
@@ -478,6 +680,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       }
     }
     broadcastNowPlaying();
+    checkReason();
     return true;
   }
 
@@ -490,11 +693,53 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     return until > t ? until : 0;
   }
 
+  const extensionFresh = (t: number) =>
+    lastExtensionAt > 0 && t - lastExtensionAt < SPOTIFY_EXTENSION_FRESH_MS;
+
+  /** The Web API is the source and Spotify has repeated the same song without moving for longer than the margin. */
+  function frozen(t: number): boolean {
+    const a = shown();
+    return (
+      source === 'spotify' &&
+      !extensionFresh(t) &&
+      a !== undefined &&
+      a.stuck > 0 &&
+      t - a.frozenSince >= SPOTIFY_FROZEN_AFTER_MS
+    );
+  }
+
+  /** Why there are no lyrics or no live song right now; undefined when all is well (or lyrics are still coming). */
+  function reasonNow(t: number): MusicReason | undefined {
+    if (!extensionFresh(t) && anyConnected() && isEnabled()) {
+      const until = blockedUntil();
+      if (until > 0)
+        return { code: 'wait', text: `Spotify pidió esperar hasta las ${clockText(until)}`, until };
+      const r = rhythm();
+      if (!r.ask && r.reason !== 'extension') {
+        const end = t + r.delayMs;
+        return {
+          code: 'budget',
+          text: `Pausa por tope de llamadas hasta las ${clockText(end)}`,
+          until: end,
+        };
+      }
+      if (failedPolls >= SPOTIFY_NO_ANSWER_AFTER)
+        return { code: 'no-answer', text: 'Spotify no contesta' };
+      if (frozen(t)) return { code: 'frozen', text: 'Spotify no avanza: repite la misma posición' };
+    }
+    if (!isEnabled() || !track) return { code: 'nothing', text: 'Nada sonando' };
+    if (lyricsSearching) return undefined;
+    if (!lyrics) return { code: 'no-lyrics', text: 'Sin letra para esta canción' };
+    if (lyrics.instrumental) return { code: 'no-lyrics', text: 'Instrumental: sin letra' };
+    return undefined;
+  }
+
   function screenState(): ScreenState {
     const t = now();
+    // A frozen Spotify still answers on time, but its song doesn't move: it no longer counts as alive.
     const fresh =
-      (lastExtensionAt > 0 && t - lastExtensionAt < SPOTIFY_EXTENSION_FRESH_MS) ||
-      (lastApiOkAt > 0 && t - lastApiOkAt < apiFreshForMs);
+      extensionFresh(t) || (lastApiOkAt > 0 && t - lastApiOkAt < apiFreshForMs && !frozen(t));
+    const reason = reasonNow(t);
     const meta = {
       ...(lastControl ? { lastControl } : {}),
       source: !isEnabled() || !track || !source ? null : source === 'spotify' ? 'api' : source,
@@ -503,6 +748,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       blockedUntil: blockedUntil(),
       positionAt: t,
       now: t,
+      ...(reason ? { reason } : {}),
     } as const;
     if (!isEnabled() || !track)
       return { track: null, lyrics: null, lyricsLoading: false, ...meta, source: null };
@@ -520,12 +766,19 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         ...(track.device ? { device: track.device } : {}),
         ...(volume !== undefined ? { volume } : {}),
         ...(tempo !== undefined ? { tempo } : {}),
-        ...(source === 'spotify' && supportsVolume !== undefined ? { supportsVolume } : {}),
+        // The second account takes no command: its device's volume is not offered.
+        ...(source === 'spotify' && shownId === 'main' && supportsVolume !== undefined
+          ? { supportsVolume }
+          : {}),
       },
       // Other screens keep their contract: an instrumental song still reads as "no lyrics" there.
       lyrics: lyrics && !lyrics.instrumental ? lyrics : null,
       lyricsLoading: lyricsSearching,
       ...meta,
+      ...(source === 'spotify' ? { account: accountLabel(shownId) } : {}),
+      ...(translation && translation.lyrics === lyrics && !lyrics.instrumental
+        ? { translation: translation.value }
+        : {}),
     };
   }
 
@@ -569,8 +822,17 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     if (!CONTROL_ACTIONS.has(action)) return undefined;
     const value = action === 'setVolume' ? volumePercent(rawValue) : undefined;
     if (action === 'setVolume' && value === undefined) return undefined;
+    // The second account is read-only: while its song is the one shown, a Web API command would land on the main
+    // account (starting or skipping something nobody is looking at). Refused, and nothing goes out.
+    if (controlSockets.size === 0 && source === 'spotify' && shownId === 'guest') {
+      const refused: ControlOutcome = { ok: false, reason: GUEST_CONTROL_REFUSED };
+      recordControl(action, refused);
+      return Promise.resolve(refused);
+    }
     // See the outcome soon: the Web API is asked every second for a moment (when it is the source).
     boostUntil = now() + SPOTIFY_BOOST_FOR_MS;
+    // A command may well unstick Spotify: the next answers are judged afresh.
+    if (mainAccount) mainAccount.stuck = 0;
     scheduleSpotify();
     if (controlSockets.size > 0) {
       const id = ++controlSeq;
@@ -629,7 +891,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     const wheel = rueda.spotifyCount();
     // The same app: a wait Spotify gave the wheel applies to the office too.
     if (spotify && wheel && wheel.blockedUntil > t) spotify.blockUntil(wheel.blockedUntil);
-    const stats = spotify?.stats();
+    const stats = spotifyCounter.stats();
     const remainingMs =
       track && !track.isPaused
         ? track.durationMs - (track.positionMs + (t - trackReportedAt))
@@ -638,13 +900,15 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       now: t,
       lastExtensionAt,
       playing: remainingMs === undefined ? null : { remainingMs },
+      stuck: shown()?.stuck ?? 0,
+      failures: failedPolls,
       boostUntil,
-      blockedMs: stats?.blockedMs ?? 0,
+      blockedMs: stats.blockedMs,
       idleMs: idlePollMs(config.spotifyIdlePollMs),
       budget: {
-        used: stats?.total ?? 0,
-        limit: stats?.budget ?? 1,
-        hourEndsInMs: stats?.hourEndsInMs ?? 0,
+        used: stats.total,
+        limit: stats.budget,
+        hourEndsInMs: stats.hourEndsInMs,
       },
     });
   }
@@ -655,19 +919,143 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
    * Spotify asked to wait or once the hour's budget is spent.
    */
   async function pollSpotify(): Promise<void> {
-    if (!spotify?.connected() || !isEnabled()) return;
+    if (!anyConnected() || !isEnabled()) return;
+    try {
+      await askSpotify();
+    } finally {
+      noteRhythm();
+      checkReason();
+    }
+  }
+
+  /** What the last line of the log said about the rhythm (a line only when it changes). */
+  let loggedRhythm = '';
+  function noteRhythm(): void {
+    const r = rhythm();
+    const stats = spotifyCounter.stats();
+    const used = stats.total;
+    const limit = stats.budget;
+    const state =
+      !r.ask && r.reason !== 'extension'
+        ? 'full'
+        : limit > 0 && used >= limit * SPOTIFY_BUDGET_SLOW_AT
+          ? 'slow'
+          : 'ok';
+    const label = `${r.reason}|${state}`;
+    if (label === loggedRhythm) return;
+    loggedRhythm = label;
+    const budget = `esta hora ${used} de ${limit}`;
+    if (state === 'full') {
+      log(`tope de la hora alcanzado (${budget}): nada hasta dentro de ${waitText(r.delayMs)}`);
+      return;
+    }
+    const every = r.ask ? `pregunta cada ${waitText(r.delayMs)}` : 'sin preguntar';
+    const slow = state === 'slow' ? ', frenada por pasar del 80 %' : '';
+    log(`ritmo: ${RHYTHM_WORDS[r.reason]}; ${every}${slow} (${budget})`);
+  }
+
+  /** Its answer: something plays and moves (not nothing, not a pause, not the same song stuck in place). */
+  const alive = (a: Account, p: SpotifyPlayback) =>
+    Boolean(p.track && !p.track.isPaused && a.stuck === 0);
+
+  /** One question to one account; undefined when it didn't answer. */
+  async function ask(a: Account, t: number): Promise<SpotifyPlayback | undefined> {
+    a.lastAskedAt = t;
+    const p = await a.api.playback();
+    if (!p) return undefined;
+    noteApiSong(a, p.track, now());
+    a.quiet = !alive(a, p);
+    return p;
+  }
+
+  /**
+   * One round. The main account is asked first (while the second one plays, only every
+   * SPOTIFY_MAIN_CHECK_WHILE_GUEST_MS, or right after a command); the second one only when the main one is quiet or
+   * stuck, and when both are quiet at most every SPOTIFY_GUEST_IDLE_CHECK_MS. Whoever plays and moves is shown;
+   * otherwise the main account's answer. Both spend the same hour's budget.
+   */
+  async function askSpotify(): Promise<void> {
     const r = rhythm();
     if (!r.ask || r.reason === 'blocked') return;
-    const playback = await spotify.playback();
-    if (!playback) return;
+    const t = now();
+    const guestOn = guestAccount !== undefined && guestConnected();
+    let mainAnswer: SpotifyPlayback | undefined;
+    let mainAsked = false;
+    if (mainAccount && spotifyConnected()) {
+      const due =
+        !guestOn ||
+        guestAccount.quiet ||
+        boostUntil > t ||
+        t - mainAccount.lastAskedAt >= SPOTIFY_MAIN_CHECK_WHILE_GUEST_MS;
+      if (due) {
+        mainAsked = true;
+        mainAnswer = await ask(mainAccount, t);
+      }
+    }
+    // Asked and silent: nothing is known about it, so the second account isn't asked on a guess.
+    const mainQuiet =
+      !mainAccount ||
+      !spotifyConnected() ||
+      ((mainAsked ? Boolean(mainAnswer) : true) && mainAccount.quiet);
+    let guestAnswer: SpotifyPlayback | undefined;
+    let guestAsked = false;
+    if (guestOn && mainQuiet) {
+      const stats = spotifyCounter.stats();
+      const due =
+        !guestAccount.quiet || t - guestAccount.lastAskedAt >= SPOTIFY_GUEST_IDLE_CHECK_MS;
+      if (due && stats.total < stats.budget && stats.blockedMs === 0) {
+        guestAsked = true;
+        guestAnswer = await ask(guestAccount, t);
+      }
+    }
+    if (!mainAnswer && !guestAnswer) {
+      if (mainAsked || guestAsked) failedPolls++;
+      return;
+    }
+    failedPolls = 0;
     lastApiOkAt = now();
-    if (!playback.track) {
+    let pick: { id: Account['id']; answer: SpotifyPlayback };
+    if (guestAnswer && guestAccount && !guestAccount.quiet)
+      pick = { id: 'guest', answer: guestAnswer };
+    else if (mainAnswer) pick = { id: 'main', answer: mainAnswer };
+    // Only the second one was asked (it was playing) and it stopped: show that, and ask the main one next round.
+    else pick = { id: 'guest', answer: guestAnswer! };
+    if (pick.id !== shownId) log(`cuenta: ${accountLabel(pick.id)}`);
+    shownId = pick.id;
+    if (!pick.answer.track) {
       if (track) await report({ track: null }, 'spotify');
     } else {
-      await report(playback, 'spotify');
+      await report(pick.answer, 'spotify');
     }
     // Fresh until the next question is due (however far the budget pushed it), plus a margin.
     apiFreshForMs = rhythm().delayMs + SPOTIFY_API_FRESH_MARGIN_MS;
+  }
+
+  /**
+   * Spotify sometimes keeps answering the same song, "playing", without moving (often stuck at its very end) for
+   * minutes. Same song, not paused, and less than half the time that passed went by in it: one more repeat. It
+   * moved, changed, paused or stopped: back to the normal rhythm. A jump back (the song restarted) counts as moving.
+   */
+  function noteApiSong(a: Account, song: SpotifyPlayback['track'], at: number): void {
+    if (!song || song.isPaused) {
+      a.lastSong = undefined;
+      a.stuck = 0;
+      a.frozenSince = 0;
+      return;
+    }
+    const key = songKey(song.title, song.artist);
+    const prev = a.lastSong;
+    const moved = song.positionMs - (prev?.positionMs ?? 0);
+    const isFrozen =
+      prev !== undefined &&
+      prev.key === key &&
+      at > prev.at &&
+      moved >= 0 &&
+      moved < (at - prev.at) / 2;
+    if (isFrozen && a.stuck === 0) a.frozenSince = prev.at;
+    a.stuck = isFrozen ? a.stuck + 1 : 0;
+    if (!isFrozen) a.frozenSince = 0;
+    a.lastSong = { key, positionMs: song.positionMs, at };
   }
 
   function spotifyPollDelay(): number {
@@ -675,7 +1063,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   }
 
   function scheduleSpotify(): void {
-    if (opts.pollSpotify === false || !spotify?.connected()) return;
+    if (opts.pollSpotify === false || !anyConnected()) return;
     // Called early by a command (rueda/screen buttons): a stale timer is replaced by the new rhythm.
     if (spotifyTimer) clearTimeout(spotifyTimer);
     spotifyTimer = setTimeout(() => {
@@ -683,7 +1071,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     }, spotifyPollDelay());
     spotifyTimer.unref?.();
   }
-  if (spotify?.connected() && opts.pollSpotify !== false) {
+  if (anyConnected() && opts.pollSpotify !== false) {
     void pollSpotify().finally(scheduleSpotify);
   }
 
@@ -758,7 +1146,8 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
       limit: stats.budget,
     };
     const used = usage.parts.reduce((sum, p) => sum + p.count, 0);
-    const countText = `Esta hora: ${usage.parts.map((p) => `${p.label} ${p.count}`).join(' · ')} de ${usage.limit}`;
+    const accounts = guestConnected() ? ' (2 cuentas)' : '';
+    const countText = `Esta hora${accounts}: ${usage.parts.map((p) => `${p.label} ${p.count}`).join(' · ')} de ${usage.limit}`;
     const until = blockedUntil();
     const recent429 =
       (stats.last429At > 0 && t - stats.last429At < SPOTIFY_RECENT_429_MS) ||
@@ -783,6 +1172,17 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     } else {
       state = 'ok';
       detail = countText;
+    }
+    // Why there is no live song, when it is Spotify's doing (the wait already says it above; "no lyrics" and
+    // "nothing plays" aren't this row's business).
+    const reason = spotifyConnected() || guestConnected() ? reasonNow(t) : undefined;
+    if (
+      reason &&
+      (reason.code === 'frozen' || reason.code === 'no-answer' || reason.code === 'budget')
+    ) {
+      detail = `${detail}. Ahora: ${reason.text}`;
+      if (state === 'ok' && (reason.code === 'frozen' || reason.code === 'no-answer'))
+        state = 'warn';
     }
     return { ...base, state, detail, usage };
   }
@@ -826,6 +1226,25 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
           state: 'ok',
           ...at(lastLrclibAt),
         },
+        ...(translator
+          ? [
+              {
+                id: 'google-translate',
+                name: 'Google Translate (sin llave)',
+                feature: 'Música',
+                purpose:
+                  'Letra traducida al español para las pantallas (una consulta por canción, con caché)',
+                auth: 'Sin llave; servicio gratuito no oficial',
+                // The last request failed (no answer, an error, lines that didn't match): amber.
+                state:
+                  translator.lastFailedAt() > 0 &&
+                  translator.lastFailedAt() >= translator.lastUsedAt()
+                    ? ('warn' as const)
+                    : ('ok' as const),
+                ...at(translator.lastUsedAt()),
+              },
+            ]
+          : []),
         {
           id: 'spotify-covers',
           name: 'Portadas de Spotify (i.scdn.co)',
@@ -873,6 +1292,10 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
           const token = new URL(request.url, 'http://localhost').searchParams.get('token') ?? '';
           if (!timingSafeEqual(token, config.token))
             return reply.code(401).send({ error: 'unauthorized' });
+          // `account=guest`: the optional second account (read-only permissions).
+          const guest = new URL(request.url, 'http://localhost').searchParams.get('account');
+          if (guest === SPOTIFY_GUEST_ACCOUNT && guestApi)
+            return reply.redirect(guestApi.authorizeUrl());
           return reply.redirect(spotify.authorizeUrl());
         });
         app.get(SPOTIFY_CALLBACK_PATH, async (request, reply) => {
@@ -880,13 +1303,22 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
           const error = params.get('error');
           const code = params.get('code');
           const state = params.get('state');
+          // One callback for both accounts: the login's `state` says whose it is.
+          const isGuest = Boolean(state && guestApi?.hasLogin(state));
           const problem = error
             ? `Spotify dijo: ${error}`
             : !code || !state
               ? 'faltan datos en la respuesta de Spotify'
-              : await spotify.exchangeCode(code, state);
+              : await (isGuest && guestApi ? guestApi : spotify).exchangeCode(code, state);
           if (problem) console.warn(`${LOG_PREFIX} Spotify: no se pudo conectar (${problem})`);
-          else {
+          else if (isGuest) {
+            console.log(
+              `${LOG_PREFIX} Conectada la cuenta ${accountLabel('guest')} (solo lectura)`,
+            );
+            log(`cuenta ${accountLabel('guest')} conectada (solo lectura)`);
+            broadcastStatus();
+            void pollSpotify().finally(scheduleSpotify);
+          } else {
             console.log(`${LOG_PREFIX} Conectado a la cuenta de Spotify`);
             // A new login: forget a "missing permission" answer and what the old session read.
             playlists.sessionChanged();
@@ -896,7 +1328,9 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
           }
           const text = problem
             ? `No se pudo conectar con Spotify: ${problem}.`
-            : 'Listo: la oficina ya está conectada a Spotify. Puedes cerrar esta pestaña.';
+            : isGuest
+              ? 'Listo: la oficina ya ve esta otra cuenta (solo lo que suena; no le manda nada). Puedes cerrar esta pestaña.'
+              : 'Listo: la oficina ya está conectada a Spotify. Puedes cerrar esta pestaña.';
           return reply
             .type('text/html; charset=utf-8')
             .send(
@@ -958,7 +1392,17 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         }
         case 'disconnectSpotify': {
           if (!client.privileged || !spotify) return true;
-          spotify.disconnect();
+          const guest = msg.account === SPOTIFY_GUEST_ACCOUNT;
+          if (guest) {
+            guestApi?.disconnect();
+            if (shownId !== 'guest') {
+              broadcastStatus();
+              return true;
+            }
+            shownId = 'main';
+          } else {
+            spotify.disconnect();
+          }
           if (source === 'spotify' && track) {
             track = undefined;
             source = undefined;

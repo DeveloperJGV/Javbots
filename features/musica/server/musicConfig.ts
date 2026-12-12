@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { LOG_PREFIX, MUSIC_CONFIG_FILE } from './constants.js';
+import { LOG_PREFIX, MUSIC_ACCOUNT_LABEL_MAX, MUSIC_CONFIG_FILE } from './constants.js';
 
 /** ~/.pixel-agents/music.json */
 export interface MusicConfig {
@@ -24,6 +24,22 @@ export interface MusicConfig {
   spotifyScopes?: string;
   /** How often to ask Spotify while paused or silent, in ms (5000-60000; absent = 15000). Set by hand. */
   spotifyIdlePollMs?: number;
+  /**
+   * Optional second account, read-only (what plays, never a command): its own session with the same app, asked only
+   * while the main account is quiet or stuck. Written at its login, removed on disconnect or revocation.
+   */
+  spotifyGuestRefreshToken?: string;
+  spotifyGuestScopes?: string;
+  /** What GET /api/music/now and the panel call each account (absent = "principal" / "invitada"). Set by hand. */
+  spotifyMainLabel?: string;
+  spotifyGuestLabel?: string;
+}
+
+/** A label set by hand: trimmed, short, else undefined. */
+function label(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim().slice(0, MUSIC_ACCOUNT_LABEL_MAX);
+  return text || undefined;
 }
 
 function validPort(value: unknown): value is number {
@@ -59,6 +75,14 @@ export function readMusicConfig(): MusicConfig {
     ...(typeof raw.spotifyScopes === 'string' && raw.spotifyRefreshToken
       ? { spotifyScopes: raw.spotifyScopes.trim() }
       : {}),
+    ...(typeof raw.spotifyGuestRefreshToken === 'string' && raw.spotifyGuestRefreshToken
+      ? { spotifyGuestRefreshToken: raw.spotifyGuestRefreshToken }
+      : {}),
+    ...(typeof raw.spotifyGuestScopes === 'string' && raw.spotifyGuestRefreshToken
+      ? { spotifyGuestScopes: raw.spotifyGuestScopes.trim() }
+      : {}),
+    ...(label(raw.spotifyMainLabel) ? { spotifyMainLabel: label(raw.spotifyMainLabel) } : {}),
+    ...(label(raw.spotifyGuestLabel) ? { spotifyGuestLabel: label(raw.spotifyGuestLabel) } : {}),
   };
   if (config.token !== raw.token) writeMusicConfig(config);
   return config;
