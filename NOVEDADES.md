@@ -5,6 +5,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 12 de diciembre de 2026
 
+- **Las ventanas del HQ ahora son monitores de la azotea.** Como es un sótano, en lugar de cielo de mentiras hay dos
+  pantallas, «CAM 1» (el lado de la antena) y «CAM 2» (el de la luna), con marco, barrido suave y su punto de «en
+  vivo». Enseñan el mismo cielo de la azotea: de día, al atardecer y de noche. Alumbran un poco, azul de día y menos de
+  noche. Sin efectos, con movimiento reducido o sin WebGL2 quedan en una imagen fija. Tu plano no cambia.
 - **La letra sale de la boca del guía.** En el HQ, el globito de la canción ya no flota sobre la rocola: aparece junto
   a la cara del guía, con el piquito apuntando a su boca, y lo sigue al mover la vista o hacer zoom. Si el guía queda
   fuera de la vista, se pone chico arriba al centro.

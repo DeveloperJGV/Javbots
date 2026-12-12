@@ -1,5 +1,4 @@
 import type { MandoProyectos, MandoQueViene, MandoTaller } from '../../../core/src/messages.js';
-import { TILE_SIZE } from '../../../webview-ui/src/constants.js';
 import type { FurnitureInstance, SpriteData } from '../../../webview-ui/src/office/types.js';
 import { repartirMuebles } from '../core/taller.js';
 import {
@@ -31,12 +30,12 @@ import {
   TALLER_BENCH_SLOTS,
   TALLER_SHELF_SLOTS,
 } from './constants.js';
+import { monitorVivo } from './monitorAzotea.js';
 import { relojSprite } from './personajes/reloj.js';
 import { anclarGuia, anclarPuente } from './personajes/vivo.js';
 import { columnasTablero } from './queVieneTexto.js';
 import { iconoSprite } from './tallerArte.js';
 import { ICONO_LADO } from './tallerIconos.js';
-import { type CieloVentana, ventanaSprite } from './ventanaEspacio.js';
 
 const baseType = (type: string | undefined) => (type ?? '').split(':')[0];
 
@@ -159,15 +158,15 @@ export function aparatoEn(
  * The HQ floor follows its parts: the wall board shows the next days, the plan table a pin per project with pending
  * items, the workshop's bench and shelf its devices. A part that hasn't been read yet stays as drawn. The guide's piece
  * only marks where the guide stands: the guide and its helpers are drawn live, every frame (personajes/vivo.ts); on its
- * floor the wall clock is a dot matrix. The bridge's windows show the sky outside (`cielo`, the office's day and night)
- * with its stars drifting as `t` (seconds) goes by.
+ * floor the wall clock is a dot matrix. The bridge's windows are monitors with a live camera of the roof
+ * (monitorAzotea.ts), numbered from left to right.
  */
 export function applyMandoFurniture(
   instances: FurnitureInstance[],
   qv: MandoQueViene | undefined,
   proyectos?: MandoProyectos,
   taller?: MandoTaller,
-  opts: { ahora?: Date; abierto?: boolean; t?: number; cielo?: CieloVentana } = {},
+  opts: { ahora?: Date; abierto?: boolean } = {},
 ): FurnitureInstance[] {
   const guia = instances.find((f) => baseType(f.type) === MANDO_GUIDE);
   anclarGuia(guia ? { x: guia.x, y: guia.y, zY: guia.zY } : null);
@@ -175,8 +174,10 @@ export function applyMandoFurniture(
   const marca = instances.find((f) => baseType(f.type) === MANDO_BRIDGE);
   anclarPuente(marca ? { x: marca.x, y: marca.y } : null);
   if (marca) instances = instances.filter((f) => f !== marca);
-  const ventanas = instances.some((f) => baseType(f.type) === MANDO_SPACE_WINDOW);
-  if (!guia && !ventanas && !qv && !proyectos && !taller) return instances;
+  const ventanas = instances
+    .filter((f) => baseType(f.type) === MANDO_SPACE_WINDOW)
+    .sort((a, b) => a.x - b.x || a.y - b.y);
+  if (!guia && ventanas.length === 0 && !qv && !proyectos && !taller) return instances;
   const puestos = taller ? muebleDelTaller(taller) : undefined;
   const tipoDe = new Map(taller?.aparatos.map((a) => [a.id, a.tipo]) ?? []);
   const out: FurnitureInstance[] = [];
@@ -196,13 +197,7 @@ export function applyMandoFurniture(
       );
     } else if (guia && base === MANDO_CLOCK)
       sprite = relojSprite(opts.ahora ?? new Date(), { abierto: opts.abierto });
-    else if (base === MANDO_SPACE_WINDOW)
-      sprite = ventanaSprite(
-        f.sprite,
-        opts.t ?? 0,
-        opts.cielo ?? 'day',
-        Math.round(f.x / TILE_SIZE),
-      );
+    else if (base === MANDO_SPACE_WINDOW) sprite = monitorVivo(f.sprite, ventanas.indexOf(f));
     out.push(sprite === f.sprite ? f : { ...f, sprite });
   }
   return out;

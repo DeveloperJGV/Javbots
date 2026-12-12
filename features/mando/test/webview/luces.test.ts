@@ -228,6 +228,17 @@ describe('el plano de las luces', () => {
   const animo = (trabajo: number, alerta: 'no' | 'ambar' | 'roja' = 'no') =>
     avanza(new AnimoLuces(), { trabajo, alerta, compas: null }, 6);
 
+  it('los monitores alumbran más de día que de noche', () => {
+    const monitor = muebles.filter((f) => f.type === 'MANDO_SPACE_WINDOW');
+    expect(monitor).toHaveLength(2);
+    const fuerza = (noche: number) =>
+      escenaLuces(plano, O, monitor, animo(0), false, noche).luces.find(
+        (l) => l.x === monitor[0].x + 8,
+      )!;
+    expect(fuerza(0).color[2]).toBeGreaterThan(fuerza(1).color[2] * 1.5);
+    expect(fuerza(0).radio).toBeGreaterThan(fuerza(1).radio);
+  });
+
   it('todo cabe en el shader, aun con todos los datos viajando', () => {
     const a = animo(1, 'roja');
     for (let t = 0; t < 20; t += 0.37) {
@@ -263,9 +274,9 @@ describe('el plano de las luces', () => {
     const e = escenaLuces(plano, O, muebles, { ...animo(0), t: 0 }, false);
     const luz = luzCpu(plano, e);
     expect(luz).toHaveLength(plano.ancho * plano.alto * 2 * 4);
-    // La luz del HQ no cambia aunque otro piso use el mismo motor con la suya
+    // La huella de la luz del HQ: no cambia porque otro piso use el mismo motor con la suya
     expect(createHash('sha1').update(luz).digest('hex')).toBe(
-      '3c51f8ffc56edcb00946b35bfc7610ec3e7fb1ba',
+      '44ae59c34f5398f9aaaa21343c21693e1197b202',
     );
     const suma = (x: number, y: number) => {
       const i = ((y - plano.origenY + plano.alto) * plano.ancho + x) * 4;

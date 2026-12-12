@@ -1,6 +1,6 @@
 {
   "id": "MANDO_SPACE_WINDOW",
-  "name": "Ventana al espacio",
+  "name": "Monitor de la azotea",
   "category": "wall",
   "canPlaceOnWalls": true,
   "canPlaceOnSurfaces": false,

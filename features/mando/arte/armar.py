@@ -8,11 +8,9 @@
 #   MANDO_WORKBENCH       banco de trabajo 48x32 (3x2): tablero de herramientas y la cubierta libre, donde la página
 #                         pone los aparatos por probar (taller).
 #   MANDO_SHELF           estante 32x32 (2x2): tres repisas vacías; la página pone ahí el resto de los aparatos.
-#   MANDO_SPACE_WINDOW    ventana de pared 32x32 (2x2) del Puente: marco de metal y vidrio negro. La página pinta el
-#                         cielo de afuera según el día y la noche de la oficina, con estrellas que se mueven despacio
-#                         (webview/ventanaEspacio.ts; el vidrio es VENTANA_VIDRIO en webview/constants.ts).
+#   MANDO_SPACE_WINDOW    monitor de pared 32x32 (2x2) del Puente: la página pinta la cámara de la azotea
 # Escribe features/mando/assets/furniture/<ID>/ (PNG + manifest.json) y, si se pide, una muestra x6 con todo junto.
-# Luz desde arriba a la izquierda; contorno oscuro y 2-3 tonos por material. Sin texto, sin manecillas.
+# Luz desde arriba a la izquierda; contorno oscuro y 2-3 tonos por material. Sin manecillas; el único texto es el rótulo del monitor.
 import json
 import sys
 from pathlib import Path
@@ -252,23 +250,42 @@ def estante():
 
 
 # Las estrellas que trae el PNG (la página las mueve; así se ve igual en el editor)
-VENTANA_ESTRELLAS = [(6, 7), (13, 11), (21, 6), (25, 15), (9, 18), (17, 21), (24, 22)]
+# El monitor de la azotea: pantalla de x 2-29, y 3-22 (MONITOR_VIDRIO). La página pinta ahí la cámara en vivo; el PNG
+# trae una noche quieta (la que se ve al colocarlo) y el rótulo del marco.
+MONITOR_LETRAS = {
+    'A': ('010', '101', '111', '101', '101'),
+    'Z': ('111', '001', '010', '100', '111'),
+    'O': ('111', '101', '101', '101', '111'),
+    'T': ('111', '010', '010', '010', '010'),
+    'E': ('111', '100', '110', '100', '111'),
+}
+MONITOR_ESTRELLAS = [(5, 11), (10, 6), (15, 13), (21, 9), (26, 12), (18, 5)]
+MONITOR_EDIFICIOS = [(2, 6, 17), (9, 5, 14), (15, 7, 19), (23, 7, 16)]  # x, ancho, y de la azotea
+MONITOR_ROTULO = rgb('#9fd8ff')
+MONITOR_EDIFICIO = rgb('#141a33')
+MONITOR_LUZ_VENTANA = rgb('#d9b45a')
 
 
 def ventana():
     im = Image.new('RGBA', (32, 32), T)
     px = im.load()
-    # Marco: filo claro arriba, metal oscuro alrededor; vidrio de x 3-28, y 4-24 (VENTANA_VIDRIO)
-    rect(px, 1, 2, 30, 25, PUENTE_METAL_OSC)
+    rect(px, 0, 1, 32, 30, PUENTE_METAL_OSC)
+    hline(px, 0, 31, 1, PUENTE_METAL)
     hline(px, 1, 30, 2, PUENTE_MURO_FILO)
-    rect(px, 3, 4, 26, 21, PUENTE_VIDRIO)
-    for x, y in VENTANA_ESTRELLAS:
+    rect(px, 2, 3, 28, 20, PUENTE_VIDRIO)
+    for x, y in MONITOR_ESTRELLAS:
         px[x, y] = PUENTE_ESTRELLA
-    # Repisa abajo, con remaches
-    rect(px, 0, 26, 32, 2, PUENTE_METAL_OSC)
-    hline(px, 0, 31, 26, PUENTE_METAL)
-    for x in (2, 29):
-        px[x, 27] = PUENTE_METAL
+    for x0, w, y0 in MONITOR_EDIFICIOS:
+        rect(px, x0, y0, w, 23 - y0, MONITOR_EDIFICIO)
+        px[x0 + 2, y0 + 2] = MONITOR_LUZ_VENTANA
+    x = 5
+    for letra in 'AZOTEA':
+        for y, fila in enumerate(MONITOR_LETRAS[letra]):
+            for dx, bit in enumerate(fila):
+                if bit == '1':
+                    px[x + dx, 24 + y] = MONITOR_ROTULO
+        x += 4
+    hline(px, 0, 31, 30, PUENTE_VIDRIO)
     return im
 
 
@@ -299,7 +316,7 @@ PIEZAS = [
     ('MANDO_PLAN_TABLE', 'Mesa de planos', mesa_planos, 2, 2, 1, 'desks', False),
     ('MANDO_WORKBENCH', 'Banco de trabajo', banco, 3, 2, 1, 'desks', False),
     ('MANDO_SHELF', 'Estante del taller', estante, 2, 2, 1, 'storage', False),
-    ('MANDO_SPACE_WINDOW', 'Ventana al espacio', ventana, 2, 2, 0, 'wall', True),
+    ('MANDO_SPACE_WINDOW', 'Monitor de la azotea', ventana, 2, 2, 0, 'wall', True),
     ('MANDO_BRIDGE', 'Puente del mando', marca_puente, 1, 1, 1, 'misc', False),
 ]
 
