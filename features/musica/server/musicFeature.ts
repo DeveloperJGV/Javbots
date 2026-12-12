@@ -655,6 +655,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         positionMs: parsed.positionMs,
         durationMs: parsed.durationMs,
         ...(parsed.device ? { device: parsed.device } : {}),
+        ...(parsed.tempo !== undefined ? { tempo: parsed.tempo } : {}),
       };
       track = next;
       trackReportedAt = now();

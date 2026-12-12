@@ -12,6 +12,7 @@ import {
   AYUDANTES_PISO_HQ,
   GLOBO_SEG,
 } from '../constants.js';
+import { lucesHQ } from '../luces/luces.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
 import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
@@ -210,6 +211,10 @@ export function mandoVivos(
     globos: globosEn(timeSec, GLOBO_SEG),
   });
   mandoStore.setAyudantesInfo(escena.ayudantes);
+  const neon = lucesHQ(timeSec, puente, mapa, {
+    quieto: quieto() || !areParticlesEnabled(),
+    abierto: s.abierto,
+  });
   if (!puente) return escena.instancias;
 
   const ahora = new Date();
@@ -240,6 +245,7 @@ export function mandoVivos(
     ...escena.instancias,
     ...(espacio ? [espacio] : []),
     ...ultima.capa,
+    ...neon,
     ...(ambiente ? [ambiente] : []),
   ];
 }

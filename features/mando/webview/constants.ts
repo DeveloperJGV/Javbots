@@ -529,3 +529,62 @@ export const PASEO_ALCANCE = 9;
 export const PASEO_DESVANECER_SEC = 0.7;
 /** Si no llegan al elevador en este tiempo, se desvanecen donde estén (segundos). */
 export const PASEO_SALIDA_MAX_SEC = 12;
+
+/* ============================ las luces del HQ ============================ */
+
+/** Colores de las luces del HQ: la base es azul; el taller es cálido y la agenda, verde agua. */
+export const LUCES = {
+  azul: '#2f78ff',
+  cian: '#35dcff',
+  hielo: '#b8f4ff',
+  violeta: '#7a6cff',
+  agua: '#27d8c6',
+  calida: '#ffb35c',
+  magenta: '#ff4fd8',
+  verde: '#4dffa0',
+  ambar: '#ffae2b',
+  roja: '#ff3a44',
+} as const;
+/**
+ * La luz pareja de cada superficie (multiplica lo dibujado): el piso, la cara y lo alto de los muros, la roca de
+ * afuera y el lado de los muros que da a ella. Es la misma a cualquier hora: el HQ es un sótano.
+ */
+export const LUZ_PAREJA = {
+  piso: [0.56, 0.66, 0.92],
+  cara: [0.44, 0.54, 0.86],
+  alto: [0.42, 0.52, 0.84],
+  roca: [0.52, 0.6, 0.82],
+  fuera: [0.2, 0.25, 0.46],
+} as const;
+/** Bandas de luz (con tramado entre una y otra, como el resto de la oficina). */
+export const LUCES_BANDAS = 14;
+/** Cuántas veces por segundo se recalcula la luz como mucho. */
+export const LUCES_FPS = 30;
+/** Cuántas luces, tiras y pasos de sombra caben en el shader. */
+export const LUCES_MAX = 40;
+export const TIRAS_MAX = 64;
+export const SOMBRA_PASOS = 20;
+/** Segundos de una respiración del cuarto en calma y con todos trabajando. */
+export const RESPIRO_SEC = { calma: 6.5, trabajo: 3 } as const;
+/** Cuánto tarda en cambiar el ánimo del cuarto (segundos): nada se prende ni se apaga de golpe. */
+export const ANIMO_SEC = { trabajo: 1.2, alerta: 0.8, musica: 0.9 } as const;
+/** Con cuántos agentes trabajando (los becarios cuentan medio) el cuarto va a todo lo que da. */
+export const TRABAJO_LLENO = 4;
+/** Cuántos minutos antes de su hora algo de hoy ya es urgente, y cuántos después si no dice a qué hora acaba. */
+export const URGENTE_MIN = { antes: 30, despues: 30 } as const;
+/** El compás sin dato de la canción, y entre qué golpes por minuto late la luz (fuera de ahí, a la mitad o al doble). */
+export const COMPAS_BPM = 96;
+export const COMPAS_RANGO = { min: 60, max: 140 } as const;
+/** Segundos de una vuelta de la luz de aviso, y lo ancho de su haz (1 = angosto). */
+export const FARO = { vueltaSec: 4.5, haz: 10 } as const;
+/**
+ * Los datos que viajan de las consolas al tubo: pixeles por segundo, pixeles entre uno y otro, cuántos de esos lugares
+ * van ocupados en calma y con todos trabajando, y lo largo de su estela.
+ */
+export const DATOS_VIAJE = { pxSec: 34, separa: 15, calma: 0.08, trabajo: 0.95, largo: 4 } as const;
+/** Los cuartos en losetas, desde la esquina del Puente: de qué color es la tira de cada uno. */
+export const LUCES_CUARTOS = [
+  { c0: -6, r0: 0, c1: -2, r1: 8, tono: 'violeta' },
+  { c0: 12, r0: 0, c1: 16, r1: 8, tono: 'calida' },
+  { c0: -2, r0: 15, c1: 12, r1: 21, tono: 'agua' },
+] as const;

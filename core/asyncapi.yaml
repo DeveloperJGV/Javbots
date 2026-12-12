@@ -1433,6 +1433,9 @@ components:
             Spotify Connect device it is playing on when that is not this
             computer (e.g. a smart speaker), if the player reports it.
           type: string
+        tempo:
+          description: Beats per minute, when the player knows it (the HQ's lights pulse with it).
+          type: number
 
     MusicLyrics:
       description: >-

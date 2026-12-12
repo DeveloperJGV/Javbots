@@ -1,4 +1,5 @@
 import { renderRoofSky } from '../../../../features/jardin/webview/cielo.js';
+import { pintarLuces } from '../../../../features/mando/webview/luces/pintar.js';
 import type { ColorValue } from '../../components/ui/types.js';
 import {
   AREA_ACTIVE_ALPHA_MULTIPLIER,
@@ -389,9 +390,14 @@ export function renderScene(
 
   // Furniture
   for (const f of furniture) {
-    const cached = getCachedSprite(f.sprite, zoom);
     const fx = offsetX + f.x * zoom;
     const fy = offsetY + f.y * zoom;
+    const own = f.draw;
+    if (own) {
+      drawables.push({ zY: f.zY, draw: (c) => own(c, fx, fy, zoom) });
+      continue;
+    }
+    const cached = getCachedSprite(f.sprite, zoom);
     if (f.mirrored) {
       drawables.push({
         zY: f.zY,
@@ -1048,7 +1054,8 @@ export function renderFrame(
   // Steam and dust live in the scene (the night darkens them); sparks glow over it
   const showParticles = effects && areParticlesEnabled();
   if (showParticles) renderParticles(ctx, effects.particles, offsetX, offsetY, zoom, false);
-  if (effects?.lighting) {
+  // The HQ is a basement with its own light, the same at any hour (features/mando); every other floor follows the clock
+  if (effects?.lighting && !pintarLuces(ctx, furniture, tileMap, offsetX, offsetY, zoom)) {
     renderLighting(
       ctx,
       getDayNightMode(),

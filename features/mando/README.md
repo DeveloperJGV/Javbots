@@ -178,6 +178,27 @@ Hay una capa de sótano para los cuartos que no son el Puente (muros de concreto
 `webview/puente/ambiente.ts`). Con el Puente cuadrado está apagada (`AMBIENTE_BASE = false` en `webview/constants.ts`):
 los muros son los azules de la oficina. Para prenderla, `true` y volver a compilar.
 
+## Las luces
+
+`webview/luces/` alumbra el piso que tiene el Puente, en lugar de la luz de día y noche de la oficina (los otros pisos
+no cambian). Es la misma a cualquier hora; el botón de día y noche no la mueve. Con la oficina en edición se apaga.
+
+| Archivo       | Qué hace                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `animo.ts`    | Qué pasa (agentes, alerta, música) y cómo se pasa de un estado a otro, sin dibujar                  |
+| `plano.ts`    | Qué es cada pixel (piso, cara de muro, roca) y por dónde van las tiras y los cables                 |
+| `fuentes.ts`  | Cada luz: dónde está, de qué color y qué tan fuerte; la tabla `MUEBLES` dice qué mueble alumbra     |
+| `shader.ts`   | La luz en WebGL2, sin librerías: un texel por pixel de sprite, en bandas con tramado, a 30 por seg. |
+| `respaldo.ts` | La misma luz sin tarjeta de video: una fija por estado                                              |
+| `piso.ts`     | El neón dibujado en el piso: tiras, octágono, anillo y datos                                        |
+
+- **Roja:** una tarea sin hacer de un día pasado, o de hoy con su hora ya pasada. **Ámbar:** algo de hoy (tarea o
+  evento con hora) desde 30 minutos antes y mientras dura (30 minutos si no dice a qué hora acaba). Sin conexión no
+  hay alerta. Los tiempos están en `URGENTE_MIN`.
+- **Música:** late con los golpes por minuto que reporta el reproductor (`tempo`), o a un compás fijo si no los sabe;
+  entre 60 y 140 por minuto para no cansar la vista. Sigue el ritmo, no detecta el golpe exacto.
+- **Efectos apagados o movimiento reducido:** las luces se quedan, quietas; la alerta se ve pero no gira.
+
 ## Los personajes
 
 El guía y sus dos ayudantes se dibujan en vivo, cuadro por cuadro (uno cada 80 ms), desde
