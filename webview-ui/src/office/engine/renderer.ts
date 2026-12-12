@@ -1,3 +1,4 @@
+import { pintarAzotea } from '../../../../features/jardin/webview/ambiente/pintar.js';
 import { renderRoofSky } from '../../../../features/jardin/webview/cielo.js';
 import { pintarLuces } from '../../../../features/mando/webview/luces/pintar.js';
 import type { ColorValue } from '../../components/ui/types.js';
@@ -1054,8 +1055,13 @@ export function renderFrame(
   // Steam and dust live in the scene (the night darkens them); sparks glow over it
   const showParticles = effects && areParticlesEnabled();
   if (showParticles) renderParticles(ctx, effects.particles, offsetX, offsetY, zoom, false);
-  // The HQ is a basement with its own light, the same at any hour (features/mando); every other floor follows the clock
-  if (effects?.lighting && !pintarLuces(ctx, furniture, tileMap, offsetX, offsetY, zoom)) {
+  // The HQ is a basement with its own light, the same at any hour (features/mando), and the roof has its own ambience
+  // (features/jardin); every other floor follows the clock
+  if (
+    effects?.lighting &&
+    !pintarLuces(ctx, furniture, tileMap, offsetX, offsetY, zoom) &&
+    !pintarAzotea(ctx, furniture, tileMap, [characters, pets ?? []], offsetX, offsetY, zoom)
+  ) {
     renderLighting(
       ctx,
       getDayNightMode(),

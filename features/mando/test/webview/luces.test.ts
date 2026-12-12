@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
@@ -262,6 +263,10 @@ describe('el plano de las luces', () => {
     const e = escenaLuces(plano, O, muebles, { ...animo(0), t: 0 }, false);
     const luz = luzCpu(plano, e);
     expect(luz).toHaveLength(plano.ancho * plano.alto * 2 * 4);
+    // La luz del HQ no cambia aunque otro piso use el mismo motor con la suya
+    expect(createHash('sha1').update(luz).digest('hex')).toBe(
+      '3c51f8ffc56edcb00946b35bfc7610ec3e7fb1ba',
+    );
     const suma = (x: number, y: number) => {
       const i = ((y - plano.origenY + plano.alto) * plano.ancho + x) * 4;
       return luz[i] + luz[i + 1] + luz[i + 2];

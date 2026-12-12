@@ -1,0 +1,13 @@
+{
+  "id": "AZOTEA_HAMACA",
+  "name": "Hamaca",
+  "category": "decor",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 2,
+  "type": "asset",
+  "width": 64,
+  "height": 48,
+  "footprintW": 4,
+  "footprintH": 3
+}

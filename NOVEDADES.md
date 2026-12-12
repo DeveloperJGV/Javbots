@@ -3,6 +3,16 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 12 de diciembre de 2026
+
+- **La azotea de noche tiene luz propia.** Guirnaldas foco por foco, faroles, invernadero, biodomo y biorreactor
+  alumbran el pasto con su color, bajo una luz de luna fría.
+- **Más cielo:** varias capas de estrellas, dos constelaciones, luna con halo y nubes delgadas.
+- **Fogata con humo y chispas**, una hamaca y faroles nuevos. El tinaco echa vapor y hay luciérnagas entre las plantas.
+- **De día** pasan sombras de nubes, mariposas y polen; el atardecer es cálido y el amanecer, frío.
+- **Con música**, las guirnaldas laten al compás y se tiñen de morado.
+- **Menos llena y en un solo nivel:** todo es pasto, con el jardín a la izquierda y el lugar para estar a la derecha.
+
 ## 11 de diciembre de 2026
 
 - **El HQ tiene luz propia.** Es un sótano, así que ya no sigue al reloj: se ve igual de bien a las tres de la tarde

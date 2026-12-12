@@ -1,6 +1,7 @@
 import { LUCES_BANDAS, LUZ_PAREJA, SOMBRA_PASOS } from '../constants.js';
 import type { EscenaLuces } from './fuentes.js';
 import { type PlanoLuces, Superficie } from './plano.js';
+import type { LuzPareja } from './shader.js';
 
 /**
  * La misma luz sin tarjeta de video: las cuentas del shader (shader.ts) hechas aquí, para una escena quieta. Cuesta
@@ -8,18 +9,16 @@ import { type PlanoLuces, Superficie } from './plano.js';
  */
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const PAREJA = [
-  LUZ_PAREJA.roca,
-  LUZ_PAREJA.piso,
-  LUZ_PAREJA.cara,
-  LUZ_PAREJA.alto,
-  LUZ_PAREJA.fuera,
-];
 const RECIBE = [0.08, 1, 0.95, 0.4, 0.08];
 
 /** RGBA de `ancho` x dos veces `alto`: arriba lo que multiplica a la escena, abajo lo que se le suma. */
-export function luzCpu(p: PlanoLuces, e: EscenaLuces): Uint8ClampedArray<ArrayBuffer> {
+export function luzCpu(
+  p: PlanoLuces,
+  e: EscenaLuces,
+  base: LuzPareja = LUZ_PAREJA,
+): Uint8ClampedArray<ArrayBuffer> {
   const { ancho, alto, origenY, datos } = p;
+  const pareja = [base.roca, base.piso, base.cara, base.alto, base.fuera];
   const out = new Uint8ClampedArray(ancho * alto * 2 * 4);
   const tapa = (x: number, y: number) => {
     const X = Math.floor(x);
@@ -46,9 +45,9 @@ export function luzCpu(p: PlanoLuces, e: EscenaLuces): Uint8ClampedArray<ArrayBu
       const h = datos[i + 1];
       const wx = x + 0.5;
       const wy = fila + 0.5 + origenY;
-      if (s === Superficie.ROCA && wy < 0) continue;
+      if (s === Superficie.CIELO || (s === Superficie.ROCA && wy < 0)) continue;
       const d = (BAYER[(fila & 3) * 4 + (x & 3)] + 0.5) / 16;
-      const luz = [...PAREJA[s]] as number[];
+      const luz = [...pareja[s]];
       const brillo = [0, 0, 0];
       const pared = s === Superficie.CARA || s === Superficie.ALTO || s === Superficie.FUERA;
       const py = pared ? wy + h + 1 : wy;
