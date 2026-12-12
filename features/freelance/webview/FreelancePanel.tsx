@@ -20,6 +20,15 @@ const inputClass = 'py-2 px-4 bg-bg-dark border-2 border-border rounded-none tex
 const kindLabel = (k: string) => FREELANCE_KIND_LABELS[k] ?? k;
 const room = FREELANCE_ROOM;
 
+/** The panel's tabs: the found jobs first, everything that is set up once behind the others. */
+const TABS = [
+  { id: 'trabajos', label: 'Trabajos' },
+  { id: 'pedido', label: 'Nuevo pedido' },
+  { id: 'oferta', label: 'Mi oferta' },
+  { id: 'criterios', label: 'Criterios' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
 /** One labeled line of the offer (lists joined). */
 function OfferLine({ label, value }: { label: string; value: string | string[] }) {
   const text = Array.isArray(value) ? value.join(' · ') : value;
@@ -183,6 +192,7 @@ export function FreelancePanel({ transport }: { transport: MessageTransport }) {
   const offerStatus = useSyncExternalStore(freelanceOfferStore.subscribe, freelanceOfferStore.get);
   const [editingOffer, setEditingOffer] = useState(false);
   const [editingCriteria, setEditingCriteria] = useState(false);
+  const [tab, setTab] = useState<Tab>('trabajos');
   if (!open || !status) return null;
   const leads = openLeads(status);
 
@@ -194,104 +204,139 @@ export function FreelancePanel({ transport }: { transport: MessageTransport }) {
         title="> Freelance_"
         className="w-[min(860px,94vw)]"
       >
-        <div className="max-h-[78vh] overflow-y-auto px-10 pb-6 flex flex-col gap-8 text-sm text-text">
-          <p className="text-text-muted">
-            Escribe qué trabajo buscas y un agente de Claude Code lo busca en páginas públicas con
-            tu oferta y tus criterios. Solo lee: nunca se registra, no manda propuestas ni da tus
-            datos. Tú decides a qué te postulas.
-            {leads > 0 && (
-              <span className="text-accent-bright">
-                {' '}
-                {leads === 1
-                  ? 'Hay 1 trabajo recomendado'
-                  : `Hay ${leads} trabajos recomendados`}{' '}
-                sin marcar.
-              </span>
-            )}
-          </p>
-
-          <section className="flex flex-col gap-4">
-            <span className="flex items-center justify-between">
-              <span className="text-lg text-accent-bright">Mi oferta</span>
-              {offerStatus && !editingOffer && (
-                <Button size="sm" variant="ghost" onClick={() => setEditingOffer(true)}>
-                  Editar
-                </Button>
+        <div className="px-10 flex flex-wrap gap-4 pb-6" role="tablist">
+          {TABS.map((t) => (
+            <Button
+              key={t.id}
+              size="sm"
+              role="tab"
+              aria-selected={t.id === tab}
+              variant={t.id === tab ? 'active' : 'default'}
+              onClick={() => setTab(t.id)}
+            >
+              {t.id === 'trabajos' && status.requests.length > 0
+                ? `${t.label} (${status.requests.length})`
+                : t.label}
+            </Button>
+          ))}
+        </div>
+        <div className="max-h-[70vh] overflow-y-auto px-10 pb-6 flex flex-col gap-8 text-sm text-text">
+          {tab === 'trabajos' && (
+            <p className="text-text-muted">
+              {leads > 0 ? (
+                <span className="text-accent-bright">
+                  {leads === 1 ? 'Hay 1 trabajo recomendado' : `Hay ${leads} trabajos recomendados`}{' '}
+                  sin marcar.
+                </span>
+              ) : status.requests.length > 0 ? (
+                'Ningún trabajo recomendado sin marcar. Los dudosos (menos de 60) son para que tú decidas.'
+              ) : (
+                'Aquí salen los trabajos que encuentre cada pedido.'
               )}
-            </span>
-            {!offerStatus ? (
-              <span className="text-text-muted">Cargando la oferta…</span>
-            ) : editingOffer ? (
-              <OfferEditor
-                offer={offerStatus.offer}
-                onCancel={() => setEditingOffer(false)}
-                onSave={(offer) => {
-                  transport.send({ type: 'saveFreelanceOffer', offer });
-                  setEditingOffer(false);
-                }}
-              />
-            ) : (
-              <>
-                {offerStatus.offerIsExample && (
-                  <span className="border-2 border-status-permission p-6 text-status-permission">
-                    Es la oferta de ejemplo, sin llenar. Llénala con lo tuyo para que el agente
-                    califique mejor (puedes buscar de todos modos).
-                  </span>
+            </p>
+          )}
+
+          {tab === 'oferta' && (
+            <section className="flex flex-col gap-4">
+              <span className="flex items-center justify-between">
+                <span className="text-lg text-accent-bright">Mi oferta</span>
+                {offerStatus && !editingOffer && (
+                  <Button size="sm" variant="ghost" onClick={() => setEditingOffer(true)}>
+                    Editar
+                  </Button>
                 )}
-                <div className="flex flex-col gap-2">
-                  <span className="text-base">{offerStatus.offer.title}</span>
-                  <OfferLine label="Servicios" value={offerStatus.offer.services} />
-                  <OfferLine label="Tecnologías" value={offerStatus.offer.technologies} />
-                  <OfferLine label="Tarifa" value={offerStatus.offer.rate} />
-                  <OfferLine label="Disponibilidad" value={offerStatus.offer.availability} />
-                  <OfferLine label="Desde dónde trabajo" value={offerStatus.offer.basedIn ?? ''} />
-                  <OfferLine label="Idiomas" value={offerStatus.offer.languages} />
-                  <OfferLine label="No acepto" value={offerStatus.offer.notWanted} />
-                  <span className="text-text-muted">
-                    Modelo del agente: {offerStatus.model || 'el de fábrica de la máquina'} (se
-                    cambia en freelance.json, «modelo»)
-                  </span>
-                </div>
-              </>
-            )}
-          </section>
+              </span>
+              {!offerStatus ? (
+                <span className="text-text-muted">Cargando la oferta…</span>
+              ) : editingOffer ? (
+                <OfferEditor
+                  offer={offerStatus.offer}
+                  onCancel={() => setEditingOffer(false)}
+                  onSave={(offer) => {
+                    transport.send({ type: 'saveFreelanceOffer', offer });
+                    setEditingOffer(false);
+                  }}
+                />
+              ) : (
+                <>
+                  {offerStatus.offerIsExample && (
+                    <span className="border-2 border-status-permission p-6 text-status-permission">
+                      Es la oferta de ejemplo, sin llenar. Llénala con lo tuyo para que el agente
+                      califique mejor (puedes buscar de todos modos).
+                    </span>
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-base">{offerStatus.offer.title}</span>
+                    <OfferLine label="Servicios" value={offerStatus.offer.services} />
+                    <OfferLine label="Tecnologías" value={offerStatus.offer.technologies} />
+                    <OfferLine label="Tarifa" value={offerStatus.offer.rate} />
+                    <OfferLine label="Disponibilidad" value={offerStatus.offer.availability} />
+                    <OfferLine
+                      label="Desde dónde trabajo"
+                      value={offerStatus.offer.basedIn ?? ''}
+                    />
+                    <OfferLine label="Idiomas" value={offerStatus.offer.languages} />
+                    <OfferLine label="No acepto" value={offerStatus.offer.notWanted} />
+                    <span className="text-text-muted">
+                      Modelo del agente: {offerStatus.model || 'el de fábrica de la máquina'} (se
+                      cambia en freelance.json, «modelo»)
+                    </span>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
 
-          <section className="flex flex-col gap-4">
-            <div className="text-lg text-accent-bright">Nuevo pedido</div>
-            <NewRequest
-              criteria={status.criteria}
-              onSave={(r) => transport.send({ type: 'createSearchRequest', room, ...r })}
-            />
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <span className="flex items-center justify-between">
-              <span className="text-lg text-accent-bright">Criterios</span>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setEditingCriteria(!editingCriteria)}
-              >
-                {editingCriteria ? 'Cerrar' : 'Editar'}
-              </Button>
-            </span>
-            {editingCriteria ? (
-              <CriteriaEditor
+          {tab === 'pedido' && (
+            <section className="flex flex-col gap-4">
+              <div className="text-lg text-accent-bright">Nuevo pedido</div>
+              <p className="text-text-muted">
+                Escribe qué trabajo buscas y un agente de Claude Code lo busca en páginas públicas
+                con tu oferta y tus criterios. Solo lee: nunca se registra, no manda propuestas ni
+                da tus datos. Tú decides a qué te postulas.
+              </p>
+              <NewRequest
                 criteria={status.criteria}
-                onSave={(criteria) => {
-                  transport.send({ type: 'saveSearchCriteria', room, criteria });
-                  setEditingCriteria(false);
+                onSave={(r) => {
+                  transport.send({ type: 'createSearchRequest', room, ...r });
+                  setTab('trabajos');
                 }}
               />
-            ) : (
-              <span className="text-text-muted">
-                {status.criteria.map((c) => `${c.label} (${c.rules.length})`).join(' · ')}
-              </span>
-            )}
-          </section>
+            </section>
+          )}
 
-          {status.requests.length === 0 ? (
-            <span className="text-text-muted">Todavía no hay pedidos.</span>
+          {tab === 'criterios' && (
+            <section className="flex flex-col gap-4">
+              <span className="flex items-center justify-between">
+                <span className="text-lg text-accent-bright">Criterios</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setEditingCriteria(!editingCriteria)}
+                >
+                  {editingCriteria ? 'Cerrar' : 'Editar'}
+                </Button>
+              </span>
+              {editingCriteria ? (
+                <CriteriaEditor
+                  criteria={status.criteria}
+                  onSave={(criteria) => {
+                    transport.send({ type: 'saveSearchCriteria', room, criteria });
+                    setEditingCriteria(false);
+                  }}
+                />
+              ) : (
+                <span className="text-text-muted">
+                  {status.criteria.map((c) => `${c.label} (${c.rules.length})`).join(' · ')}
+                </span>
+              )}
+            </section>
+          )}
+
+          {tab !== 'trabajos' ? null : status.requests.length === 0 ? (
+            <span className="text-text-muted">
+              Todavía no hay pedidos. Crea uno en «Nuevo pedido».
+            </span>
           ) : (
             status.requests.map((request) => (
               <SearchRequestCard
