@@ -6,6 +6,7 @@ import {
 } from '../../../../webview-ui/src/office/elevator/elevatorCar.js';
 import type { FurnitureInstance, TileType } from '../../../../webview-ui/src/office/types.js';
 import { floorButtonOf, floorsOf, officesStore } from '../../../../webview-ui/src/offices.js';
+import { musicStore } from '../../../musica/webview/musicStore.js';
 import {
   AMBIENTE_BASE,
   AYUDANTES_PISO_AZOTEA,
@@ -18,6 +19,7 @@ import { ambienteBase } from '../puente/ambiente.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
 import { PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { agentesOficina } from './agentesOficina.js';
+import { guiaCanta } from './canta.js';
 import {
   type AnclaGuia,
   casaJuntoGuia,
@@ -197,7 +199,7 @@ export function mandoVivos(
     agentes: agentesOficina(),
     lista: s.lista,
     abierto: s.abierto,
-    hablando: timeSec < hablaHasta,
+    hablando: timeSec < hablaHasta || (!quieto() && guiaCanta(musicStore.get())),
     local: s.ayudantes.local,
     puente,
     chispas: areParticlesEnabled(),
