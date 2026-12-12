@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PLAYLIST_PROFILE_SAMPLE } from '../../server/constants.js';
-import { buildChatPrompt } from '../../server/playlists/claudeChat.js';
+import { buildChatPrompt, matchSong } from '../../server/playlists/claudeChat.js';
 import type { PoolSong } from '../../server/playlists/generator.js';
 import {
   clean,
@@ -10,6 +10,7 @@ import {
   ownSongs,
   profileText,
   spread,
+  untilFirst,
 } from '../../server/playlists/musicProfile.js';
 
 let n = 0;
@@ -174,5 +175,27 @@ describe('the owner music profile for the conversation prompt', () => {
     );
     expect(t.own).toBe(1005);
     expect(withIt - without).toBeLessThan(12_000);
+  });
+
+  it('takes one of his songs only on an exact match (a prefix is a different song)', () => {
+    const own = [song('Grupo Tres', 'Love'), song('Grupo Tres', 'Ruido - Remastered 2011')];
+    expect(
+      matchSong(own, { artist: 'Grupo Tres', title: 'Love of My Life' }, true),
+    ).toBeUndefined();
+    expect(matchSong(own, { artist: 'Grupo Tres', title: 'Love of My Life' })).toBe(own[0]);
+    expect(matchSong(own, { artist: 'grupo tres', title: 'Ruido' }, true)).toBe(own[1]);
+    expect(matchSong(own, { artist: 'Grupo', title: 'Love' }, true)).toBeUndefined();
+  });
+
+  it('stops waiting for the profile on time or on Detener, without dropping the read', async () => {
+    const never = new Promise<void>(() => {});
+    const t0 = Date.now();
+    await untilFirst(never, 30, new AbortController().signal);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    const ctrl = new AbortController();
+    const waiting = untilFirst(never, 60_000, ctrl.signal);
+    ctrl.abort();
+    await waiting;
+    await untilFirst(Promise.reject(new Error('x')), 60_000, new AbortController().signal);
   });
 });
