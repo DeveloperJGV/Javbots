@@ -3,7 +3,6 @@ import { musicStore } from '../../../musica/webview/musicStore.js';
 import { mandoStore } from '../mandoStore.js';
 import { agentesOficina } from '../personajes/agentesOficina.js';
 import { alertaDe, AnimoLuces, faseCompas, type MetaAnimo, trabajoDe } from './animo.js';
-import { ponerPortada } from './fuentes.js';
 import { planoEnCache, ponerLuces } from './pintar.js';
 import { neonPiso } from './piso.js';
 
@@ -52,7 +51,6 @@ export function lucesHQ(
   const dt = antes === null ? 0 : Math.max(0, timeSec - antes);
   antes = timeSec;
   const meta = metaAhora();
-  if (meta.compas !== null) ponerPortada(musicStore.get().coverSprite);
   const a = animo.avanzar(meta, dt, opts.quieto);
   ponerLuces({ o, animo: a, abierto: opts.abierto, alerta: meta.alerta });
   if (

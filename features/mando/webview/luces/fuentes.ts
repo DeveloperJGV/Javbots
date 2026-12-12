@@ -67,55 +67,18 @@ export function parpadeo(t: number, semilla: number): number {
 export const colorAlerta = (a: Animo): Rgb => mezcla(C.ambar, C.roja, a.rojo);
 /** El color del tubo (con el candado abierto, el suyo). */
 export const colorTubo = (abierto: boolean): Rgb => (abierto ? ABIERTO : C.cian);
-let portada: Rgb | null = null;
-let portadaDe: string[][] | null = null;
-/** La portada de lo que suena, en pixeles (null: no hay): de ella sale el color de la música. */
-export function ponerPortada(sprite: string[][] | null): void {
-  if (sprite === portadaDe) return;
-  portadaDe = sprite;
-  portada = sprite && colorPortada(sprite);
-}
-/** El color más vivo de una portada, llevado a brillo de neón; null si es gris o blanco y negro. */
-export function colorPortada(sprite: readonly (readonly string[])[]): Rgb | null {
-  const suma = Array.from({ length: 12 }, () => [0, 0, 0, 0]);
-  for (const fila of sprite)
-    for (const hex of fila) {
-      if (!hex) continue;
-      const c = rgb(hex.slice(0, 7));
-      const max = Math.max(...c);
-      const croma = max - Math.min(...c);
-      if (croma < 0.15) continue;
-      const [r, g, b] = c;
-      const h =
-        max === r
-          ? ((g - b) / croma + 6) % 6
-          : max === g
-            ? (b - r) / croma + 2
-            : (r - g) / croma + 4;
-      const s = suma[Math.floor(h * 2) % 12];
-      for (let n = 0; n < 3; n++) s[n] += c[n] * croma;
-      s[3] += croma;
-    }
-  const s = suma.reduce((a, b) => (b[3] > a[3] ? b : a));
-  if (s[3] <= 0) return null;
-  // Brillo a tope y sin gris: un neón
-  const max = Math.max(s[0], s[1], s[2]);
-  const min = Math.min(s[0], s[1], s[2]);
-  const k = (v: number) => 0.15 + (0.85 * (v - min)) / Math.max(max - min, 1e-6);
-  return [k(s[0]), k(s[1]), k(s[2])];
-}
 
 /** El color de una tira: el de su cuarto; con alerta, el Puente toma algo del color de aviso. */
 export function colorTira(tono: Tono, a: Animo): Rgb {
   const base = C[tono];
   if (tono !== 'azul') return base;
-  // Con música, el Puente toma algo del color de la portada; la alerta manda sobre todo
-  const conMusica = portada ? mezcla(base, portada, a.musica * 0.95) : base;
+  // Con música, el Puente se pone morado; la alerta manda sobre todo
+  const conMusica = mezcla(base, C.morada, a.musica * 0.95);
   return mezcla(conMusica, colorAlerta(a), a.alerta);
 }
-/** El color del anillo y de la onda: el del tubo, o el de la portada mientras suena. */
+/** El color del anillo y de la onda: el del tubo, o morado mientras suena música. */
 export const colorOnda = (a: Animo, abierto: boolean): Rgb =>
-  portada ? mezcla(colorTubo(abierto), portada, a.musica * 0.95) : colorTubo(abierto);
+  mezcla(colorTubo(abierto), C.morada, a.musica * 0.95);
 /** La fuerza de las tiras: respiran con el cuarto; con música, con la canción. */
 export const fuerzaTira = (a: Animo): number =>
   0.72 + 0.12 * a.trabajo + (0.2 + 0.25 * a.musica) * (a.latido - 0.5);

@@ -19,13 +19,7 @@ import {
   golpe,
   trabajoDe,
 } from '../../webview/luces/animo.js';
-import {
-  colorPortada,
-  colorTira,
-  colorTubo,
-  datosEnCable,
-  escenaLuces,
-} from '../../webview/luces/fuentes.js';
+import { colorTira, colorTubo, datosEnCable, escenaLuces } from '../../webview/luces/fuentes.js';
 import { pintarLuces, ponerLuces } from '../../webview/luces/pintar.js';
 import { CABLES, OCTAGONO_PX, planoLuces, Superficie, trazo } from '../../webview/luces/plano.js';
 import { luzCpu } from '../../webview/luces/respaldo.js';
@@ -141,13 +135,6 @@ describe('el trabajo y la música', () => {
     expect(golpe(0)).toBe(0);
     expect(golpe(0.12)).toBeCloseTo(1);
     expect(golpe(0.999)).toBeLessThan(0.01);
-  });
-
-  it('el color de la portada es el más vivo; una portada gris no da color', () => {
-    const c = colorPortada([['#ff7814', '#ff7814', '#202020', '']])!;
-    expect(c[0]).toBeCloseTo(1);
-    expect(c[2]).toBeLessThan(0.3);
-    expect(colorPortada([['#808080', '#ffffff', '#000000']])).toBeNull();
   });
 });
 

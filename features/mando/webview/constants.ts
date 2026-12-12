@@ -538,6 +538,8 @@ export const LUCES = {
   cian: '#35dcff',
   hielo: '#b8f4ff',
   violeta: '#7a6cff',
+  /** El neón del Puente mientras suena música. */
+  morada: '#a64dff',
   agua: '#27d8c6',
   calida: '#ffb35c',
   magenta: '#ff4fd8',
