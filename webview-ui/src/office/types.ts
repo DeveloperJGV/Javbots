@@ -78,6 +78,8 @@ export interface FurnitureInstance {
   /** Floor-standing furniture drops a contact shadow; wall-mounted items and
    *  surface items (laptops, mugs) don't. */
   castsShadow?: boolean;
+  /** Draws itself instead of its sprite, at the instance's position on screen (a layer that changes every frame). */
+  draw?: (ctx: CanvasRenderingContext2D, x: number, y: number, zoom: number) => void;
 }
 
 export interface ToolActivity {

@@ -5,6 +5,16 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 11 de diciembre de 2026
 
+- **El HQ tiene luz propia.** Es un sótano, así que ya no sigue al reloj: se ve igual de bien a las tres de la tarde
+  que a medianoche. El tubo del guía late despacio y baña de azul el piso y los muros del Puente, cada consola y
+  pantalla pone la suya y hay neón en la orilla de los pisos: azul en el Puente y el vestíbulo, violeta en Proyectos,
+  ámbar en el Taller y verde agua en la Agenda.
+- **Las luces dicen qué pasa.** Con agentes trabajando, las consolas brillan más y mandan datos por el piso hasta el
+  tubo; en calma, el cuarto respira lento.
+- **Luz de aviso.** Si algo de la Lista ya venció, el neón del Puente se pone rojo y un faro da vueltas; si algo de hoy
+  está por empezar o en curso, es ámbar. Se quita sola al palomearlo, moverlo de día o cuando pasa.
+- **Con música, el Puente late al compás** y toma el color de la portada; del tubo sale una onda con cada golpe.
+
 - **Hay un elevador de verdad en cada piso.** El mismo en los cuatro: marco gris, dos puertas y una pantallita
   ámbar arriba. Está arriba a la izquierda en la planta baja, en Personal y en la azotea, y en el vestíbulo del HQ.
 - **Al cambiar de piso, el dueño camina al elevador**, las puertas se abren, entra, se cierran y la pantallita cuenta

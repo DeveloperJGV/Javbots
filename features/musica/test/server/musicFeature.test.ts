@@ -146,7 +146,9 @@ describe('music feature', () => {
     const viewer = client(false);
     feature.connect?.(viewer.c);
     const app = await serverWith(feature);
-    const body = { track: { title: 'Una', artist: 'Otra', image: `spotify:image:${COVER_ID}` } };
+    const body = {
+      track: { title: 'Una', artist: 'Otra', image: `spotify:image:${COVER_ID}`, tempo: 118 },
+    };
 
     const denied = await app.inject({ method: 'POST', url: '/api/music', payload: body });
     expect(denied.statusCode).toBe(401);
@@ -167,7 +169,11 @@ describe('music feature', () => {
     expect(ok.statusCode).toBe(200);
     expect(ok.headers['access-control-allow-private-network']).toBe('true');
     await flush();
-    const msg = viewer.last('musicNowPlaying') as { track?: { title: string; cover?: string } };
+    const msg = viewer.last('musicNowPlaying') as {
+      track?: { title: string; cover?: string; tempo?: number };
+    };
+    // The HQ's lights pulse with it
+    expect(msg.track?.tempo).toBe(118);
     expect(msg.track?.title).toBe('Una');
     expect(msg.track?.cover).toBe('data:image/jpeg;base64,AAAA');
     await app.close();
