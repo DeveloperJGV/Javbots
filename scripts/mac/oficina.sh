@@ -3,6 +3,7 @@
 # La usa la app del Dock (scripts/mac/crear-app.sh); también sirve a mano:
 #   scripts/mac/oficina.sh            abre (y arranca si hace falta)
 #   scripts/mac/oficina.sh detener    apaga el servidor
+#   scripts/mac/oficina.sh actualizar trae lo último de GitHub, compila, reinicia y, si algo falla, regresa a la de antes
 # Equivale a scripts/abrir-oficina.ps1 de Windows. El registro del servidor queda en ~/.pixel-agents/oficina.log.
 
 set -u
@@ -81,8 +82,51 @@ detener() {
   return 0
 }
 
+# Avisa (sin detener nada) si GitHub tiene una oficina más nueva que esta.
+avisar_si_hay_nueva() {
+  git -C "$RAIZ" fetch -q origin main 2>/dev/null || return 0
+  local faltan
+  faltan="$(git -C "$RAIZ" rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+  [ "$faltan" -gt 0 ] || return 0
+  osascript -e "display notification \"Le faltan $faltan cambios de GitHub. Para ponerla al día: scripts/mac/oficina.sh actualizar\" with title \"Javbots\"" >/dev/null 2>&1
+}
+
+actualizar() {
+  export PATH="$(dirname "$NODE"):$PATH"
+  cd "$RAIZ" || falla "No encuentro $RAIZ."
+  [ "$(git branch --show-current)" = main ] || falla "La oficina no está en main: no la actualizo."
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || falla "Hay cambios sin commit en la oficina: no la actualizo."
+  git fetch -q origin main || falla "No pude consultar GitHub."
+  local antes
+  antes="$(git rev-parse HEAD)"
+  if [ "$(git rev-list --count HEAD..origin/main)" = 0 ]; then
+    echo "Ya está al día."
+    return 0
+  fi
+  # Solo hacia adelante: si la Mac tiene commits que GitHub no, aquí se detiene sin tocar nada.
+  git merge -q --ff-only origin/main || falla "La Mac y GitHub tienen cambios distintos: hay que juntarlos a mano."
+  local previa="$DATOS/oficina-anterior"
+  rm -rf "$previa" && cp -R dist "$previa"
+  if { git diff --quiet "$antes" HEAD -- package-lock.json webview-ui/package-lock.json server/package-lock.json ||
+    { npm ci && (cd webview-ui && npm ci) && (cd server && npm ci); }; } && npm run package; then
+    detener
+    if (abrir); then
+      echo "Al día: $(git log -1 --format='%h %s')"
+      return 0
+    fi
+    detener
+  fi
+  rm -rf dist && cp -R "$previa" dist
+  (abrir)
+  falla "La nueva no compiló o no arrancó. Sigue la de antes (el código ya está en $(git rev-parse --short HEAD))."
+}
+
 case "${1:-abrir}" in
-  abrir) abrir ;;
+  abrir)
+    abrir
+    avisar_si_hay_nueva </dev/null >/dev/null 2>&1 &
+    ;;
   detener) detener ;;
-  *) falla "Uso: $0 [abrir|detener]" ;;
+  actualizar) actualizar ;;
+  *) falla "Uso: $0 [abrir|detener|actualizar]" ;;
 esac

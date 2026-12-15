@@ -17,6 +17,8 @@ export const GITHUB_TIMEOUT_MS = 30_000;
  * offices that don't pick their own (a private pack can pick one per office). Without it: gh's own default login.
  */
 export const GITHUB_CONFIG_FILE = 'sala-github.json';
+/** The personal account's folder in ~/.config, used when there is no file and gh's default login doesn't exist. */
+export const GITHUB_PERSONAL_DIR = 'gh-personal';
 
 /** Repositories asked for (newest push first): more than the room has cabinets. */
 export const GITHUB_MAX_REPOS = 40;

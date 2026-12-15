@@ -25,7 +25,8 @@ mientras haya una abierta.
 - Cada oficina puede tener su propia sesión de `gh` (su carpeta `GH_CONFIG_DIR`). Un paquete privado elige la de sus
   oficinas con `ctx.githubConfigDir(oficina, () => carpeta)` (`server/src/packTypes.ts`).
 - Las demás oficinas usan la de `~/.pixel-agents/sala-github.json`, si existe:
-  `{ "ghConfigDir": "~/.config/gh-personal" }`. Sin ese archivo, la sesión normal de `gh` (`gh auth login`).
+  `{ "ghConfigDir": "~/.config/gh-personal" }`. Sin ese archivo, la sesión normal de `gh` (`gh auth login`);
+  y si esa no existe, la de `~/.config/gh-personal`. Nunca adivina la carpeta de otra cuenta.
 - Nada sale de la terminal que abrió la oficina: `gh` se busca con ruta completa (PATH, Homebrew, `GH_PATH`) y
   `GH_CONFIG_DIR`, `GH_TOKEN` y `GITHUB_TOKEN` heredados se ignoran. Igual desde el Dock, una terminal o tras reiniciar.
 

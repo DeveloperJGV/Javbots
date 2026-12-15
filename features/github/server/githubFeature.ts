@@ -18,6 +18,7 @@ import {
   ghBins,
   GITHUB_CONFIG_FILE,
   GITHUB_MAX_REPOS,
+  GITHUB_PERSONAL_DIR,
   GITHUB_PRS_PER_REPO,
   GITHUB_RECHECK_MS,
   GITHUB_REFRESH_MS,
@@ -209,17 +210,25 @@ export async function checkGhLogin(
     : { ok: false, problem: 'error', detail: 'gh no dijo con qué cuenta entró' };
 }
 
-/** ~/.pixel-agents/sala-github.json's ghConfigDir (read each time: editing it applies without a restart). */
+/**
+ * The gh login of the offices that don't pick one (read each time: editing it applies without a restart):
+ * ~/.pixel-agents/sala-github.json's ghConfigDir; without it, gh's default login (undefined), unless that one doesn't
+ * exist and ~/.config/gh-personal does (one gh folder per account, and an office opened from the Dock doesn't inherit
+ * GH_CONFIG_DIR). Any other account's folder is never guessed.
+ */
 export function readDefaultGhConfigDir(home: string = os.homedir()): string | undefined {
   try {
     const raw = JSON.parse(
       fs.readFileSync(path.join(home, LAYOUT_FILE_DIR, GITHUB_CONFIG_FILE), 'utf-8'),
     ) as unknown;
     const dir = (raw as Record<string, unknown> | null)?.ghConfigDir;
-    return typeof dir === 'string' && dir.trim() ? expandHome(dir.trim(), home) : undefined;
+    if (typeof dir === 'string' && dir.trim()) return expandHome(dir.trim(), home);
   } catch {
-    return undefined;
+    // No file, or not JSON: look for the usual folders.
   }
+  const hasLogin = (dir: string) => fs.existsSync(path.join(dir, 'hosts.yml'));
+  const personal = path.join(home, '.config', GITHUB_PERSONAL_DIR);
+  return !hasLogin(path.join(home, '.config', 'gh')) && hasLogin(personal) ? personal : undefined;
 }
 
 /** `/Users/x/.config/gh-a` → `~/.config/gh-a` (what the person types). */

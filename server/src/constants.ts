@@ -106,7 +106,11 @@ export const TRANSCRIPT_END_RECORD_TYPE = 'cost-state';
 export const TRANSCRIPT_END_GRACE_MS = 5000;
 /** Bytes read from a transcript's end to see whether its session ended (the cost row can be long). */
 export const TRANSCRIPT_END_PROBE_BYTES = 64 * 1024;
-export const MAX_HOOK_BODY_SIZE = 65_536; // 64KB
+/**
+ * A hook event carries the whole tool input and output (a screenshot, a long command): 64 KB lost those events and the
+ * agent kept looking busy. Only this computer can post here, with the server's token.
+ */
+export const MAX_HOOK_BODY_SIZE = 16 * 1024 * 1024; // 16MB
 
 // ── Layout/Config Persistence ──────────────────────────────
 export const LAYOUT_FILE_DIR = '.pixel-agents';

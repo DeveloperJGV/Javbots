@@ -3,6 +3,15 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 15 de diciembre de 2026
+
+- **La sala de GitHub encuentra la sesión en la Mac.** Si no hay `sala-github.json` ni sesión normal de `gh`, usa la de
+  `~/.config/gh-personal`. Nunca adivina la carpeta de otra cuenta.
+- **Los avisos grandes de Claude ya llegan.** La oficina rechazaba los de más de 64 KB (una captura, una salida larga)
+  y perdía ese evento; ahora acepta hasta 16 MB.
+- **En la Mac, `scripts/mac/oficina.sh actualizar`** trae lo último de GitHub, compila y reinicia. Si la nueva no compila
+  o no arranca, vuelve a abrir la de antes. Al abrir la oficina, un aviso dice si le faltan cambios.
+
 ## 12 de diciembre de 2026
 
 - **Las ventanas del HQ ahora son monitores de la azotea.** Como es un sótano, en lugar de cielo de mentiras hay dos

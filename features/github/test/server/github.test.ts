@@ -306,3 +306,30 @@ describe.skipIf(process.platform === 'win32')(
     });
   },
 );
+
+describe('la sesión de las oficinas que no escogen una', () => {
+  it('usa el archivo, luego la normal de gh y, si no existe, gh-personal; nunca otra carpeta', () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sala-github-'));
+    const login = (name: string) => {
+      fs.mkdirSync(path.join(home, '.config', name), { recursive: true });
+      fs.writeFileSync(path.join(home, '.config', name, 'hosts.yml'), '');
+    };
+    try {
+      login('gh-trabajo');
+      expect(readDefaultGhConfigDir(home)).toBeUndefined();
+      login('gh-personal');
+      expect(readDefaultGhConfigDir(home)).toBe(path.join(home, '.config', 'gh-personal'));
+      fs.mkdirSync(path.join(home, '.pixel-agents'));
+      const file = path.join(home, '.pixel-agents', 'sala-github.json');
+      fs.writeFileSync(file, 'esto no es JSON');
+      expect(readDefaultGhConfigDir(home)).toBe(path.join(home, '.config', 'gh-personal'));
+      fs.writeFileSync(file, JSON.stringify({ ghConfigDir: '~/.config/gh-b' }));
+      expect(readDefaultGhConfigDir(home)).toBe(path.join(home, '.config', 'gh-b'));
+      fs.rmSync(file);
+      login('gh');
+      expect(readDefaultGhConfigDir(home)).toBeUndefined();
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
