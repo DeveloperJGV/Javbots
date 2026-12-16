@@ -295,6 +295,7 @@ El inventario de aparatos (computadoras, placas, teléfonos, audio, red, captura
   imágenes) y solo se sirven con el token de la oficina. Sin foto, el aparato se ve con el dibujo de su tipo.
 - El banco del cuarto pone los aparatos por probar y el estante el resto, los que quepan; un clic en uno abre su
   página.
+- Si `taller.json` no existe o es de otra función (no tiene `aparatos`), el Taller usa `taller-hq.json` y no toca el otro.
 - Se escribe de golpe (archivo temporal y renombrar). Un archivo dañado no se toca y el panel lo dice; uno con una
   `version` más nueva solo se lee. Las claves que la oficina no conoce se conservan.
 - Para cargar un inventario inicial, arranca la oficina con `PIXEL_AGENTS_TALLER_SEMILLA=<ruta del json>`: agrega

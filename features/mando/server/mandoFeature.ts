@@ -30,7 +30,6 @@ import {
   MANDO_SIMULATED_ENV,
   MANDO_SYNC_MS,
   MANDO_UPCOMING_MS,
-  TALLER_DATA_FILE,
   TALLER_PHOTO_BYTES_MAX,
   TALLER_PHOTO_ROUTE,
   TALLER_PHOTOS_DIR,
@@ -38,7 +37,7 @@ import {
 import { createMandoLista } from './mandoLista.js';
 import { createMandoProyectos } from './proyectos.js';
 import { createMandoQueViene } from './queViene.js';
-import { CONTENT_TYPE, createMandoTaller, RechazoTaller } from './taller.js';
+import { archivoDelTaller, CONTENT_TYPE, createMandoTaller, RechazoTaller } from './taller.js';
 import type { MandoFuente } from './tasksCliente.js';
 import { fuenteGoogle } from './tasksGoogle.js';
 import { createMandoTasksSimulado } from './tasksSimulado.js';
@@ -102,7 +101,7 @@ export interface MandoFeatureOptions {
   fuente?: MandoFuente;
   /** MANDO_SIMULATED_ENV's value: a file for a simulated Google Tasks, or "1" for one in memory. */
   simulado?: string;
-  /** ~/.pixel-agents/taller.json and its photos folder; next to dataFile by default. */
+  /** The workshop's file (archivoDelTaller) and its photos folder; next to dataFile by default. */
   tallerFile?: string;
   tallerFotos?: string;
   /** A seed file imported once when the feature starts (devices already there, by id, are skipped). */
@@ -263,7 +262,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   // Read from disk only when asked (its tab opens, or "Actualizar"): nothing watches the disk
   const proyectos = createMandoProyectos({ archivo: dataFile, now: opts.now, onCambio: broadcast });
   const taller = createMandoTaller({
-    archivo: opts.tallerFile ?? path.join(path.dirname(dataFile), TALLER_DATA_FILE),
+    archivo: opts.tallerFile ?? archivoDelTaller(path.dirname(dataFile)),
     fotos: opts.tallerFotos ?? path.join(path.dirname(dataFile), TALLER_PHOTOS_DIR),
     onCambio: broadcast,
   });

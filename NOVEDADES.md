@@ -9,6 +9,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   `~/.config/gh-personal`. Nunca adivina la carpeta de otra cuenta.
 - **Los avisos grandes de Claude ya llegan.** La oficina rechazaba los de más de 64 KB (una captura, una salida larga)
   y perdía ese evento; ahora acepta hasta 16 MB.
+- **El Taller del HQ ya no comparte archivo.** Si `taller.json` es de otra función, guarda en `taller-hq.json`. Si ya
+  tenías ahí tus aparatos, se queda igual.
 - **En la Mac, `scripts/mac/oficina.sh actualizar`** trae lo último de GitHub, compila y reinicia. Si la nueva no compila
   o no arranca, vuelve a abrir la de antes. Al abrir la oficina, un aviso dice si le faltan cambios.
 

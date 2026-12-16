@@ -13,6 +13,8 @@ import {
 } from '../core/taller.js';
 import {
   LOG_PREFIX,
+  TALLER_DATA_FILE,
+  TALLER_DATA_FILE_HQ,
   TALLER_DATA_VERSION,
   TALLER_DEVICES_MAX,
   TALLER_IDEA_MAX,
@@ -91,6 +93,22 @@ function leerAparato(raw: unknown): AparatoGuardado | undefined {
     ...(FOTO_RE.test(foto) ? { foto } : {}),
     ideas: ideas.slice(0, TALLER_IDEAS_MAX),
   };
+}
+
+/**
+ * The workshop's file in `dir`: taller.json when it is the workshop's (it has `aparatos`) or is damaged (so the panel
+ * says it instead of starting empty); otherwise taller-hq.json, because another feature can own the name taller.json.
+ */
+export function archivoDelTaller(dir: string): string {
+  const deSiempre = path.join(dir, TALLER_DATA_FILE);
+  const propio = path.join(dir, TALLER_DATA_FILE_HQ);
+  if (fs.existsSync(propio) || !fs.existsSync(deSiempre)) return propio;
+  try {
+    const raw = JSON.parse(fs.readFileSync(deSiempre, 'utf-8')) as Record<string, unknown> | null;
+    return raw && typeof raw === 'object' && !('aparatos' in raw) ? propio : deSiempre;
+  } catch {
+    return deSiempre;
+  }
 }
 
 /** Reads the workshop file: a missing one is empty, a broken one is reported (and never overwritten). */

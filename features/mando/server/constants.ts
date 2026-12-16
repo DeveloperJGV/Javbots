@@ -92,6 +92,8 @@ export const MANDO_NOTE_BYTES_MAX = 64 * 1024;
 
 /** The workshop (taller): the owner's devices, their ideas and photos, under ~/.pixel-agents/ (never in the repo). */
 export const TALLER_DATA_FILE = 'taller.json';
+/** Its name where taller.json isn't the workshop's (another feature can own that name): see archivoDelTaller. */
+export const TALLER_DATA_FILE_HQ = 'taller-hq.json';
 /** Its photos: ~/.pixel-agents/taller/fotos/<device id>.<jpg|png|webp>. */
 export const TALLER_PHOTOS_DIR = path.join('taller', 'fotos');
 /** The newest taller.json this code understands; a newer one is only read, never written. */

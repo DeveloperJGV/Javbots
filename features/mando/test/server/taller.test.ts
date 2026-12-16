@@ -10,7 +10,13 @@ import { leerNotas } from '../../core/marca.js';
 import { filtrarAparatos, idDeNombre, repartirMuebles } from '../../core/taller.js';
 import { TALLER_PHOTO_BYTES_MAX } from '../../server/constants.js';
 import { createMandoFeature } from '../../server/mandoFeature.js';
-import { createMandoTaller, leerFoto, leerTaller, tipoDeImagen } from '../../server/taller.js';
+import {
+  archivoDelTaller,
+  createMandoTaller,
+  leerFoto,
+  leerTaller,
+  tipoDeImagen,
+} from '../../server/taller.js';
 import { createMandoTasksSimulado } from '../../server/tasksSimulado.js';
 
 /** The smallest real images: a PNG and a JPEG header (the code checks the first bytes, not the rest). */
@@ -32,6 +38,23 @@ const escribir = (datos: unknown) => fs.writeFileSync(archivo, JSON.stringify(da
 const motor = () => createMandoTaller({ archivo, fotos });
 
 describe('taller.json', () => {
+  it('si taller.json es de otra función no lo toca: usa taller-hq.json', () => {
+    const propio = path.join(dir, 'taller-hq.json');
+    expect(archivoDelTaller(dir)).toBe(propio);
+    const ajeno = { auto: false, queue: [], launched: ['X-1'] };
+    escribir(ajeno);
+    expect(archivoDelTaller(dir)).toBe(propio);
+    createMandoTaller({ archivo: archivoDelTaller(dir), fotos }).guardarAparato({ nombre: 'Uno' });
+    expect(JSON.parse(fs.readFileSync(archivo, 'utf-8'))).toEqual(ajeno);
+    expect(leerTaller(archivoDelTaller(dir)).data.aparatos).toHaveLength(1);
+    fs.rmSync(propio);
+    // The one it always had, and a damaged one (the panel says so)
+    escribir({ version: 1, aparatos: [] });
+    expect(archivoDelTaller(dir)).toBe(archivo);
+    fs.writeFileSync(archivo, 'esto no es JSON');
+    expect(archivoDelTaller(dir)).toBe(archivo);
+  });
+
   it('sin archivo está vacío; guardar lo crea y se vuelve a leer igual', () => {
     const t = motor();
     expect(t.estado()).toMatchObject({ estado: 'nuevo', soloLectura: false, aparatos: [] });
@@ -456,6 +479,6 @@ describe('en el piso HQ', () => {
     );
     montar({ tallerSemilla: semilla }).feature.dispose!();
     montar({ tallerSemilla: semilla }).feature.dispose!();
-    expect(leerTaller(path.join(dir, 'taller.json')).data.aparatos).toHaveLength(1);
+    expect(leerTaller(archivoDelTaller(dir)).data.aparatos).toHaveLength(1);
   });
 });
