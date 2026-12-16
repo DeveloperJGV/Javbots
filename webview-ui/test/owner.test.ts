@@ -464,6 +464,12 @@ test('changing floor waits for the before-leave handler, and leaves once', () =>
 });
 
 test('on the rooftop the owner lies on the lounger; an idle agent never does', () => {
+  // Breaks are picked at random: a fixed seed, or now and then the lounger comes after the time given here
+  let seed = 7;
+  const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  });
   ownerStore.setSheet({ sheet: OWNER_SHEET });
   const os = new OfficeState(
     office(14, 10, [
@@ -482,5 +488,6 @@ test('on the rooftop the owner lies on the lounger; an idle agent never does', (
     }
     assert.notEqual(os.characters.get(1)?.leisure?.activity, 'roofRest');
   });
+  random.mockRestore();
   assert.ok(rested, 'the owner got to the lounger');
 });
