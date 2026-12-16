@@ -33,6 +33,12 @@ export const SIDE_MAX = 15;
 export const COPIES_MAX = 3;
 export const LIMITED_MAX = 1;
 export const SEMI_LIMITED_MAX = 2;
+// Speed Duel (https://www.yugioh-card.com/eu/play/speed-duel-tutorials/speed-duel-tutorial-part-1/). It does not give
+// a Side limit: 5 is the one the cards app uses, still unverified.
+export const SPEED_MAIN_MIN = 20;
+export const SPEED_MAIN_MAX = 30;
+export const SPEED_EXTRA_MAX = 5;
+export const SPEED_SIDE_MAX = 5;
 
 // ── Formats ────────────────────────────────────────────────────────────────────────────────
 export const YDKE_PREFIX = 'ydke://';

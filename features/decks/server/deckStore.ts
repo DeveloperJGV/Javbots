@@ -209,6 +209,8 @@ export function createDeckStore(opts: DeckStoreOptions): DeckStore {
     const previous = loaded.get(id);
     deck.id = id;
     if (previous) deck.createdAt = previous.deck.createdAt;
+    // A page that does not know formats must not turn a Speed Duel deck into an advanced one
+    deck.format ??= previous?.deck.format;
     deck.updatedAt = new Date(now()).toISOString();
     // Fields a newer version (or a person) added to the file stay as they were
     write(id, deckFileContent(deck, previous?.unknown ?? {}, DECK_FILE_VERSION));

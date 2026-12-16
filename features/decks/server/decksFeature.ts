@@ -384,6 +384,7 @@ function toWireDeck(d: Deck): DecksDeck {
     cover: d.cover,
     box: { color: d.box.color },
     notes: d.notes,
+    ...(d.format ? { format: d.format } : {}),
     main: [...d.main],
     extra: [...d.extra],
     side: [...d.side],

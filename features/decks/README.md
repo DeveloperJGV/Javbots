@@ -56,7 +56,8 @@ Formato de un deck:
 ```
 
 Los códigos son los de 8 dígitos; un código repetido es una copia más. `cover` en 0 = sin portada (usa la primera
-carta). Al leer, lo que falte toma su valor de fábrica; al guardar se conservan los campos desconocidos.
+carta). `format` es opcional: `"speed"` usa las reglas de Speed Duel (Main 20-30, Extra y Side hasta 5, sin lista de
+prohibidas); sin él son las normales. Al leer, lo que falte toma su valor de fábrica; al guardar se conservan los campos desconocidos.
 
 ## Datos de cartas: YGOPRODeck
 

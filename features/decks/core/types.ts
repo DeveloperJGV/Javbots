@@ -8,6 +8,9 @@
 /** Where a card sits in a deck. */
 export type DeckZone = 'main' | 'extra' | 'side';
 
+/** The rules a deck is built with (the same values as the cards app). */
+export type DeckFormat = 'advanced' | 'speed';
+
 export interface DeckBox {
   /** `#rrggbb`. */
   color: string;
@@ -27,6 +30,8 @@ export interface Deck {
   cover: number;
   box: DeckBox;
   notes: string;
+  /** Missing = advanced. */
+  format?: DeckFormat;
   /** Card codes (the 8-digit number printed on the card); a repeated code is several copies. */
   main: number[];
   extra: number[];

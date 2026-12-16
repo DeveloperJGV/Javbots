@@ -6,36 +6,53 @@ import {
   MAIN_MIN,
   SEMI_LIMITED_MAX,
   SIDE_MAX,
+  SPEED_EXTRA_MAX,
+  SPEED_MAIN_MAX,
+  SPEED_MAIN_MIN,
+  SPEED_SIDE_MAX,
 } from './constants.js';
 import type { CardLookup, Deck, DeckWarning } from './types.js';
+
+/** Zone sizes of each format. */
+const LIMITS = {
+  advanced: { mainMin: MAIN_MIN, mainMax: MAIN_MAX, extraMax: EXTRA_MAX, sideMax: SIDE_MAX },
+  speed: {
+    mainMin: SPEED_MAIN_MIN,
+    mainMax: SPEED_MAIN_MAX,
+    extraMax: SPEED_EXTRA_MAX,
+    sideMax: SPEED_SIDE_MAX,
+  },
+} as const;
 
 const copies = (n: number) => (n === 1 ? '1 copia' : `${n} copias`);
 
 /**
  * The deck-building rules the deck breaks, as warnings (nothing is blocked): sizes of Main / Extra / Side, more than
  * 3 copies (Main + Extra + Side together, alternate artworks counted as the same card), the TCG list of forbidden and
- * limited cards, and cards in the wrong zone. Cards not in the database are only counted.
+ * limited cards (not in Speed Duel, which has no list), and cards in the wrong zone. Cards not in the database are only
+ * counted.
  */
 export function deckWarnings(
-  deck: Pick<Deck, 'main' | 'extra' | 'side'>,
+  deck: Pick<Deck, 'main' | 'extra' | 'side' | 'format'>,
   lookup: CardLookup,
 ): DeckWarning[] {
   const out: DeckWarning[] = [];
+  const limits = LIMITS[deck.format ?? 'advanced'];
   const main = deck.main.length;
-  if (main < MAIN_MIN || main > MAIN_MAX)
+  if (main < limits.mainMin || main > limits.mainMax)
     out.push({
       code: 'main-size',
-      text: `El Main tiene ${main} cartas; debe tener de ${MAIN_MIN} a ${MAIN_MAX}.`,
+      text: `El Main tiene ${main} cartas; debe tener de ${limits.mainMin} a ${limits.mainMax}.`,
     });
-  if (deck.extra.length > EXTRA_MAX)
+  if (deck.extra.length > limits.extraMax)
     out.push({
       code: 'extra-size',
-      text: `El Extra tiene ${deck.extra.length} cartas; el máximo es ${EXTRA_MAX}.`,
+      text: `El Extra tiene ${deck.extra.length} cartas; el máximo es ${limits.extraMax}.`,
     });
-  if (deck.side.length > SIDE_MAX)
+  if (deck.side.length > limits.sideMax)
     out.push({
       code: 'side-size',
-      text: `El Side tiene ${deck.side.length} cartas; el máximo es ${SIDE_MAX}.`,
+      text: `El Side tiene ${deck.side.length} cartas; el máximo es ${limits.sideMax}.`,
     });
 
   // Copies of each card, alternate artworks under their card's main code
@@ -53,6 +70,7 @@ export function deckWarnings(
         text: `${name}: ${copies(n)}; el máximo es ${COPIES_MAX}.`,
         cardId: id,
       });
+    if (deck.format === 'speed') continue;
     if (card?.banTcg === 'Banned')
       out.push({ code: 'banned', text: `${name} está prohibida.`, cardId: id });
     else if (card?.banTcg === 'Limited' && n > LIMITED_MAX)

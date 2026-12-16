@@ -5740,6 +5740,10 @@ components:
           $ref: '#/components/schemas/DecksBox'
         notes:
           type: string
+        format:
+          description: Deck-building rules; missing = advanced.
+          type: string
+          enum: [advanced, speed]
         main:
           type: array
           items:

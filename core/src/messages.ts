@@ -2045,6 +2045,7 @@ export interface DecksDeck {
   cover: number;
   box: DecksBox;
   notes: string;
+  format?: AnonymousSchema_1100;
   main: number[];
   extra: number[];
   side: number[];
@@ -2053,6 +2054,8 @@ export interface DecksDeck {
 export interface DecksBox {
   color: string;
 }
+
+export type AnonymousSchema_1100 = 'advanced' | 'speed';
 
 export interface DecksDb {
   state: DecksDbState;
@@ -2580,10 +2583,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1403;
+  action: AnonymousSchema_1404;
 }
 
-export type AnonymousSchema_1403 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1404 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';

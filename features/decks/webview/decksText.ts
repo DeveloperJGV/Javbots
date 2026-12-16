@@ -1,4 +1,4 @@
-import type { Deck, DeckCard, DeckCounts } from '../core/types.js';
+import type { Deck, DeckCard, DeckCounts, DeckFormat } from '../core/types.js';
 import { TINT_GRAY_SAT, TINT_LIGHTNESS, TINT_SAT_MAX, TINT_SAT_MIN, tintCss } from './constants.js';
 
 /** Texts and small pure helpers of the decks panel (Spanish on screen). */
@@ -6,6 +6,10 @@ import { TINT_GRAY_SAT, TINT_LIGHTNESS, TINT_SAT_MAX, TINT_SAT_MIN, tintCss } fr
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "40 cartas · 12 extra" (side only when there is one). */
+/** What the box says next to the counts when it is not the usual format. */
+export const formatText = (format: DeckFormat | undefined): string =>
+  format === 'speed' ? 'Speed Duel' : '';
+
 export function countsLine(counts: DeckCounts): string {
   const parts = [plural(counts.main, 'carta', 'cartas'), `${counts.extra} extra`];
   if (counts.side > 0) parts.push(`${counts.side} side`);

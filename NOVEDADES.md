@@ -11,6 +11,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   y perdía ese evento; ahora acepta hasta 16 MB.
 - **El Taller del HQ ya no comparte archivo.** Si `taller.json` es de otra función, guarda en `taller-hq.json`. Si ya
   tenías ahí tus aparatos, se queda igual.
+- **Decks de Speed Duel.** Un deck con `"format": "speed"` usa sus reglas (Main de 20 a 30, Extra hasta 5, sin lista de
+  prohibidas) y lo dice en su caja. Es el mismo archivo de la app de cartas.
 - **En la Mac, `scripts/mac/oficina.sh actualizar`** trae lo último de GitHub, compila y reinicia. Si la nueva no compila
   o no arranca, vuelve a abrir la de antes. Al abrir la oficina, un aviso dice si le faltan cambios.
 

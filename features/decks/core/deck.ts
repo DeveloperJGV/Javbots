@@ -23,6 +23,7 @@ export const DECK_FIELDS = [
   'cover',
   'box',
   'notes',
+  'format',
   'main',
   'extra',
   'side',
@@ -125,6 +126,7 @@ export function normalizeDeck(raw: unknown, today: string): NormalizedDeck | nul
     else problems.push('El color de la caja no es #rrggbb.');
   }
   deck.notes = text(src.notes, DECK_NOTES_MAX) ?? '';
+  if (src.format === 'speed' || src.format === 'advanced') deck.format = src.format;
   deck.main = zone(src.main, problems, 'Main');
   deck.extra = zone(src.extra, problems, 'Extra');
   deck.side = zone(src.side, problems, 'Side');
@@ -153,6 +155,7 @@ export function deckFileContent(
     cover: deck.cover,
     box: { color: deck.box.color },
     notes: deck.notes,
+    ...(deck.format ? { format: deck.format } : {}),
     main: [...deck.main],
     extra: [...deck.extra],
     side: [...deck.side],

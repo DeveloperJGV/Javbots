@@ -15,6 +15,7 @@ import {
   cardImageUrl,
   cardSubline,
   countsLine,
+  formatText,
   ownerText,
   printedCode,
   statsLine,
@@ -168,7 +169,9 @@ export function DeckBoxView({
         <div style={{ minWidth: 0 }}>
           <h3>{deck.name}</h3>
           <div className="meta">
-            {[ownerText(deck.owner), countsLine(counts)].filter(Boolean).join(' · ')}
+            {[ownerText(deck.owner), formatText(deck.format), countsLine(counts)]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
         </div>
       </div>
@@ -212,7 +215,9 @@ export function DeckBoxView({
                   {e.card?.name ?? printedCode(e.id)}
                   <small>
                     {cardSubline(e.card, e.id)}
-                    {e.card?.banTcg && <span className="decks-ban"> · {banText(e.card)}</span>}
+                    {deck.format !== 'speed' && e.card?.banTcg && (
+                      <span className="decks-ban"> · {banText(e.card)}</span>
+                    )}
                   </small>
                 </span>
                 <span className="x">×{e.count}</span>

@@ -263,4 +263,36 @@ describe('decks core: groups and warnings', () => {
     };
     expect(deckWarnings(clean, EMPTY_LOOKUP)).toEqual([]);
   });
+
+  it('uses the Speed Duel sizes and no ban list when the deck says so', () => {
+    const zones = { main: Array.from({ length: 20 }, (_, i) => 900 + i), extra: [], side: [] };
+    expect(deckWarnings({ ...zones, format: 'speed' }, EMPTY_LOOKUP)).toEqual([]);
+    expect(deckWarnings(zones, EMPTY_LOOKUP).map((w) => w.code)).toEqual(['main-size']);
+    const big = { main: zones.main.slice(1), extra: [1, 2, 3, 4, 5, 6], side: [1, 2, 3, 4, 5, 7] };
+    expect(deckWarnings({ ...big, format: 'speed' }, EMPTY_LOOKUP).map((w) => w.code)).toEqual([
+      'main-size',
+      'extra-size',
+      'side-size',
+    ]);
+    const banned = { ...zones, format: 'speed' as const };
+    const lookup = {
+      ...EMPTY_LOOKUP,
+      get: (id: number) => ({
+        ...index.get(index.findByName('Dark Magician')!.card.id)!,
+        id,
+        banTcg: 'Banned' as const,
+      }),
+    };
+    expect(deckWarnings(banned, lookup).map((w) => w.code)).not.toContain('banned');
+  });
+
+  it('keeps the format of a deck file and ignores one it does not know', () => {
+    const speed = normalizeDeck({ format: 'speed', skill: 7 }, '2026-12-15')!;
+    expect(speed.deck.format).toBe('speed');
+    expect(deckFileContent(speed.deck, speed.unknown, 1)).toMatchObject({
+      format: 'speed',
+      skill: 7,
+    });
+    expect(normalizeDeck({ format: 'otro' }, '2026-12-15')!.deck.format).toBeUndefined();
+  });
 });
