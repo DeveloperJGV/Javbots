@@ -22,6 +22,8 @@ export const COLECCIONES: readonly Coleccion[] = ['medications', 'intakes', 'sho
 
 export interface FuenteFarmacia {
   readonly tipo: 'sembrada' | 'emulador';
+  /** The demo that comes with the room: made-up medicines, seen in the room but never a notice elsewhere. */
+  readonly ejemplo?: boolean;
   /** The office owner's uid (PHARMAVIBE_OWNER_UID); null: only what is shared. */
   readonly dueno: string | null;
   /** `households/{hid}/{col}`; intakes only from `desde` (ms) on. */
@@ -352,5 +354,7 @@ export function fuenteDelEntorno(
     });
   const semilla = env[nombres.demo]?.trim();
   if (!semilla || semilla === '0') return null;
-  return crearFuenteSembrada({ archivo: semilla === '1' ? demo : semilla, dueno, hogar });
+  if (semilla === '1')
+    return { ...crearFuenteSembrada({ archivo: demo, dueno, hogar }), ejemplo: true };
+  return crearFuenteSembrada({ archivo: semilla, dueno, hogar });
 }

@@ -50,7 +50,8 @@ Nada configurado: los anaqueles quedan vacíos con el letrero «sin conectar» y
 
 Para que la oficina arranque con los datos de ejemplo, guarda `~/.pixel-agents/farmacia.json` con
 `{ "datosDeEjemplo": true }` y reiníciala. Para apagarlo, pon `false` o borra el archivo. La variable
-`PIXEL_AGENTS_FARMACIA_DEMO`, si está, manda sobre el archivo (`0` lo apaga).
+`PIXEL_AGENTS_FARMACIA_DEMO`, si está, manda sobre el archivo (`0` lo apaga). Los datos de ejemplo se ven en el cuarto,
+pero no salen en «Qué viene» ni encienden la alerta del HQ.
 
 | Variable                     | Qué hace                                                                                                    |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |

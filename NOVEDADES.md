@@ -11,6 +11,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   y perdía ese evento; ahora acepta hasta 16 MB.
 - **El Taller del HQ ya no comparte archivo.** Si `taller.json` es de otra función, guarda en `taller-hq.json`. Si ya
   tenías ahí tus aparatos, se queda igual.
+- **Las medicinas de ejemplo ya no avisan en el HQ.** Con la Farmacia en datos de ejemplo, sus tomas inventadas ponían
+  el cuarto del guía en ámbar. Se siguen viendo en la Farmacia; las de verdad sí avisan.
 - **Decks de Speed Duel.** Un deck con `"format": "speed"` usa sus reglas (Main de 20 a 30, Extra hasta 5, sin lista de
   prohibidas) y lo dice en su caja. Es el mismo archivo de la app de cartas.
 - **En la Mac, la oficina abre en su propia ventana**, sin pestañas ni barra de direcciones, igual que en Windows.

@@ -262,6 +262,19 @@ describe('qué fuente toma del entorno', () => {
 });
 
 describe('el botiquín de ejemplo', () => {
+  it('se ve en el cuarto, pero no le avisa al HQ; unos datos sembrados propios sí', async () => {
+    const ejemplo = await leidaCon(
+      fuenteDelEntorno({ [NOMBRES.demo]: '1' }, DEMO, NOMBRES) as FuenteFarmacia,
+    );
+    expect(ejemplo.status().estado).toBe('ok');
+    expect(ejemplo.status().tomas.length).toBeGreaterThan(0);
+    expect(ejemplo.avisosHQ()).toBeNull();
+    const propia = await leidaCon(
+      fuenteDelEntorno({ [NOMBRES.demo]: DEMO }, DEMO, NOMBRES) as FuenteFarmacia,
+    );
+    expect(propia.avisosHQ()?.length).toBeGreaterThan(0);
+  });
+
   it('las lápidas (deleted:true sin contenido) no rompen nada', async () => {
     const f = await leidaCon(sembrada());
     const s = f.status();

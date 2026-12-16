@@ -47,7 +47,7 @@ export interface FarmaciaFeatureOptions {
 export function createFarmaciaFeature(opts: FarmaciaFeatureOptions): ServerFeature & {
   leer(): Promise<void>;
   status(): FarmaciaStatus;
-  /** What the HQ shows; null when the cabinet isn't read (not connected, failing, not read yet). */
+  /** What the HQ shows; null when the cabinet isn't read (not connected, failing, not read yet) or is the demo. */
   avisosHQ(): FarmaciaAviso[] | null;
   subirCompras(): Promise<void>;
 } {
@@ -109,7 +109,8 @@ export function createFarmaciaFeature(opts: FarmaciaFeatureOptions): ServerFeatu
   }
 
   function avisosHQ(): FarmaciaAviso[] | null {
-    return estado === 'ok' && botiquin ? botiquin.avisos : null;
+    // The demo's doses are made up: in the HQ they would light its warning for nothing
+    return estado === 'ok' && botiquin && !opts.fuente?.ejemplo ? botiquin.avisos : null;
   }
 
   async function leerAhora(): Promise<void> {
