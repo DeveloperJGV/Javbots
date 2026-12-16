@@ -2,7 +2,7 @@
 # Crea la app "Javbots" en ~/Applications para ponerla en el Dock.
 #   scripts/mac/crear-app.sh
 #   NOMBRE="Mi oficina" ID_APP=com.ejemplo.oficina scripts/mac/crear-app.sh   (otro nombre e identificador)
-# La app se queda abierta mientras la oficina corre: clic en el Dock = abrir la pestaña;
+# La app se queda abierta mientras la oficina corre: clic en el Dock = abrir su ventana;
 # Salir (clic derecho → Salir, o Cmd+Q) = apagar el servidor. Toda la lógica está en oficina.sh;
 # vuelve a correr este script si mueves el repo o cambias de node.
 

@@ -13,6 +13,7 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   tenías ahí tus aparatos, se queda igual.
 - **Decks de Speed Duel.** Un deck con `"format": "speed"` usa sus reglas (Main de 20 a 30, Extra hasta 5, sin lista de
   prohibidas) y lo dice en su caja. Es el mismo archivo de la app de cartas.
+- **En la Mac, la oficina abre en su propia ventana**, sin pestañas ni barra de direcciones, igual que en Windows.
 - **En la Mac, `scripts/mac/oficina.sh actualizar`** trae lo último de GitHub, compila y reinicia. Si la nueva no compila
   o no arranca, vuelve a abrir la de antes. Al abrir la oficina, un aviso dice si le faltan cambios.
 

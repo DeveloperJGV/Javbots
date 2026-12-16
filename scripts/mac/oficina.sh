@@ -1,5 +1,5 @@
 #!/bin/bash
-# Abre la oficina de Javbots en el navegador; la arranca primero si no está corriendo.
+# Abre la oficina de Javbots en su propia ventana; la arranca primero si no está corriendo.
 # La usa la app del Dock (scripts/mac/crear-app.sh); también sirve a mano:
 #   scripts/mac/oficina.sh            abre (y arranca si hace falta)
 #   scripts/mac/oficina.sh detener    apaga el servidor
@@ -39,6 +39,15 @@ pid_oficina() {
   [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -q "dist/cli.js" && echo "$pid"
 }
 
+# Su propia ventana, sin pestañas ni barra de direcciones (como en Windows): Chrome, si no Edge, si no una pestaña normal.
+abrir_ventana() {
+  local app
+  for app in "Google Chrome" "Microsoft Edge"; do
+    open -Ra "$app" 2>/dev/null && open -na "$app" --args "--app=$1" && return 0
+  done
+  open "$1"
+}
+
 abrir() {
   [ -x "$NODE" ] || falla "No encuentro node en $NODE. Instálalo (brew install node) y vuelve a crear la app."
   if ! viva; then
@@ -67,7 +76,7 @@ abrir() {
     sleep 0.3
   done
   [ -f "$SERVER_JSON" ] || falla "No apareció $SERVER_JSON."
-  open "http://127.0.0.1:$(campo port)/?token=$(campo token)"
+  abrir_ventana "http://127.0.0.1:$(campo port)/?token=$(campo token)"
 }
 
 detener() {
