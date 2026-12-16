@@ -1,16 +1,22 @@
+import { TILE_SIZE } from '../../../../webview-ui/src/constants.js';
 import { areParticlesEnabled } from '../../../../webview-ui/src/office/effects/effectsSettings.js';
 import {
   buttonPath,
   cabinPoint,
   type ElevatorCar,
 } from '../../../../webview-ui/src/office/elevator/elevatorCar.js';
-import type { FurnitureInstance, TileType } from '../../../../webview-ui/src/office/types.js';
+import type {
+  FurnitureInstance,
+  PlacedFurniture,
+  TileType,
+} from '../../../../webview-ui/src/office/types.js';
 import { floorButtonOf, floorsOf, officesStore } from '../../../../webview-ui/src/offices.js';
 import { musicStore } from '../../../musica/webview/musicStore.js';
 import {
   AMBIENTE_BASE,
   AYUDANTES_PISO_AZOTEA,
   AYUDANTES_PISO_HQ,
+  AYUDANTES_RINCON,
   GLOBO_SEG,
   MANDO_GUIDE,
 } from '../constants.js';
@@ -101,6 +107,8 @@ export interface MundoOficina {
   puerta: () => Losa | null;
   /** El elevador del piso (office/elevator), si el plano tiene la pieza. */
   elevador?: ElevatorCar | null;
+  /** Los muebles del plano: en la azotea, sus rincones. */
+  muebles?: readonly PlacedFurniture[];
 }
 
 /** El elevador de la oficina, visto desde el paseo (pisos por su id; la pantalla usa sus botones). */
@@ -151,7 +159,7 @@ function posesAyudantes(
   if (mundoDe?.mapa !== mapa || mundoDe.bloqueadas !== mundo.bloqueadas) {
     mundoDe = { mapa, bloqueadas: mundo.bloqueadas, puerta: mundo.puerta() };
   }
-  const casa = enHQ ? casaAyudantes() : null;
+  const casa = enHQ ? casaAyudantes() : rinconesAzotea(mundo.muebles ?? []);
   const poses = paseo.update(
     quieto() ? 0 : dt,
     {
@@ -184,6 +192,19 @@ function casaAyudantes(): Record<HelperId, { x: number; y: number }> | null {
       b: { x: puente.x + PARK.b.x, y: puente.y + PARK.b.y },
     };
   return ancla ? casaJuntoGuia(ancla) : null;
+}
+
+/** Dónde descansa cada uno en la azotea: el que flota en su percha y el de ruedas en su estación de carga. */
+export function rinconesAzotea(
+  muebles: readonly PlacedFurniture[],
+): Record<HelperId, { x: number; y: number }> | null {
+  const lugar = ({ pieza, x, y }: (typeof AYUDANTES_RINCON)[HelperId]) => {
+    const f = muebles.find((m) => m.type === pieza);
+    return f ? { x: f.col * TILE_SIZE + x, y: f.row * TILE_SIZE + y } : null;
+  };
+  const a = lugar(AYUDANTES_RINCON.a);
+  const b = lugar(AYUDANTES_RINCON.b);
+  return a && b ? { a, b } : null;
 }
 
 /** El reloj del turno en la azotea (las pruebas y las capturas lo adelantan con `relojAyudantesPrueba`). */

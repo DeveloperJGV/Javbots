@@ -66,7 +66,7 @@ export interface MundoPaseo {
   puerta: Losa | null;
   /** El elevador del piso, si el plano tiene la pieza: suben y bajan en él, a la vista. Sin él, se desvanecen. */
   elevador?: ElevadorPaseo | null;
-  /** Dónde se para cada uno en su consola (sus pies, en pixeles); solo en el HQ. */
+  /** Dónde se para cada uno en su consola (sus pies, en pixeles); en la azotea, su rincón. */
   casa: Record<HelperId, Punto> | null;
   hayAzotea: boolean;
   ahora: Date;

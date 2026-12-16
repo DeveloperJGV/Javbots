@@ -541,6 +541,16 @@ export const AYUDANTES_TURNO_AZOTEA: Readonly<Record<'a' | 'b', readonly [number
   a: [15, 30],
   b: [45, 60],
 };
+/**
+ * Su rincón en la azotea: la percha del que flota y la estación de carga del de ruedas, y dónde se para cada uno
+ * (sus pies, en pixeles desde la esquina de la pieza). Si falta alguna, arriba solo pasean.
+ */
+export const AYUDANTES_RINCON: Readonly<
+  Record<'a' | 'b', { pieza: string; x: number; y: number }>
+> = {
+  a: { pieza: 'AZOTEA_PERCHA', x: 16, y: 34 },
+  b: { pieza: 'AZOTEA_ESTACION', x: 16, y: 38 },
+};
 /** Velocidad al pasear (pixeles por segundo): el que flota se desliza despacio, el de ruedas va más aprisa. */
 export const PASEO_VELOCIDAD: Readonly<Record<'a' | 'b', number>> = { a: 16, b: 24 };
 /** Cuánto más aprisa van cuando corren a su consola a avisar o al elevador. */

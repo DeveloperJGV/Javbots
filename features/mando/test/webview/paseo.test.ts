@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { findPath, isWalkable } from '../../../../webview-ui/src/office/layout/tileMap.js';
-
 import { TileType } from '../../../../webview-ui/src/office/types.js';
 import {
   MANDO_HELPER_A,
@@ -25,6 +24,7 @@ import {
   pisoDe,
   type PoseAyudante,
 } from '../../webview/personajes/paseo.js';
+import { rinconesAzotea } from '../../webview/personajes/vivo.js';
 import { PARK } from '../../webview/puente/dibujo.js';
 
 /** Un cuarto vacío de 12 x 9 con muro alrededor. */
@@ -199,6 +199,25 @@ describe('entre el HQ y la azotea', () => {
     expect(poses.some((q) => q.a?.moviendo)).toBe(true);
     const fin = correr(p, { ...azotea, ahora: FUERA_DE_TURNO }, 30);
     expect(fin[fin.length - 1].a).toBeNull();
+  });
+
+  it('en la azotea su rincón es la percha o la estación; si falta alguna, solo pasean', () => {
+    const percha = { uid: 'p', type: 'AZOTEA_PERCHA', col: 10, row: 4 };
+    const estacion = { uid: 'e', type: 'AZOTEA_ESTACION', col: 4, row: 4 };
+    expect(rinconesAzotea([percha])).toBeNull();
+    const casa = rinconesAzotea([percha, estacion])!;
+    expect(casa).toEqual({ a: { x: 176, y: 98 }, b: { x: 80, y: 102 } });
+    const p = new PaseoAyudantes(semilla());
+    const azotea: MundoPaseo = {
+      ...hq({ ahora: TURNO_A }),
+      piso: 'azotea',
+      casa,
+      mapa: cuarto(20, 12),
+    };
+    const poses = correr(p, azotea, 240);
+    expect(poses.some((q) => q.a?.enCasa && q.a.x === 176 && q.a.y === 98)).toBe(true);
+    expect(poses.some((q) => q.a?.moviendo)).toBe(true);
+    expect(poses.every((q) => q.b === null)).toBe(true);
   });
 
   it('si estando en la azotea le toca avisar, se va; en el HQ aparece en el elevador y corre a su consola', () => {

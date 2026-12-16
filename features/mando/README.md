@@ -285,6 +285,9 @@ el dueño y las mascotas (en el Puente, el plano ya deja vacío lo que está pin
   puertas y salen. Viajan solos y a la vista; sin la pieza del elevador, se desvanecen como antes.
 - **Al andar**, el que flota sube y baja más, ladea la cabeza y deja una estela; el de ruedas gira las ruedas, mira
   hacia donde va y sus Javbots lo siguen por detrás.
+- **En la azotea** cada uno tiene su rincón (`AYUDANTES_RINCON`): el que flota, la percha (`AZOTEA_PERCHA`); el de
+  ruedas, la estación de carga (`AZOTEA_ESTACION`). Dan sus vueltas y regresan a descansar ahí. Si el plano no tiene las
+  dos piezas, solo pasean.
 - **En la azotea** son de visita: al pasar el cursor solo dicen su nombre, y un clic no abre el panel del HQ (no se
   salta el candado del elevador). Les saca un **globito** unos segundos (`webview/personajes/globo.ts`,
   `GLOBO_SEG`): «Tengo algo pendiente» si tienen un aviso, sin decir qué es, o «Todo en orden». Funciona también
