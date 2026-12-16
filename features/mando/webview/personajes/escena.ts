@@ -10,6 +10,7 @@ import {
 } from '../constants.js';
 import { GUIA_CUADRADO, PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { drawFlotante, drawJavbot, drawRodante } from './ayudantes.js';
+import type { Canto } from './canta.js';
 import {
   type AgenteResumen,
   flotantePose,
@@ -85,6 +86,8 @@ export interface EscenaEntrada {
   abierto: boolean;
   /** Mueve la boca. */
   hablando: boolean;
+  /** Canta (música con letra y tiempos). */
+  cantando?: Canto | null;
   /** Silba (música sin letra). */
   silbando?: boolean;
   /** Qué ayudante es el de esta oficina. */
@@ -212,6 +215,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
     e.ancla,
     e.abierto,
     e.hablando,
+    e.cantando ?? null,
     e.silbando ?? false,
     ayudantes,
     chispas,
@@ -242,6 +246,7 @@ export function escenaMando(e: EscenaEntrada): Escena {
         t,
         open: e.abierto,
         talk: e.hablando,
+        sing: e.cantando,
         whistle: e.silbando,
         blink: t % 48 < 2,
         chispas: e.chispas ?? true,

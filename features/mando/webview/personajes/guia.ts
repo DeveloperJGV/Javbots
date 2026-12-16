@@ -10,6 +10,7 @@ import {
   TUBO,
   TUBO_ABIERTO,
 } from '../constants.js';
+import type { BocaCanto, Canto } from './canta.js';
 import { hash, Lienzo } from './lienzo.js';
 
 /**
@@ -60,6 +61,23 @@ export const FACE_OPEN: Readonly<Record<number, string>> = {
 export const FACE_W = 24;
 /** La boca en la cara: a media anchura, en la orilla de arriba de su fila. */
 const BOCA = { x: 12, y: 16 };
+/** Las bocas de cantar, desde la fila de la boca (6 de ancho; un punto deja la piel; D son los dientes). */
+const BOCAS: Readonly<Record<BocaCanto, readonly string[]>> = {
+  cerrada: ['.MMMM.'],
+  chica: ['.MMMM.', '..MM..'],
+  media: ['.MMMM.', '.MddM.', '..MM..'],
+  abierta: ['MMMMMM', 'MDDDDM', 'MddddM', '.MMMM.'],
+  abiertaVibra: ['MMMMMM', 'MDDDDM', '.MMMM.'],
+  redonda: ['..MM..', '.MddM.', '..MM..'],
+  redondaGrande: ['.MMMM.', 'MddddM', 'MddddM', '.MMMM.'],
+  redondaVibra: ['.MMMM.', 'MddddM', '.MMMM.'],
+};
+const BOCAS_X = 9;
+/** Las cejas levantadas, sobre los lentes, al sostener una nota. */
+const CEJAS = { fila: 8, dibujo: 'AAAAAsddddSSSSddddsAAAAA' };
+/** Las partes de la cara que se mueven por su lado al cantar: hasta qué fila llega el afro y cuál es el cuello. */
+const FILA_AFRO = 7;
+const FILA_CUELLO = 20;
 /** La nota del silbido: dónde nace en la cara, cuántos cuadros vuela y cada cuántos sale otra. */
 const NOTA_SILBIDO = { x: 14, y: 14, vuelo: 10, cuadros: 14 };
 
@@ -71,6 +89,8 @@ export interface GuiaEstado {
   open?: boolean;
   /** Mueve la boca. */
   talk?: boolean;
+  /** Canta (si además habla, gana hablar). */
+  sing?: Canto | null;
   /** Silba: boca chiquita y una nota que sale flotando. */
   whistle?: boolean;
   /** Parpadeo (solo se nota con los ojos a la vista). */
@@ -90,6 +110,7 @@ function faceAt(r: number, c: number): string {
 
 /** La cara (24 x 24) con su esquina en (x, y). */
 export function drawFace(c: Lienzo, x: number, y: number, T: TonoTubo, st: GuiaEstado): void {
+  const canto = st.talk ? null : (st.sing ?? null);
   for (let r = 0; r < FACE.length; r++) {
     let row = FACE[r];
     if (st.open && FACE_OPEN[r]) row = FACE_OPEN[r];
@@ -98,7 +119,10 @@ export function drawFace(c: Lienzo, x: number, y: number, T: TonoTubo, st: GuiaE
     if (st.talk && r === 17 && (st.t >> 1) & 1) row = '.....sSSSSMMMMSSSSs.....';
     if (st.whistle && !st.talk && r === 16) row = row.replace(/M+/, (m) => silbido(m.length, 'MM'));
     if (st.whistle && !st.talk && r === 17 && (st.t >> 2) & 1) row = '.....sSSSSSMMSSSSSs.....';
-    if (st.blink && st.open && r === 11) row = row.replace(/E/g, 'S');
+    if (canto) row = filaCantando(row, r, canto, !!st.open);
+    if ((st.blink || canto?.sostiene) && st.open && (r === 11 || (canto?.sostiene && r === 12)))
+      row = row.replace(/[Ee]/g, r === 11 ? 'S' : 'd');
+    const [dx, dy] = canto ? corrimiento(r, canto) : [0, 0];
     for (let i = 0; i < FACE_W; i++) {
       const ch = row[i];
       if (ch === '.') continue;
@@ -117,13 +141,36 @@ export function drawFace(c: Lienzo, x: number, y: number, T: TonoTubo, st: GuiaE
       else if (ch === 'g') col = (st.t >> 3) % 6 === 0 ? T.core : GUIA_BRILLO;
       else if (ch === 'M') col = T.dark;
       else if (ch === 'd') col = T.deep;
+      else if (ch === 'D') col = T.core;
       else if (ch === 'E') col = T.deep;
       else if (ch === 'e') col = GUIA_OJO;
       else if (ch === 'C') col = i === 0 || i === 23 || r === 21 ? T.light : T.dark;
-      c.p(x + i, y + r, col);
+      c.p(x + i + dx, y + r + dy, col);
+      // Con la cabeza en alto, el cuello se estira para no despegarse
+      if (dy < 0 && r === FILA_CUELLO) c.p(x + i, y + r, col);
     }
   }
   if (st.whistle && !st.talk) drawNota(c, x, y, T, st.t);
+}
+
+/** Una fila de la cara al cantar: la boca de ese momento y, al sostener la nota, las cejas arriba. */
+function filaCantando(row: string, r: number, canto: Canto, abierto: boolean): string {
+  if (canto.sostiene && !abierto && r === CEJAS.fila) return CEJAS.dibujo;
+  if (r < BOCA.y || r >= FILA_CUELLO) return row;
+  const boca = BOCAS[canto.boca][r - BOCA.y] ?? '......';
+  return [...row]
+    .map((ch, i) => {
+      const b = boca[i - BOCAS_X] ?? '.';
+      return b !== '.' ? b : ch === 'M' ? 'S' : ch;
+    })
+    .join('');
+}
+
+/** Cuánto se corre una fila de la cara al cantar: el afro se mece más que la cara, y los hombros suben al golpe. */
+function corrimiento(r: number, canto: Canto): [number, number] {
+  if (r > FILA_CUELLO) return [0, canto.golpe ? -1 : 0];
+  const dx = r <= FILA_AFRO ? canto.mece : Math.sign(canto.mece);
+  return [dx, canto.sostiene ? -1 : 0];
 }
 
 /** La boca de silbar: `boca` al centro de un hueco de `n` pixeles de piel. */

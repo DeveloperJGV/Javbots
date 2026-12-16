@@ -26,6 +26,27 @@ describe('de dónde sale la letra en el HQ', () => {
       expect(sprite[GUIA_BOCA.y][GUIA_BOCA.x + dx].toLowerCase()).toBe(TUBO.dark.toLowerCase());
   });
 
+  it('cada boca del canto se dibuja distinta, y hablar le gana a cantar', () => {
+    const canto = { sostiene: false, mece: 0, golpe: false };
+    const bocas = [
+      'cerrada',
+      'chica',
+      'media',
+      'abierta',
+      'abiertaVibra',
+      'redonda',
+      'redondaGrande',
+      'redondaVibra',
+    ] as const;
+    const dibujos = bocas.map((boca) =>
+      JSON.stringify(guiaSprite({ t: 0, sing: { ...canto, boca } })),
+    );
+    expect(new Set(dibujos).size).toBe(bocas.length);
+    expect(guiaSprite({ t: 2, talk: true, sing: { ...canto, boca: 'abierta' } })).toEqual(
+      guiaSprite({ t: 2, talk: true }),
+    );
+  });
+
   it('sigue al guía, con y sin el Puente', () => {
     enPiso('mando');
     for (const puente of [null, { x: 32, y: 48 }]) {
