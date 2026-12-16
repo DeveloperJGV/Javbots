@@ -15,7 +15,8 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   Al tocarlos se abre la lista, con filtro por categoría, ficha y lo del mes. Solo lee el respaldo de la app en
   `~/.pixel-agents/humo/` (el formato está en `features/humo/README.md`); sin él, todo aparece vacío.
 - **El cielo del mes.** El telescopio dibuja una constelación con una estrella por registro, los foquitos prenden según
-  los del mes, y con 5 estrellas pasa una fugaz.
+  los del mes, y con 5 estrellas pasa una fugaz
+  (si el panel está abierto, espera a que lo cierres).
 - **Rincones en la azotea.** Los dos ayudantes tienen su percha y su estación de carga para cuando suben, y los perritos,
   sus camas y su casita.
 - **Tu personaje ya se sienta.** Se le bloqueaba el asiento y nunca llegaba a los sillones al tomar un descanso.

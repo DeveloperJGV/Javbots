@@ -42,6 +42,15 @@ export interface LeisureSpot {
   seatUid: string | null;
   /** The piece a spot belongs to, when it isn't a chair (the bed a sleeper gets into, a hammock). */
   piece?: { uid: string; col: number; row: number; type: string };
+  /** Lies back there: where its middle goes, from the tile's anchor (sprite px). */
+  lying?: { x: number; y: number };
+}
+
+/** Where someone settles in a piece that isn't a chair. */
+export interface RestPlace {
+  dCol: number;
+  dRow: number;
+  lying?: LeisureSpot['lying'];
 }
 
 export interface LeisureState {
@@ -71,7 +80,7 @@ export interface LeisureActivityDef {
   /** Sit on one of these chairs… */
   seats?: readonly SeatSource[];
   /** …or settle into one of these (not a chair: nobody is seated there by default), at this tile of the piece… */
-  restIn?: Readonly<Record<string, { dCol: number; dRow: number }>>;
+  restIn?: Readonly<Record<string, RestPlace>>;
   /** …or stand next to one of these. */
   standBy?: readonly string[];
   /** Walk from one `standBy` piece to the next instead of staying at one. */
@@ -120,7 +129,10 @@ export const LEISURE_ACTIVITIES: Readonly<Record<BuiltinLeisure, LeisureActivity
   roofRest: {
     label: 'Descansando en la azotea',
     pose: 'still',
-    restIn: { JARDIN_LOUNGER: { dCol: 0, dRow: 1 }, AZOTEA_HAMACA: { dCol: 1, dRow: 1 } },
+    restIn: {
+      JARDIN_LOUNGER: { dCol: 0, dRow: 1, lying: { x: 8, y: -12 } },
+      AZOTEA_HAMACA: { dCol: 1, dRow: 1 },
+    },
   },
   roofSofa: {
     label: 'En la sala de la azotea',
@@ -190,6 +202,11 @@ export function atLeisureStop(ch: Character): boolean {
 /** Pose to draw while at the spot, or null when not there. */
 export function leisurePose(ch: Character): LeisurePose | null {
   return ch.leisure && atLeisureStop(ch) ? leisureDef(ch.leisure.activity).pose : null;
+}
+
+/** Where the middle of someone lying back goes, or null when it isn't lying back. */
+export function lyingAt(ch: Character): { x: number; y: number } | null {
+  return atLeisureStop(ch) ? (leisureStop(ch)?.lying ?? null) : null;
 }
 
 /** Arrive at the stop: face it, and sit down (or play standing) when the activity says so. */
@@ -313,6 +330,7 @@ export function findLeisureSpots(
           // Like a chair's: that tile opens up for whoever rests there, and they draw seated
           seatUid: `${uid}:rest`,
           piece: { uid, col: item.col, row: item.row, type },
+          lying: at.lying,
         },
       ]);
     }

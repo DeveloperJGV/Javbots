@@ -21,8 +21,8 @@ prenderlo vuelve a entrar.
   enfrente. Sin esa pieza (otra pieza `ELEVATOR*`, o ninguna) aparece como antes: frente a ella o en la loseta
   caminable más cercana a la esquina superior izquierda, con un desvanecido corto.
 - **Pasea y descansa:** camina por el piso y toma los mismos ratos libres que un agente que terminó su turno,
-  sin quitarle el lugar a nadie. En la azotea tiene además los suyos (`OWNER_LEISURE`): el camastro, la hamaca y la
-  sala.
+  sin quitarle el lugar a nadie. En la azotea tiene además los suyos (`OWNER_LEISURE`): el camastro
+  (acostado: el mismo dibujo girado, `getLyingSprite`), la hamaca y la sala.
 - **Va al mueble que abres:** si un panel se abre justo después de un clic en la oficina, camina a la loseta libre
   más cercana a ese punto (de preferencia enfrente) y se queda mirándolo mientras haya un panel abierto. Al
   cerrarlo vuelve a pasear.

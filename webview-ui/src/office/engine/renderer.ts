@@ -58,7 +58,7 @@ import { renderParticles } from '../effects/particleRender.js';
 import type { ParticleSystem } from '../effects/particles.js';
 import { renderShadows } from '../effects/shadowRender.js';
 import { getColorizedFloorSprite, hasFloorSprites, WALL_COLOR } from '../floorTiles.js';
-import { leisurePose } from '../leisure/leisure.js';
+import { leisurePose, lyingAt } from '../leisure/leisure.js';
 import { ownerEmoteFrame } from '../owner/ownerEmotes.js';
 import type { DiscoLight, PartyBounds } from '../party/party.js';
 import { hopOffsetPx } from '../party/party.js';
@@ -70,7 +70,7 @@ import {
   hasCarpetSprites,
 } from '../sprites/carpetTiles.js';
 import { getPetSprites } from '../sprites/petSpriteData.js';
-import { getCachedSprite, getOutlineSprite } from '../sprites/spriteCache.js';
+import { getCachedSprite, getLyingSprite, getOutlineSprite } from '../sprites/spriteCache.js';
 import {
   bossSheet,
   BUBBLE_ATTENTION_SPRITES,
@@ -428,7 +428,10 @@ export function renderScene(
     const sheet = ch.isSubagent || ch.isOwner ? ch.palette : bossSheet(ch.palette);
     const sprites = getCharacterSprites(sheet, ch.hueShift);
     // The owner playing an emote draws its frame instead (bottom-center anchored like any frame)
-    const spriteData = (ch.isOwner ? ownerEmoteFrame(ch) : null) ?? getCharacterSprite(ch, sprites);
+    const frame = (ch.isOwner ? ownerEmoteFrame(ch) : null) ?? getCharacterSprite(ch, sprites);
+    // On a lounger: the same frame, leaning back
+    const lying = lyingAt(ch);
+    const spriteData = lying ? getLyingSprite(frame) : frame;
     // Sub-agents (interns) draw smaller, at the next whole zoom level down so
     // they stay pixel-perfect. Positions still use the office zoom.
     const charZoom = ch.isSubagent ? Math.max(1, Math.round(zoom * SUBAGENT_SCALE)) : zoom;
@@ -436,10 +439,12 @@ export function renderScene(
     // Sitting offset: shift character down when seated so they visually sit in the chair
     const sittingOffset = sittingDropPx(ch);
     // Anchor at bottom-center of character — round to integer device pixels
-    const drawX = Math.round(offsetX + ch.x * zoom - cached.width / 2);
+    const drawX = Math.round(offsetX + (ch.x + (lying?.x ?? 0)) * zoom - cached.width / 2);
     // Cheering / dancing (Fase 5.5): the sprite hops, the shadow stays on the floor
     const hop = hopOffsetPx(ch);
-    const drawY = Math.round(offsetY + (ch.y + sittingOffset - hop) * zoom - cached.height);
+    const drawY = lying
+      ? Math.round(offsetY + (ch.y + lying.y - hop) * zoom - cached.height / 2)
+      : Math.round(offsetY + (ch.y + sittingOffset - hop) * zoom - cached.height);
 
     // Sort characters by bottom of their tile (not center) so they render
     // in front of same-row furniture (e.g. chairs) but behind furniture

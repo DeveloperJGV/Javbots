@@ -19,6 +19,7 @@ import {
   INTERN_LEISURE,
   leisureStop,
 } from '../src/office/leisure/leisure.js';
+import { getLyingSprite } from '../src/office/sprites/spriteCache.js';
 import type { OfficeLayout, PlacedFurniture } from '../src/office/types.js';
 import { CharacterState, Direction, TileType } from '../src/office/types.js';
 
@@ -289,4 +290,27 @@ test('the rooftop: the lounger and the hammock hold one each, without becoming c
     ['puf'],
   );
   assert.deepEqual([...os.seats.keys()], ['puf'], 'nobody gets the hammock as a desk');
+  assert.deepEqual(
+    spots('roofRest').map((s) => !!s.lying),
+    [true, false],
+    'lies back on the lounger only: the hammock already hides the legs',
+  );
+});
+
+test('lying back is the same sprite leaning, head up to the right', () => {
+  const tall = Array.from({ length: 20 }, (_, r) =>
+    new Array<string>(8).fill(r < 8 ? '#head' : '#feet'),
+  );
+  const lying = getLyingSprite(tall);
+  assert.equal(lying.length, lying[0].length, 'square');
+  const middle = (color: string) => {
+    const at = lying.flatMap((row, y) => row.flatMap((c, x) => (c === color ? [{ x, y }] : [])));
+    return {
+      x: at.reduce((n, p) => n + p.x, 0) / at.length,
+      y: at.reduce((n, p) => n + p.y, 0) / at.length,
+    };
+  };
+  assert.ok(middle('#head').x > middle('#feet').x);
+  assert.ok(middle('#head').y < middle('#feet').y);
+  assert.equal(getLyingSprite(tall), lying, 'made once');
 });

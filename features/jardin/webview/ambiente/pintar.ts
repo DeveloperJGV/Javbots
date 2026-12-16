@@ -271,6 +271,8 @@ const BOCAS: Readonly<Record<string, { x: number; y: number; humo: Humo }>> = {
 
 /** Dónde sale el humo de quien descansa en el camastro o la hamaca, desde sus pies (pixeles). */
 const FUMA = { x: 4, y: -9 };
+/** Y si está acostado (el camastro), desde su centro: ahí queda la boca. */
+const FUMA_ACOSTADO = { x: 3, y: -2 };
 /** Que su humo no salga igual que el de ningún mueble. */
 const FUMA_SEMILLA = 977;
 
@@ -290,7 +292,10 @@ export function bocanadas(
   });
   for (const p of paseantes) {
     if (p.leisure?.activity !== LeisureActivity.ROOF_REST || !p.leisure.arrived) continue;
-    const punto = { x: p.x + FUMA.x, y: p.y + FUMA.y };
+    const acostado = p.leisure.stops?.[0]?.lying;
+    const punto = acostado
+      ? { x: p.x + acostado.x + FUMA_ACOSTADO.x, y: p.y + acostado.y + FUMA_ACOSTADO.y }
+      : { x: p.x + FUMA.x, y: p.y + FUMA.y };
     out.push({ fuego: false, nube: humo(punto, AZ_HUMO.fumador, t, FUMA_SEMILLA) });
   }
   return out;

@@ -197,6 +197,11 @@ describe('lo que se mueve en la azotea', () => {
     ];
     expect(bocanadas(muebles, gente('roofRest', true), 20)).toHaveLength(solos.length + 1);
     expect(bocanadas(muebles, gente('roofRest', false), 20)).toHaveLength(solos.length);
+    const [p] = gente('roofRest', true);
+    const enCamastro = { ...p, leisure: { ...p.leisure, stops: [{ lying: { x: 8, y: -12 } }] } };
+    const boca = (g: typeof p) =>
+      [...bocanadas(muebles, [g], 20)[solos.length].nube].sort((a, b) => a.k - b.k)[0];
+    expect(boca(enCamastro).x).toBeGreaterThan(boca(p).x); // recostado, la cabeza queda a la derecha
     expect(bocanadas(muebles, gente('roofSofa', true), 20)).toHaveLength(solos.length);
   });
 

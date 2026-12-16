@@ -45,6 +45,30 @@ export function getOutlineSprite(sprite: SpriteData): SpriteData {
   return outline;
 }
 
+// ── Lying back ────────────────────────────────────────────────
+
+const lyingCache = new WeakMap<SpriteData, SpriteData>();
+
+/** The same sprite leaning back 45° (head up to the right), on a square grid around its middle. */
+export function getLyingSprite(sprite: SpriteData): SpriteData {
+  const cached = lyingCache.get(sprite);
+  if (cached) return cached;
+
+  const rows = sprite.length;
+  const cols = sprite[0].length;
+  const size = Math.ceil((rows + cols) * Math.SQRT1_2);
+  const mid = (size - 1) / 2;
+  const lying = Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => {
+      const x = (c - mid) * Math.SQRT1_2;
+      const y = (r - mid) * Math.SQRT1_2;
+      return sprite[Math.round((rows - 1) / 2 - x + y)]?.[Math.round((cols - 1) / 2 + x + y)] ?? '';
+    }),
+  );
+  lyingCache.set(sprite, lying);
+  return lying;
+}
+
 export function getCachedSprite(sprite: SpriteData, zoom: number): HTMLCanvasElement {
   let cache = zoomCaches.get(zoom);
   if (!cache) {

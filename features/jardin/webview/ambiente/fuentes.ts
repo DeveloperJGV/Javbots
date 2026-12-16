@@ -313,7 +313,11 @@ export interface Paseante {
   x: number;
   y: number;
   /** Su rato libre (office/leisure), si es alguien de la oficina. */
-  leisure?: { activity: string; arrived: boolean } | null;
+  leisure?: {
+    activity: string;
+    arrived: boolean;
+    stops?: readonly { lying?: { x: number; y: number } }[];
+  } | null;
 }
 
 /**
