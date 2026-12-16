@@ -1,4 +1,6 @@
 import { hexToRgb, type Rgb } from '../../../../webview-ui/src/office/effects/dayNight.js';
+import { COLOR_CIELO } from '../../../humo/webview/constants.js';
+import type { Constelacion } from '../../../humo/webview/constelacion.js';
 import { AZ_CIELO, AZ_CONSTELACIONES, skyCss } from '../constants.js';
 import { seeded } from './azar.js';
 
@@ -68,6 +70,7 @@ const LINEA = hexToRgb(AZ_CIELO.linea);
 const HALO = hexToRgb(AZ_CIELO.haloLuna);
 const NUBE = hexToRgb(AZ_CIELO.nube);
 const ROJA = hexToRgb(AZ_CIELO.haloAntena);
+const MEJOR = hexToRgb(COLOR_CIELO.mejor);
 let guardadas: Capas | null = null;
 
 /** Un resplandor redondo en escalones, como el resto del arte. */
@@ -88,9 +91,13 @@ function halo(
 }
 
 /** Lo que no se mueve del cielo, dibujado una sola vez: el polvo, las líneas y el halo de la luna. */
-let fijo: { capas: Capas; lienzo: HTMLCanvasElement } | null = null;
-function lienzoFijo(c: Capas, luna: { x: number; y: number }): HTMLCanvasElement {
-  if (fijo?.capas === c) return fijo.lienzo;
+let fijo: { capas: Capas; lienzo: HTMLCanvasElement; conLineas: boolean } | null = null;
+function lienzoFijo(
+  c: Capas,
+  luna: { x: number; y: number },
+  conLineas: boolean,
+): HTMLCanvasElement {
+  if (fijo?.capas === c && fijo.conLineas === conLineas) return fijo.lienzo;
   const lienzo = document.createElement('canvas');
   lienzo.width = c.ancho;
   lienzo.height = c.alto;
@@ -101,10 +108,39 @@ function lienzoFijo(c: Capas, luna: { x: number; y: number }): HTMLCanvasElement
     px(p.x, p.y, 1, 1);
   }
   ctx.fillStyle = skyCss(LINEA, AZ_CIELO.lineaAlfa);
-  for (const q of c.constelaciones) for (const [x, y] of q.lineas) px(x, y, 1, 1);
+  if (conLineas) for (const q of c.constelaciones) for (const [x, y] of q.lineas) px(x, y, 1, 1);
   halo(ctx, px, luna, [9, 13, 18, 25], HALO, 0.055);
-  fijo = { capas: c, lienzo };
+  fijo = { capas: c, lienzo, conLineas };
   return lienzo;
+}
+
+/** La constelación del mes: más brillo, y brazos más largos, con más estrellas. */
+function pintarMes(
+  ctx: CanvasRenderingContext2D,
+  px: Pinta,
+  { estrellas }: Constelacion,
+  t: number,
+  k: number,
+): void {
+  ctx.fillStyle = skyCss(LINEA, AZ_CIELO.lineaAlfa * k);
+  for (let i = 1; i < estrellas.length; i++) {
+    const a = estrellas[i - 1];
+    const b = estrellas[i];
+    for (const [x, y] of punteada([a.x, a.y], [b.x, b.y])) px(x, y, 1, 1);
+  }
+  estrellas.forEach(({ x, y, brillo }, i) => {
+    const late = 0.85 + 0.15 * Math.sin(t * 0.9 + i * 2);
+    const fuerza = k * late * (0.45 + 0.11 * brillo);
+    const brazo = brillo >= 5 ? 3 : brillo >= 3 ? 2 : brillo >= 1 ? 1 : 0;
+    ctx.fillStyle = skyCss(brillo === 5 ? MEJOR : TONOS[0], fuerza * 0.4);
+    if (brazo) {
+      px(x - brazo, y, brazo * 2 + 1, 1);
+      px(x, y - brazo, 1, brazo * 2 + 1);
+    }
+    if (brillo >= 4) px(x - 1, y - 1, 3, 3);
+    ctx.fillStyle = skyCss(brillo === 5 ? MEJOR : TONOS[0], fuerza);
+    px(x, y, 1, 1);
+  });
 }
 
 /** Detrás de las estrellas de siempre y de la luna. `k` es qué tan de noche es (0 a 1). */
@@ -117,19 +153,21 @@ export function fondoNoche(
   luna: { x: number; y: number },
   t: number,
   k: number,
+  mes: Constelacion | null = null,
 ): void {
   if (guardadas?.ancho !== ancho || guardadas.alto !== alto) guardadas = capasCielo(ancho, alto);
   const c = guardadas;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = k;
-  ctx.drawImage(lienzoFijo(c, luna), en.x, en.y, ancho * en.zoom, alto * en.zoom);
+  ctx.drawImage(lienzoFijo(c, luna, !mes), en.x, en.y, ancho * en.zoom, alto * en.zoom);
   ctx.restore();
   for (const s of c.chicas) {
     const b = 0.45 + 0.3 * Math.sin((t / s.sec) * 6.283 + s.fase);
     ctx.fillStyle = skyCss(TONOS[s.tono], k * b);
     px(s.x, s.y, 1, 1);
   }
+  if (mes) return pintarMes(ctx, px, mes, t, k);
   for (const q of c.constelaciones)
     q.estrellas.forEach(([x, y], i) => {
       const b = 0.85 + 0.15 * Math.sin(t * 0.9 + i * 2);

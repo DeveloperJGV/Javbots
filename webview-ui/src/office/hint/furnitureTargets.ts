@@ -16,6 +16,8 @@ import { FRASCO_CORCHO, FRASCO_CUENTA } from '../../../../features/frasco/webvie
 import { frascoStore } from '../../../../features/frasco/webview/frascoStore.js';
 import { freelanceStore } from '../../../../features/freelance/webview/freelanceStore.js';
 import { githubStore } from '../../../../features/github/webview/githubStore.js';
+import { HUMO_LETRERITO, HUMO_PIEZAS } from '../../../../features/humo/webview/constants.js';
+import { humoStore } from '../../../../features/humo/webview/humoStore.js';
 import { JARDIN_PANEL_SECTION } from '../../../../features/jardin/webview/constants.js';
 import { jardinStore, plantOfFurniture } from '../../../../features/jardin/webview/jardinStore.js';
 import { librosStore } from '../../../../features/libros/webview/librosStore.js';
@@ -109,6 +111,10 @@ export function furnitureTargetAt(
   // Roof garden (features/jardin): the control screen, the shed, or a plant's own furniture.
   const jardin = os.jardinFurnitureAt(worldX, worldY);
   if (jardin !== null) return target(jardinHint(jardin), () => jardinStore.openFor(jardin));
+  // The lounge's log on the roof (features/humo): the clothesline, the jars or the telescope.
+  const humo = os.humoFurnitureAt(worldX, worldY);
+  if (humo !== null)
+    return target(HUMO_LETRERITO[HUMO_PIEZAS[humo.split(':')[0]]], () => humoStore.openFor(humo));
 
   // Personality screen of the freelance room (features/perfil).
   if (os.isPerfilAt(worldX, worldY)) return target(HINT_LABELS.perfil, () => perfilStore.open());

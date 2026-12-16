@@ -65,6 +65,9 @@ const M = [
   ['jardin-pomodoro-arena', 'POMODORO_HOURGLASS_BIG', 19, 3, 1, 2],
   // El letrero de neón va en el cielo, parado sobre el pretil
   ['jardin-letrero', 'AZOTEA_LETRERO', 22, -2, 9, 2],
+  // La bitácora, en la barda: postales y frasquitos
+  ['jardin-tendedero', 'AZOTEA_TENDEDERO', 25, 0, 5, 2],
+  ['jardin-frasquitos', 'AZOTEA_FRASQUITOS', 33, 0, 3, 2],
   ['jardin-pergola', 'JARDIN_PERGOLA', 24, 3, 4, 3],
   ['jardin-tinaco', 'AZOTEA_TINACO', 30, 3, 2, 2],
   ['jardin-reproductor', 'JUKEBOX_CLASSIC', 33, 3, 2, 2],

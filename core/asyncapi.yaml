@@ -143,6 +143,8 @@ components:
         - $ref: '#/components/schemas/AgendaStatus'
         # Roof garden (feature: features/jardin)
         - $ref: '#/components/schemas/JardinStatus'
+        # Log of the roof's lounge (feature: features/humo)
+        - $ref: '#/components/schemas/HumoStatus'
         # Pomodoro on the roof (feature: features/pomodoro)
         - $ref: '#/components/schemas/PomodoroStatus'
         # Date jar (feature: features/frasco)
@@ -242,6 +244,8 @@ components:
         - $ref: '#/components/schemas/DeleteJardinSupply'
         - $ref: '#/components/schemas/ResolveJardinInbox'
         - $ref: '#/components/schemas/RemoveJardinPhoto'
+        # Log of the roof's lounge (feature: features/humo)
+        - $ref: '#/components/schemas/RefreshHumo'
         # Pomodoro on the roof (feature: features/pomodoro)
         - $ref: '#/components/schemas/StartPomodoro'
         - $ref: '#/components/schemas/PausePomodoro'
@@ -2096,6 +2100,116 @@ components:
           $ref: '#/components/schemas/AgendaPlanPrefs'
         reset:
           type: boolean
+
+    # ── Log of the roof's lounge (feature: features/humo) ──────────
+
+    HumoStatus:
+      description: >-
+        The log of the roof's lounge («Humo y Estrellas»), read from the app's
+        backup in ~/.pixel-agents/humo/ and never written: its records, newest
+        first, and their categories. `vacio` when there is no backup, `error`
+        when it can't be read. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type, state, records, categories, skipped]
+      properties:
+        type:
+          const: humoStatus
+        state:
+          $ref: '#/components/schemas/HumoState'
+        error:
+          type: string
+          description: Why it can't be read, for the person (state `error` only).
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/HumoRecord'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/HumoCategory'
+        skipped:
+          type: integer
+          description: Records of the backup that could not be read.
+
+    HumoState:
+      type: string
+      enum: [vacio, error, listo]
+
+    HumoIcon:
+      type: string
+      enum: [hoja, nube, flama, gota, taco, generico]
+
+    HumoCategory:
+      type: object
+      additionalProperties: false
+      required: [id, name, icon]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        icon:
+          $ref: '#/components/schemas/HumoIcon'
+
+    HumoDetail:
+      type: object
+      additionalProperties: false
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+
+    HumoRecord:
+      type: object
+      additionalProperties: false
+      required: [id, name, category, at, jar, details]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          description: Id of a category.
+        at:
+          type: integer
+          description: When, in milliseconds since the epoch.
+        jar:
+          type: boolean
+          description: Kept in a jar (420 flower and tobacco); the rest are postcards.
+        brand:
+          type: string
+        priceCents:
+          type: integer
+          description: Price in cents of a Mexican peso.
+        pricePerGramCents:
+          type: integer
+        stars:
+          type: integer
+          description: 1 to 5.
+        review:
+          type: string
+        photo:
+          type: string
+          description: File name under ~/.pixel-agents/humo/fotos/ (served at /api/humo/fotos/<name>).
+        place:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/HumoDetail'
+
+    RefreshHumo:
+      description: Read the log's backup again. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          const: refreshHumo
 
     # ── Roof garden (feature: features/jardin) ─────────────────────
 

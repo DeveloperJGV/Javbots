@@ -7,6 +7,8 @@ import {
 import { getDayNightMode } from '../../../webview-ui/src/office/effects/effectsSettings.js';
 import type { FurnitureInstance } from '../../../webview-ui/src/office/types.js';
 import { TILE_SIZE, TileType } from '../../../webview-ui/src/office/types.js';
+import { HUMO_TELESCOPIO } from '../../humo/webview/constants.js';
+import { constelacionDelCielo } from '../../humo/webview/constelacion.js';
 import { seeded } from './ambiente/azar.js';
 import { fondoNoche, haloAntena, nubesNoche } from './ambiente/cieloNoche.js';
 import {
@@ -139,6 +141,12 @@ export interface ShootingStar {
   y: number;
 }
 
+let fugazPedida = false;
+/** Una estrella fugaz en cuanto sea de noche en la azotea (features/humo: llegó algo de 5 estrellas). */
+export const pedirFugaz = (): void => {
+  fugazPedida = true;
+};
+
 /** When the next shooting star falls, and the one falling now. Kept between frames. */
 export class ShootingStars {
   private nextAt: number | null = null;
@@ -146,6 +154,11 @@ export class ShootingStars {
   private readonly rnd: () => number;
   constructor(rnd: () => number = Math.random) {
     this.rnd = rnd;
+  }
+
+  /** One more falls on the next dark frame. */
+  soon(): void {
+    this.nextAt = 0;
   }
 
   private wait(min: number, max: number): number {
@@ -233,6 +246,8 @@ export function renderRoofSky(
     sceneCache = skyScene(width, height);
   const scene = sceneCache;
   const night = clamp01(ambient.lights);
+  // El telescopio enseña la constelación del mes (features/humo); sin él o sin registros, van las de siempre
+  const conTelescopio = furniture.some((f) => f.type?.split(':')[0] === HUMO_TELESCOPIO);
   const px = (x: number, y: number, w: number, h: number) =>
     ctx.fillRect(
       offsetX + Math.round(x) * zoom,
@@ -256,7 +271,17 @@ export function renderRoofSky(
   const starAlpha = clamp01((night - SKY_STARS_FROM_NIGHT) / (1 - SKY_STARS_FROM_NIGHT));
   if (starAlpha > 0) {
     const at = { x: offsetX, y: offsetY, zoom };
-    fondoNoche(ctx, px, at, width, height, scene.moon, t, starAlpha);
+    fondoNoche(
+      ctx,
+      px,
+      at,
+      width,
+      height,
+      scene.moon,
+      t,
+      starAlpha,
+      conTelescopio ? constelacionDelCielo() : null,
+    );
     for (const s of scene.stars) {
       const breath =
         s.kind === 0 ? 0.5 : 0.75 + 0.25 * Math.sin((t / s.period) * Math.PI * 2 + s.phase);
@@ -293,7 +318,11 @@ export function renderRoofSky(
       px(cx + 2, cy + 3, 10, 1);
     }
   }
-  // Shooting star, now and then at night
+  // Shooting star, now and then at night (and when the log got a 5-star record: only where the telescope is)
+  if (fugazPedida && conTelescopio && night >= SHOOTING_STAR_FROM_NIGHT) {
+    fugazPedida = false;
+    shooting.soon();
+  }
   const star = shooting.update(now, night, width, height);
   if (star) {
     const k = (now - star.start) / 1000;

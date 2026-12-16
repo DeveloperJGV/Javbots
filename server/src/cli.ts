@@ -50,6 +50,7 @@ import { createGithubFeature } from '../../features/github/server/githubFeature.
 import { createGoogleFeature } from '../../features/google/server/googleFeature.js';
 import { conLecturaCompartida } from '../../features/google/server/lecturaCompartida.js';
 import { createHerdrFeature } from '../../features/herdr/server/herdrFeature.js';
+import { createHumoFeature } from '../../features/humo/server/humoFeature.js';
 import { JARDIN_FLOOR_LAYOUT_FILE } from '../../features/jardin/server/constants.js';
 import { createJardinFeature } from '../../features/jardin/server/jardinFeature.js';
 import { createLibrosFeature } from '../../features/libros/server/librosFeature.js';
@@ -475,6 +476,8 @@ async function main(): Promise<void> {
         floorLayout: () =>
           readLayoutFile(path.join(distRoot, 'jardin', 'planos', JARDIN_FLOOR_LAYOUT_FILE)),
       }),
+      // Optional feature: the log of the roof's lounge, read only from the app's backup (features/humo).
+      createHumoFeature({ officeToken: () => currentConfig?.token ?? null }),
       // Optional feature: the date jar, its ideas, dates and important days, with notices at a set hour
       // (features/frasco).
       createFrascoFeature({

@@ -15,6 +15,7 @@ import {
   TILE_SIZE,
   type TileType,
 } from '../../../../webview-ui/src/office/types.js';
+import { registrosDelMes } from '../../../humo/webview/humoStore.js';
 import { LUCES } from '../../../mando/webview/constants.js';
 import { type Animo, AnimoLuces, faseCompas } from '../../../mando/webview/luces/animo.js';
 import { mezcla } from '../../../mando/webview/luces/fuentes.js';
@@ -26,6 +27,7 @@ import {
   AZ_CHISPA,
   AZ_ESCALONES,
   AZ_FLAMA,
+  AZ_FOCO_APAGADO,
   AZ_HUMO,
   AZ_HUMO_COLOR,
   AZ_LUCIERNAGA,
@@ -36,7 +38,7 @@ import {
   AZ_SOMBRA_NUBE,
   skyCss,
 } from '../constants.js';
-import { encendidos, focos, titila } from './brillos.js';
+import { encendidos, focos, repartirFocos, titila } from './brillos.js';
 import { brilloDe, escenaAzotea, FUENTES, luzPareja, type Paseante, tipoBase } from './fuentes.js';
 import { letreroPrendido } from './letrero.js';
 import {
@@ -136,14 +138,22 @@ const BICHO = hexToRgb(AZ_LUCIERNAGA.color);
 const BICHO_HALO = hexToRgb(AZ_LUCIERNAGA.halo);
 const POLEN = hexToRgb(AZ_POLEN.color);
 
-/** Los focos de una guirnalda, cada uno con su resplandor y su titileo. */
-function pintarFocos(l: Lienzo, f: FurnitureInstance, color: Rgb, k: number, t: number, i: number) {
+/** Los focos de una guirnalda, cada uno con su resplandor y su titileo; los que pasan de `prendidos`, muy tenues. */
+function pintarFocos(
+  l: Lienzo,
+  f: FurnitureInstance,
+  color: Rgb,
+  k: number,
+  t: number,
+  i: number,
+  prendidos: number,
+) {
   const { ctx, px } = l;
   const w = f.sprite[0].length;
   focos(f.sprite).forEach((b, n) => {
     const x = f.x + (f.mirrored ? w - 1 - b.x : b.x);
     const y = f.y + b.y;
-    const v = k * titila(t, i * 20 + n);
+    const v = k * titila(t, i * 20 + n) * (n < prendidos ? 1 : AZ_FOCO_APAGADO);
     ctx.fillStyle = skyCss(color, 0.1 * v);
     px(x - 3, y - 2, 7, 5);
     px(x - 2, y - 3, 5, 7);
@@ -179,13 +189,15 @@ function pintarBrillos(
 ): void {
   const { ctx, zoom } = l;
   ctx.globalCompositeOperation = 'lighter';
+  const reparto = repartirFocos(muebles, registrosDelMes()?.length ?? null);
   const foco = entero(mezcla(FOCO, MORADA, AZ_MUSICA.focos * a.musica));
   muebles.forEach((f, i) => {
     const tipo = tipoBase(f.type);
     const q = FUENTES[tipo];
     if (!q) return;
     const k = brilloDe(q.vida, a, i) * noche;
-    if (tipo === 'AZOTEA_GUIRNALDA') return pintarFocos(l, f, foco, k, a.t, i);
+    if (tipo === 'AZOTEA_GUIRNALDA')
+      return pintarFocos(l, f, foco, k, a.t, i, reparto.de.get(f) ?? Infinity);
     if (tipo === 'AZOTEA_LETRERO') return pintarLetrero(l, f, k);
     if (!q.brilla) return;
     const m = encendidos(f.sprite, q.brilla[0], q.brilla[1]);
@@ -395,15 +407,16 @@ export function pintarAzotea(
     const escalon = Math.ceil(noche * AZ_ESCALONES) / AZ_ESCALONES;
     const suena = a.musica > 0.5 ? 1 : 0;
     const amanece = new Date().getHours() < 12;
+    const { parte } = repartirFocos(muebles, registrosDelMes()?.length ?? null);
     const encendidas = muebles.filter((f) => FUENTES[tipoBase(f.type)] && prendido(f)).length;
     const piso = {
       plano,
       base: luzPareja(ambiente, a.musica, amanece),
-      clave: `azotea|${escalon}|${amanece}|${suena}|${encendidas}`,
-      escena: () => escenaAzotea(muebles, a, noche, plano.ancho, paseantes.flat(), prendido),
+      clave: `azotea|${escalon}|${amanece}|${suena}|${encendidas}|${parte}`,
+      escena: () => escenaAzotea(muebles, a, noche, plano.ancho, paseantes.flat(), prendido, parte),
       quieta: () => {
         const fijo = { ...a, t: 0, latido: 0.35, musica: suena };
-        return escenaAzotea(muebles, fijo, escalon, plano.ancho, [], prendido);
+        return escenaAzotea(muebles, fijo, escalon, plano.ancho, [], prendido, parte);
       },
     };
     pintarPiso(ctx, piso, offsetX, offsetY, zoom);

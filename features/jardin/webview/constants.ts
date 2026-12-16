@@ -143,6 +143,10 @@ export const AZ_MUSICA = { piso: 0.16, focos: 0.22, latido: 0.45 } as const;
 export const AZ_ESCALONES = 6;
 /** Segundos por cambio del titileo de un foco, y qué tanto baja. */
 export const AZ_TITILA = { sec: 1.6, baja: 0.3 } as const;
+/** Lo que queda del brillo de un foco que no le toca prender (features/humo: uno por registro del mes). */
+export const AZ_FOCO_APAGADO = 0.12;
+/** Lo menos que alumbran las guirnaldas del lounge, aunque el mes lleve pocos registros. */
+export const AZ_FOCOS_MINIMO = 0.35;
 /** Segundos de una respiración del biorreactor. */
 export const AZ_RESPIRO_SEC = 5;
 /** El brillo chiquito que llevan las mascotas y las personas, para verlas caminar de noche. */
@@ -257,8 +261,8 @@ export const AZ_CONSTELACIONES = [
     ],
   },
   {
-    // Casiopea
-    x: 0.7,
+    // Casiopea, a la izquierda del letrero
+    x: 0.5,
     y: 6,
     estrellas: [
       [0, 0],

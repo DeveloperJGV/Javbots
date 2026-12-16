@@ -30,6 +30,8 @@ import { GithubNotice } from '../../features/github/webview/GithubNotice.js';
 import { GithubPanel } from '../../features/github/webview/GithubPanel.js';
 import { useGithub } from '../../features/github/webview/useGithub.js';
 import { useHerdrTabs } from '../../features/herdr/webview/useHerdrTabs.js';
+import { HumoPanel } from '../../features/humo/webview/HumoPanel.js';
+import { useHumo } from '../../features/humo/webview/useHumo.js';
 import { JardinPanel } from '../../features/jardin/webview/JardinPanel.js';
 import { useJardin } from '../../features/jardin/webview/useJardin.js';
 import { LibrosPanel } from '../../features/libros/webview/LibrosPanel.js';
@@ -130,6 +132,8 @@ function App() {
   useConcerts(transport);
   // Optional feature (features/jardin): the roof garden, sent once when the page opens
   useJardin(transport);
+  // Optional feature (features/humo): the log of the roof's lounge, read only
+  useHumo(transport);
   // Optional feature (features/pomodoro): the roof's timer, sent when the page opens (the wall clock needs it)
   usePomodoro(transport);
   // Optional feature (features/frasco): the date jar, sent when the page opens (the jar and the countdown need it)
@@ -765,6 +769,8 @@ function App() {
         <PlaylistPanel transport={transport} />
         {/* Optional feature (features/jardin): the roof garden, from its control screen, shed, tool rack or plaque */}
         <JardinPanel transport={transport} />
+        {/* Optional feature (features/humo): the lounge's log, from its clothesline, jars or telescope */}
+        <HumoPanel transport={transport} />
         {/* Optional feature (features/pomodoro): the timer, from the tomato clock or the hourglass on the roof */}
         <PomodoroPanel transport={transport} />
         {/* Optional feature (features/frasco): the date jar, from the jar, the cork board or the countdown */}

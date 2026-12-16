@@ -14,6 +14,7 @@ import {
 import type { LuzPareja } from '../../../mando/webview/luces/shader.js';
 import {
   AZ_AMANECER,
+  AZ_FOCOS_MINIMO,
   AZ_LUNA,
   AZ_LUNA_DESDE,
   AZ_LUZ,
@@ -45,14 +46,7 @@ const suave = (v: number) => {
 
 /** Cómo vive una luz: quieta, titila como foco o vela, respira, o sigue la música. */
 export type Vida =
-  | 'fija'
-  | 'titila'
-  | 'vela'
-  | 'fuego'
-  | 'respira'
-  | 'datos'
-  | 'musica'
-  | 'letrero';
+  'fija' | 'titila' | 'vela' | 'fuego' | 'respira' | 'datos' | 'musica' | 'letrero';
 export interface Fuente {
   color: keyof typeof AZ_LUZ;
   /** Su pie, en pixeles del sprite, y su altura. */
@@ -292,7 +286,10 @@ export interface Paseante {
   y: number;
 }
 
-/** Las luces de este instante. `prendido` dice si un mueble tiene pixeles encendidos. */
+/**
+ * Las luces de este instante. `prendido` dice si un mueble tiene pixeles encendidos y `focosPrendidos`, qué parte de
+ * los focos de las guirnaldas va prendida (features/humo).
+ */
 export function escenaAzotea(
   muebles: readonly FurnitureInstance[],
   a: Animo,
@@ -300,6 +297,7 @@ export function escenaAzotea(
   ancho: number,
   paseantes: readonly Paseante[] = [],
   prendido: (f: FurnitureInstance) => boolean = () => true,
+  focosPrendidos = 1,
 ): EscenaLuces {
   const luces: Luz[] = [];
   const tiras: TiraLuz[] = [];
@@ -319,7 +317,9 @@ export function escenaAzotea(
     const y = f.y + q.y;
     const tinte =
       q.vida === 'musica' ? mezcla(C[q.color], MORADA, AZ_MUSICA.focos * a.musica) : C[q.color];
-    const color = por(tinte, q.fuerza * noche * brilloDe(q.vida, a, i));
+    const menos =
+      tipoBase(f.type) === 'AZOTEA_GUIRNALDA' ? Math.max(AZ_FOCOS_MINIMO, focosPrendidos) : 1;
+    const color = por(tinte, q.fuerza * noche * menos * brilloDe(q.vida, a, i));
     if (q.largo)
       tiras.push({ x0: x - q.largo / 2, y0: y, x1: x + q.largo / 2, y1: y, radio: q.radio, color });
     else luces.push({ x, y, z: q.z ?? 0, radio: q.radio, color, sombra: false });

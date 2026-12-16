@@ -4112,6 +4112,18 @@
       "row": 1
     },
     {
+      "uid": "jardin-tendedero",
+      "type": "AZOTEA_TENDEDERO",
+      "col": 25,
+      "row": 3
+    },
+    {
+      "uid": "jardin-frasquitos",
+      "type": "AZOTEA_FRASQUITOS",
+      "col": 33,
+      "row": 3
+    },
+    {
       "uid": "jardin-pergola",
       "type": "JARDIN_PERGOLA",
       "col": 24,

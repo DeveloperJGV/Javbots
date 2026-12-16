@@ -1,5 +1,5 @@
 import { hexToRgb } from '../../../../webview-ui/src/office/effects/dayNight.js';
-import type { SpriteData } from '../../../../webview-ui/src/office/types.js';
+import type { FurnitureInstance, SpriteData } from '../../../../webview-ui/src/office/types.js';
 import { parpadeo } from '../../../mando/webview/luces/fuentes.js';
 import { AZ_TITILA } from '../constants.js';
 
@@ -70,4 +70,34 @@ export function focos(sprite: SpriteData): Foco[] {
 /** El brillo de un foco: cada uno a su paso, y apenas. Nunca se apaga del todo. */
 export function titila(t: number, semilla: number): number {
   return 1 - AZ_TITILA.baja * parpadeo(t / AZ_TITILA.sec + semilla * 0.37, semilla);
+}
+
+export interface RepartoFocos {
+  /** Cuántos focos prende cada guirnalda (solo si se siguen los registros). */
+  de: Map<FurnitureInstance, number>;
+  /** Qué parte de los focos está prendida (0 a 1), para la luz que echan. */
+  parte: number;
+}
+
+/**
+ * Los focos prendidos de las guirnaldas: uno por registro del mes, de izquierda a derecha. Sin bitácora (`registros`
+ * null) van todos, como siempre.
+ */
+export function repartirFocos(
+  muebles: readonly FurnitureInstance[],
+  registros: number | null,
+): RepartoFocos {
+  const de = new Map<FurnitureInstance, number>();
+  if (registros === null) return { de, parte: 1 };
+  let quedan = registros;
+  let total = 0;
+  for (const f of muebles
+    .filter((m) => m.type?.split(':')[0] === 'AZOTEA_GUIRNALDA')
+    .sort((a, b) => a.x - b.x)) {
+    const n = focos(f.sprite).length;
+    de.set(f, Math.min(n, quedan));
+    quedan = Math.max(0, quedan - n);
+    total += n;
+  }
+  return { de, parte: total ? Math.min(1, registros / total) : 1 };
 }

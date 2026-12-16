@@ -50,6 +50,8 @@ import {
   repoForCabinet,
 } from '../../../../features/github/webview/githubFurniture.js';
 import { githubStore } from '../../../../features/github/webview/githubStore.js';
+import { applyHumoFurniture } from '../../../../features/humo/webview/humoFurniture.js';
+import { humoStore, isHumoFurniture } from '../../../../features/humo/webview/humoStore.js';
 import { applyJardinFurniture } from '../../../../features/jardin/webview/jardinFurniture.js';
 import { isJardinFurniture, jardinStore } from '../../../../features/jardin/webview/jardinStore.js';
 import { isLibrosFurniture } from '../../../../features/libros/webview/librosStore.js';
@@ -1456,9 +1458,11 @@ export class OfficeState {
     );
     // Optional feature: plants with late watering look thirsty on the roof (features/jardin)
     const withJardin = applyJardinFurniture(withAgenda, jardinStore.get().status);
+    // Optional feature: the postcards and the jars of the roof's lounge (features/humo)
+    const withHumo = applyHumoFurniture(withJardin, humoStore.get().status);
     // Optional feature: the pomodoro corner follows the timer (features/pomodoro): countdown, DESCANSO sign, hourglass
     const withPomodoro = applyPomodoroFurniture(
-      withJardin,
+      withHumo,
       pomodoroStore.get().status,
       this.furnitureAnimTimer,
     );
@@ -1691,6 +1695,22 @@ export class OfficeState {
     const status = jardinStore.get().status;
     const hit = this.furniture.find(
       (f) => isJardinFurniture(f.type, status) && hitsPaintedPixel(f, worldX, worldY),
+    );
+    return hit?.type ?? null;
+  }
+
+  /**
+   * The type of the lounge's log piece (clothesline, jars, telescope) at a world point (features/humo), or null. The
+   * whole piece counts, not just its painted pixels: an empty clothesline is only a rope.
+   */
+  humoFurnitureAt(worldX: number, worldY: number): string | null {
+    const hit = this.furniture.find(
+      (f) =>
+        isHumoFurniture(f.type) &&
+        worldX >= f.x &&
+        worldY >= f.y &&
+        worldX < f.x + (f.sprite[0]?.length ?? 0) &&
+        worldY < f.y + f.sprite.length,
     );
     return hit?.type ?? null;
   }
