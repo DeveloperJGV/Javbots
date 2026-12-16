@@ -5,9 +5,11 @@ import {
   MANDO_BRIDGE_DOOR,
   MANDO_BRIDGE_FLOOR,
   MANDO_BRIDGE_SPACE,
+  MANDO_CANAL,
   MANDO_MAIN_CONSOLE,
 } from '../constants.js';
 import { Lienzo } from '../personajes/lienzo.js';
+import { CANAL_CAJA, type CanalMesa, drawCanal } from './canal.js';
 import {
   CABLE_CAJA,
   CONS_CUADRADO,
@@ -55,6 +57,8 @@ export interface EntradaPuente {
   candado: string | null;
   /** Dónde está la espalda del ayudante de ruedas cuando trabaja conectado (coordenadas de la capa), o null. */
   cable: { x: number; y: number } | null;
+  /** La mesa del canal de los ayudantes (sin ella: el plano no tiene el cuarto de abajo, o no hay canal). */
+  canal?: CanalMesa | null;
 }
 
 let fondo: SpriteData | null = null;
@@ -137,6 +141,15 @@ export function capaPuente(e: EntradaPuente): FurnitureInstance[] {
       pantallaGrande(c, M.x, M.y, t, e.hora, e.avisando, e.candado);
     }),
   );
+  const mesa = e.canal;
+  if (mesa) {
+    const K = CANAL_CAJA;
+    out.push(
+      pieza(o, MANDO_CANAL, K.x, K.y, K.w, K.h, o.y + K.y + K.h, (c) =>
+        drawCanal(c, K.x, K.y, t, mesa),
+      ),
+    );
+  }
   // La puerta y el letrero van en la cara del muro de abajo: por delante de él
   const P = PUERTA_VESTIBULO;
   const zMuro = o.y + P.y + P.h + 0.5;

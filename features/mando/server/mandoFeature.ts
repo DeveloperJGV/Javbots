@@ -10,9 +10,12 @@ import type { GoogleSession } from '../../google/server/googleFeature.js';
 import { mismoTitulo } from '../core/proyectos.js';
 import type { AvisoFarmaciaHQ } from '../core/queViene.js';
 import { createAvisoGoogle } from './avisoGoogle.js';
+import { createCanal } from './canal.js';
 import { createCandado } from './candado.js';
 import {
   AVISO_GOOGLE_FILE,
+  CANAL_FILE,
+  CANAL_MS,
   CANDADO_FILE,
   FRASCO_FILE,
   LOG_PREFIX,
@@ -63,6 +66,7 @@ const MESSAGES = [
   'abrirCandadoMando',
   'cerrarCandadoMando',
   'seguirMandoAvisoGoogle',
+  'ocultarMandoCanal',
 ] as const;
 
 /** Photo uploads: the raw image body (the bytes are checked, never this header alone). */
@@ -112,6 +116,10 @@ export interface MandoFeatureOptions {
   candadoFile?: string;
   /** Cheaper hashing for tests. */
   candadoScrypt?: { N: number; r: number; p: number };
+  /** The helpers' channel folder (~/.canal-pix-pixel): only read. Without it the channel isn't read at all. */
+  canalCarpeta?: string;
+  /** The channel's "hide texts" switch; next to dataFile by default. */
+  canalFile?: string;
   /** The office token: the photo routes need it (none: they always answer 401). */
   officeToken?: () => string | null;
   /** false: no reads on a timer (tests). */
@@ -201,6 +209,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   proyectos: ReturnType<typeof createMandoProyectos>;
   taller: ReturnType<typeof createMandoTaller>;
   candado: ReturnType<typeof createCandado>;
+  canal: ReturnType<typeof createCanal>;
   refrescar: () => void;
 } {
   const dataFile = opts.dataFile ?? path.join(os.homedir(), '.pixel-agents', MANDO_DATA_FILE);
@@ -213,10 +222,12 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     const revelar = abierto ? new Map<string, string>() : undefined;
     const qv = queViene.estado(revelar);
     const avisoDeGoogle = avisoGoogle.pendiente();
+    const platica = canal.estado(abierto);
     return {
       ...statusBase(),
       ...(avisoDeGoogle ? { avisoGoogle: avisoDeGoogle } : {}),
       queViene: qv,
+      ...(platica ? { canal: platica } : {}),
       ...(c ? { candado: candado.estado(c) } : {}),
       ...(revelar ? { revelados: [...revelar].map(([clave, titulo]) => ({ clave, titulo })) } : {}),
     };
@@ -275,6 +286,11 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
       const c = quien as FeatureClient;
       if (clients.has(c)) send(c);
     },
+  });
+  const canal = createCanal({
+    carpeta: opts.canalCarpeta,
+    archivo: opts.canalFile ?? path.join(path.dirname(dataFile), CANAL_FILE),
+    onCambio: broadcast,
   });
   if (opts.tallerSemilla) {
     try {
@@ -385,6 +401,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
 
   let timer: ReturnType<typeof setInterval> | undefined;
   let timerQueViene: ReturnType<typeof setInterval> | undefined;
+  let timerCanal: ReturnType<typeof setInterval> | undefined;
   let first: ReturnType<typeof setTimeout> | undefined;
   // The day can turn with a page open: tell the pages when the reminder starts or stops being due
   let avisoVisto: string | undefined;
@@ -415,6 +432,11 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     timer.unref?.();
     timerQueViene = setInterval(() => void queViene.leer(), MANDO_UPCOMING_MS);
     timerQueViene.unref?.();
+    if (opts.canalCarpeta) {
+      void canal.leer();
+      timerCanal = setInterval(() => void canal.leer(), CANAL_MS);
+      timerCanal.unref?.();
+    }
   }
 
   return {
@@ -426,6 +448,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     proyectos,
     taller,
     candado,
+    canal,
     registerRoutes,
 
     /** The HQ list on the connections board (features/conexiones). */
@@ -562,6 +585,12 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
           avisoGoogle.seguir();
           broadcast();
           break;
+        case 'ocultarMandoCanal':
+          // Hiding is for anyone; showing needs the lock open on this very page. Anything but a plain false hides
+          if (msg.ocultar !== false) canal.ocultarTextos(true);
+          else if (candado.abiertoPara(client)) canal.ocultarTextos(false);
+          broadcast();
+          break;
         case 'borrarMandoTarea':
           if (str(msg.taskId)) void lista.borrar(str(msg.taskId), str(msg.updated));
           break;
@@ -572,6 +601,7 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
     dispose() {
       if (timer) clearInterval(timer);
       if (timerQueViene) clearInterval(timerQueViene);
+      if (timerCanal) clearInterval(timerCanal);
       if (first) clearTimeout(first);
       offFuente?.();
       candado.dispose();

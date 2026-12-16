@@ -267,6 +267,7 @@ components:
         - $ref: '#/components/schemas/AbrirCandadoMando'
         - $ref: '#/components/schemas/CerrarCandadoMando'
         - $ref: '#/components/schemas/SeguirMandoAvisoGoogle'
+        - $ref: '#/components/schemas/OcultarMandoCanal'
         # Video studio on the ground floor (feature: features/estudio)
         - $ref: '#/components/schemas/RefreshEstudio'
         - $ref: '#/components/schemas/SubirEstudioPendiente'
@@ -2526,6 +2527,8 @@ components:
           $ref: '#/components/schemas/MandoCandado'
         avisoGoogle:
           $ref: '#/components/schemas/MandoAvisoGoogle'
+        canal:
+          $ref: '#/components/schemas/MandoCanal'
         revelados:
           type: array
           description: >-
@@ -2533,6 +2536,55 @@ components:
             row of "what's coming", by its key. Closed, these texts never leave the server.
           items:
             $ref: '#/components/schemas/MandoRevelado'
+
+    MandoCanal:
+      description: >-
+        The helpers' channel: the messages the two machines send each other, oldest first. Only who and when, unless
+        the lock is open for this connection and the hide-texts switch is off. Privileged connections only.
+      type: object
+      additionalProperties: false
+      required: [hay, ocultarTextos, mensajes]
+      properties:
+        hay:
+          type: boolean
+          description: The channel's folder exists on this machine.
+        ocultarTextos:
+          type: boolean
+          description: The hide-texts switch. On by default; while on, no connection gets the texts.
+        mensajes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MandoCanalMensaje'
+
+    MandoCanalMensaje:
+      type: object
+      additionalProperties: false
+      required: [de, ts]
+      properties:
+        de:
+          $ref: '#/components/schemas/MandoAyudanteId'
+        ts:
+          type: integer
+          description: When it was sent (epoch milliseconds).
+        texto:
+          type: string
+          description: Only with the lock open for this connection and the hide-texts switch off. Plain text.
+        cortado:
+          type: boolean
+          description: The text was longer than what is sent.
+
+    OcultarMandoCanal:
+      description: >-
+        Turn the channel's hide-texts switch on (anyone with the token) or off (only the connection that has the
+        lock open). Privileged only.
+      type: object
+      additionalProperties: false
+      required: [type, ocultar]
+      properties:
+        type:
+          const: ocultarMandoCanal
+        ocultar:
+          type: boolean
 
     MandoCandado:
       description: >-

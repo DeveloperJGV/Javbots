@@ -123,6 +123,7 @@ const MUEBLES: Readonly<Record<string, readonly [keyof typeof LUCES, number, num
   FREELANCE_RACK: ['verde', 42, 0.5, 'datos'],
   AGENDA_WEEK_MAP: ['agua', 58, 0.5, 'datos'],
   MANDO_CLOCK: ['cian', 32, 0.45, 'fija'],
+  MANDO_CANAL: ['cian', 44, 0.5, 'datos'],
   AGENDA_TASKS: ['agua', 44, 0.55, 'datos'],
   AGENDA_CONSOLE: ['cian', 60, 0.6, 'datos'],
   JUKEBOX_CLASSIC: ['magenta', 48, 0.6, 'latido'],

@@ -8,6 +8,7 @@ import { TableroVista } from '../../conexiones/webview/TableroVista.js';
 import { abrirAgenda } from './abrirAgenda.js';
 import { CandadoBarra } from './CandadoBarra.js';
 import { MANDO_AGENDA_BUTTON, MANDO_SOON_TITLE, MANDO_TABS } from './constants.js';
+import { MandoCanalVista } from './MandoCanalVista.js';
 import { MandoListaVista } from './MandoListaVista.js';
 import { MandoProyectosVista } from './MandoProyectosVista.js';
 import { MandoQueVieneVista } from './MandoQueVieneVista.js';
@@ -19,7 +20,7 @@ const PLACEHOLDER_ROWS = ['w-3/4', 'w-1/2', 'w-2/3'];
 
 /**
  * The HQ panel (features/mando): one tab per part of the floor (the list, what's coming, projects, the workshop, the
- * connections board). What's coming carries the "sin censura" lock. A button opens the agenda's own panel.
+ * connections board, the helpers' channel). What's coming and the channel carry the "sin censura" lock. A button opens the agenda's own panel.
  * Opens from the guide or from a part's main piece, on that part's tab (a device in the workshop opens its page).
  * A part that isn't built yet says on its tab what it will hold.
  */
@@ -34,6 +35,8 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
     taller,
     aparato,
     enviando,
+    canal,
+    ayudantes,
     candado,
     candadoHasta,
     esperaHasta,
@@ -152,6 +155,26 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
             className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
           >
             <TableroVista send={(m) => transport.send(m)} />
+          </section>
+        ) : current.id === 'canal' ? (
+          <section
+            role="tabpanel"
+            aria-label={current.label}
+            className="flex flex-col gap-6 border-2 border-border p-8 bg-bg-dark"
+          >
+            <CandadoBarra
+              candado={candado}
+              hasta={candadoHasta}
+              esperaHasta={esperaHasta}
+              send={(m) => transport.send(m)}
+            />
+            <MandoCanalVista
+              canal={canal}
+              ayudantes={ayudantes}
+              abierto={candado?.abierto === true}
+              hasta={candadoHasta}
+              send={(m) => transport.send(m)}
+            />
           </section>
         ) : (
           <section

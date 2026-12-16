@@ -5,6 +5,9 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 15 de diciembre de 2026
 
+- **El canal de los dos ayudantes, en el HQ.** En el cuarto de abajo hay una mesa nueva con los dos en holograma: se
+  prende el que habló al último, con la hora, y parpadea cuando llega un mensaje. Al tocarla se abre la plática, solo para
+  leer. Los textos nacen ocultos: para verlos hay que abrir el candado y apagar «Ocultar textos». Tu plano no cambia.
 - **La sala de GitHub encuentra la sesión en la Mac.** Si no hay `sala-github.json` ni sesión normal de `gh`, usa la de
   `~/.config/gh-personal`. Nunca adivina la carpeta de otra cuenta.
 - **Los avisos grandes de Claude ya llegan.** La oficina rechazaba los de más de 64 KB (una captura, una salida larga)

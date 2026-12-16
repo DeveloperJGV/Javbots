@@ -54,6 +54,7 @@ import { JARDIN_FLOOR_LAYOUT_FILE } from '../../features/jardin/server/constants
 import { createJardinFeature } from '../../features/jardin/server/jardinFeature.js';
 import { createLibrosFeature } from '../../features/libros/server/librosFeature.js';
 import {
+  CANAL_CARPETA,
   MANDO_FLOOR_LAYOUT_FILE,
   MANDO_SIMULATED_ENV,
   TALLER_SEED_ENV,
@@ -423,6 +424,8 @@ async function main(): Promise<void> {
       simulado: process.env[MANDO_SIMULATED_ENV],
       // A seed file for the workshop, imported at start without repeating devices (TALLER_SEED_ENV); unset: none.
       tallerSemilla: process.env[TALLER_SEED_ENV],
+      // The helpers' channel, only read (and only this folder: features/mando/server/canal.ts)
+      canalCarpeta: path.join(os.homedir(), CANAL_CARPETA),
       officeToken: () => currentConfig?.token ?? null,
       floorLayout: () =>
         readLayoutFile(path.join(distRoot, 'mando', 'planos', MANDO_FLOOR_LAYOUT_FILE)),

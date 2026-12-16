@@ -154,6 +154,7 @@ export type ClientMessage =
   | AbrirCandadoMando
   | CerrarCandadoMando
   | SeguirMandoAvisoGoogle
+  | OcultarMandoCanal
   | RefreshEstudio
   | SubirEstudioPendiente
   | RevisarConexiones
@@ -1418,6 +1419,7 @@ export interface MandoStatus {
   taller?: MandoTaller;
   candado?: MandoCandado;
   avisoGoogle?: MandoAvisoGoogle;
+  canal?: MandoCanal;
   revelados?: MandoRevelado[];
 }
 
@@ -1569,6 +1571,19 @@ export interface MandoCandado {
 
 export interface MandoAvisoGoogle {
   desde: string;
+}
+
+export interface MandoCanal {
+  hay: boolean;
+  ocultarTextos: boolean;
+  mensajes: MandoCanalMensaje[];
+}
+
+export interface MandoCanalMensaje {
+  de: MandoAyudanteId;
+  ts: number;
+  texto?: string;
+  cortado?: boolean;
 }
 
 export interface MandoRevelado {
@@ -2045,7 +2060,7 @@ export interface DecksDeck {
   cover: number;
   box: DecksBox;
   notes: string;
-  format?: AnonymousSchema_1100;
+  format?: AnonymousSchema_1106;
   main: number[];
   extra: number[];
   side: number[];
@@ -2055,7 +2070,7 @@ export interface DecksBox {
   color: string;
 }
 
-export type AnonymousSchema_1100 = 'advanced' | 'speed';
+export type AnonymousSchema_1106 = 'advanced' | 'speed';
 
 export interface DecksDb {
   state: DecksDbState;
@@ -2583,10 +2598,10 @@ export interface InstallMusicExtension {
 
 export interface MusicControl {
   type: 'musicControl';
-  action: AnonymousSchema_1404;
+  action: AnonymousSchema_1410;
 }
 
-export type AnonymousSchema_1404 = 'previous' | 'togglePlay' | 'next';
+export type AnonymousSchema_1410 = 'previous' | 'togglePlay' | 'next';
 
 export interface DisconnectSpotify {
   type: 'disconnectSpotify';
@@ -2900,6 +2915,11 @@ export interface CerrarCandadoMando {
 
 export interface SeguirMandoAvisoGoogle {
   type: 'seguirMandoAvisoGoogle';
+}
+
+export interface OcultarMandoCanal {
+  type: 'ocultarMandoCanal';
+  ocultar: boolean;
 }
 
 export interface RefreshEstudio {

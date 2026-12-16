@@ -17,6 +17,7 @@ import {
 import { lucesHQ } from '../luces/luces.js';
 import { fuentesPuente, mandoStore } from '../mandoStore.js';
 import { ambienteBase } from '../puente/ambiente.js';
+import { hayLugarCanal, mesaDelCanal } from '../puente/canal.js';
 import { capaPuente, espacioPiso } from '../puente/capa.js';
 import { PARK_CUADRADO as PARK } from '../puente/cuadrado.js';
 import { agentesOficina } from './agentesOficina.js';
@@ -266,12 +267,16 @@ export function mandoVivos(
     escena.ayudantes.b.estado === 'trabajando' && bEnCasa
       ? { x: PARK.b.x - 6, y: PARK.b.y - 2 }
       : null;
-  const clave = JSON.stringify([t, puente, hora, lock, avisando, !!cable]);
+  const canal =
+    mapa && hayLugarCanal(mapa, puente)
+      ? mesaDelCanal(s.canal, (s.canalAvisaHasta ?? 0) > ahora.getTime())
+      : null;
+  const clave = JSON.stringify([t, puente, hora, lock, avisando, !!cable, canal]);
   const cambio = cambiaron(fuentes);
   if (ultima?.clave !== clave || cambio) {
     ultima = {
       clave,
-      capa: capaPuente({ o: puente, t, fuentes, hora, avisando, candado: lock, cable }),
+      capa: capaPuente({ o: puente, t, fuentes, hora, avisando, candado: lock, cable, canal }),
     };
   }
   const espacio = mapa ? espacioPiso(mapa) : null;

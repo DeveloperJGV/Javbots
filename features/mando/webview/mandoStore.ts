@@ -1,4 +1,5 @@
 import type {
+  MandoCanal,
   MandoCandado,
   MandoLista,
   MandoProyectos,
@@ -10,7 +11,10 @@ import type {
 import type { FurnitureInstance } from '../../../webview-ui/src/office/types.js';
 import { agendaStore } from '../../agenda/webview/agendaStore.js';
 import { connectionsStore } from '../../conexiones/webview/connectionsStore.js';
+import { canalLetrero } from './canalTexto.js';
 import {
+  CANAL_AVISO_MS,
+  MANDO_CANAL,
   MANDO_CONSOLE_AGENDA,
   MANDO_DEFAULT_GUIDE_NAME,
   MANDO_DEFAULT_HELPERS,
@@ -66,6 +70,10 @@ export interface MandoState {
   esperaHasta?: number;
   /** Only with the lock open for this page: the discreet rows' full texts, by key. */
   revelados: Readonly<Record<string, string>>;
+  /** The helpers' channel: who and when; the texts only while the server sends them to this page. */
+  canal?: MandoCanal;
+  /** A message just came: its piece blinks until then, in this page's clock. */
+  canalAvisaHasta?: number;
   /** The other office as the connections board last checked it (features/conexiones). */
   otraOficina?: OtraOficina;
   /** The guide's reminder that Google is still connected, only while it is due. */
@@ -103,7 +111,15 @@ class MandoStore {
   }
 
   setStatus(status: MandoStatus): void {
+    // What was there when the page opened isn't news; only a message newer than the last one seen
+    const visto = this.state.canal && (this.state.canal.mensajes.at(-1)?.ts ?? 0);
+    const nuevo = visto !== undefined && (status.canal?.mensajes.at(-1)?.ts ?? 0) > visto;
     this.set({
+      // Always what came last: closed, the server sends no texts and none stay here
+      canal: status.canal,
+      ...(nuevo && !(this.state.open && this.state.tab === 'canal')
+        ? { canalAvisaHasta: Date.now() + CANAL_AVISO_MS }
+        : {}),
       guia: status.guia || MANDO_DEFAULT_GUIDE_NAME,
       ...(status.lista ? { lista: status.lista } : {}),
       ...(status.queViene ? { queViene: status.queViene } : {}),
@@ -161,6 +177,7 @@ class MandoStore {
 
   open(tab?: MandoTab): void {
     this.set({ open: true, tab: tab ?? this.state.tab });
+    this.canalVisto();
   }
 
   /** Opens the panel for a clicked piece, on its part's tab. */
@@ -184,6 +201,7 @@ class MandoStore {
       tab: tab ?? this.state.tab,
       ...(tab === 'taller' ? { aparato: undefined } : {}),
     });
+    this.canalVisto();
   }
 
   /** Opens the workshop tab on a device's page (a device clicked in the room). */
@@ -215,6 +233,13 @@ class MandoStore {
 
   setTab(tab: MandoTab): void {
     this.set({ tab });
+    this.canalVisto();
+  }
+
+  /** The channel is on screen: its piece stops blinking. */
+  private canalVisto(): void {
+    if (this.state.open && this.state.tab === 'canal' && this.state.canalAvisaHasta)
+      this.set({ canalAvisaHasta: undefined });
   }
 
   close(): void {
@@ -281,6 +306,10 @@ export function mandoHint(type: string, guia: string, cielo: CieloVentana = 'day
   // Visiting: only its name; what it has pending stays in the HQ
   const visita = MANDO_HELPER_VISITA_TYPES[base];
   if (visita) return mandoStore.get().ayudantes[visita];
+  if (base === MANDO_CANAL) {
+    const { canal, ayudantes } = mandoStore.get();
+    return canalLetrero(canal, ayudantes);
+  }
   const helper = MANDO_HELPER_TYPES[base];
   if (helper) return mandoStore.ayudanteHint(helper);
   const tab = MANDO_TAB_OF[base];

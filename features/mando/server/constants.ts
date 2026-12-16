@@ -128,3 +128,18 @@ export const CANDADO_ABIERTO_MS = 5 * 60_000;
 export const CANDADO_INTENTOS_LIBRES = 3;
 export const CANDADO_ESPERA_BASE_MS = 30_000;
 export const CANDADO_ESPERA_MAX_MS = 15 * 60_000;
+
+/**
+ * El canal de los ayudantes (server/canal.ts): su carpeta en la de inicio, por nombre exacto, y dónde van los mensajes.
+ * Solo se lee. Otra carpeta que empiece igual no es este canal y no se toca.
+ */
+export const CANAL_CARPETA = '.canal-pix-pixel';
+export const CANAL_MENSAJES = 'mensajes';
+/** El interruptor «ocultar textos», en ~/.pixel-agents/ (sin él, prendido). */
+export const CANAL_FILE = 'mando-canal.json';
+/** Cada cuánto se busca un mensaje nuevo. */
+export const CANAL_MS = 3_000;
+/** Los mensajes más nuevos que se leen y se mandan, lo más grande que puede ser un archivo y cuánto texto se enseña. */
+export const CANAL_MENSAJES_MAX = 100;
+export const CANAL_BYTES_MAX = 64 * 1024;
+export const CANAL_TEXTO_MAX = 4_000;

@@ -12,6 +12,7 @@ el panel va a llenar por partes:
 | Conexiones | Puente, consola de abajo a la izquierda      | `MANDO_CONSOLE_CONEXIONES`                                             |
 | Taller     | Puente, consola, y el taller de la derecha   | `MANDO_CONSOLE_TALLER`, `MANDO_SHOP_SHELF`, `MANDO_SHOP_BENCH`         |
 | Agenda     | Puente, consola, y el cuarto de abajo        | `MANDO_CONSOLE_AGENDA` y `AGENDA_CONSOLE` (panel de `features/agenda`) |
+| Canal      | Cuarto de abajo, a la derecha de la puerta   | `MANDO_CANAL` (viva: no está en el plano)                              |
 
 ## Cómo se prende
 
@@ -182,6 +183,33 @@ mesa de planos pone un alfiler en su plano por cada proyecto con pendientes.
 Límites: hasta 10 carpetas raíz y 300 proyectos por raíz (las ocultas no cuentan), 512 KB por plan (uno más grande
 se lee hasta ahí y se avisa) y 200 notas. Nunca se sigue un enlace simbólico ni una unión de carpetas, ni se sale de
 las raíces, y nunca se escribe en un proyecto ni en una nota. El texto de los planes solo viaja a páginas con token.
+
+## El canal de los ayudantes
+
+Los dos ayudantes pueden mandarse mensajes por una carpeta: un JSON `{de, ts, tipo, texto}` por mensaje en
+`~/.canal-pix-pixel/mensajes`. La oficina **solo la lee**: no manda, no marca leído y no escribe nada ahí.
+
+En el piso es una mesa con los dos en holograma, en el cuarto de abajo. Se prende el que habló al último y abajo sale la
+hora; al llegar un mensaje parpadea 30 segundos (o hasta que la tocas) y un sobre cruza de uno al otro. Va con la
+capa del Puente (`webview/puente/canal.ts`), no en el plano: sale también en un plano guardado, siempre que ahí
+haya piso. No estorba el paso. Un clic abre la pestaña «Canal», con la plática en hora de la Ciudad de México.
+
+**Quién ve qué** (lo hace cumplir el servidor, en `server/canal.ts`; la página nunca recibe de más):
+
+| La página                                         | Quién y cuándo | Texto |
+| ------------------------------------------------- | -------------- | ----- |
+| Sin token                                         | no             | no    |
+| Con token y el candado cerrado                    | sí             | no    |
+| Candado abierto, «Ocultar textos» prendido        | sí             | no    |
+| Candado abierto en esa página y «Ocultar» apagado | sí             | sí    |
+
+«Ocultar textos» nace prendido. Apagarlo pide el candado abierto; prenderlo lo puede hacer cualquier página con token, y
+se los quita a todas en el momento. Se guarda en `~/.pixel-agents/mando-canal.json`; si el archivo falta o no se
+entiende, queda prendido. En el piso y en el letrero nunca sale texto, ni con el candado abierto.
+
+La carpeta es una sola y va escrita en el código: no hay ajuste para apuntar a otra, y `createCanal` rechaza
+cualquiera que no se llame exactamente así. No sigue enlaces. Límites: los 100 mensajes más nuevos, 64 KB por archivo y
+4000 letras por texto. Un archivo a medio copiar se salta y se vuelve a intentar. Sin carpeta, la mesa sale dormida.
 
 ## El ambiente de abajo
 

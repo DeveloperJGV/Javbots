@@ -33,7 +33,7 @@ export const MANDO_HELPER_TYPES: Readonly<Record<string, 'a' | 'b'>> = {
 };
 export const MANDO_DEFAULT_HELPERS = { a: 'Ayudante A', b: 'Ayudante B', local: 'b' } as const;
 
-export type MandoTab = 'lista' | 'queViene' | 'proyectos' | 'taller' | 'conexiones';
+export type MandoTab = 'lista' | 'queViene' | 'proyectos' | 'taller' | 'conexiones' | 'canal';
 
 export interface MandoTabInfo {
   id: MandoTab;
@@ -75,6 +75,12 @@ export const MANDO_TABS: readonly MandoTabInfo[] = [
     soon: 'Aquí se ve qué está prendido y conectado, y cómo prender lo que falta.',
     hint: 'Conexiones',
   },
+  {
+    id: 'canal',
+    label: 'Canal',
+    soon: 'Aquí se ve la plática de los dos ayudantes.',
+    hint: 'Canal de los ayudantes',
+  },
 ];
 
 /* ============================ el Puente ============================ */
@@ -92,6 +98,15 @@ export const MANDO_CONSOLE_CONEXIONES = 'MANDO_CONSOLE_CONEXIONES';
 export const MANDO_CONSOLE_TALLER = 'MANDO_CONSOLE_TALLER';
 export const MANDO_CONSOLE_AGENDA = 'MANDO_CONSOLE_AGENDA';
 export const MANDO_MAIN_CONSOLE = 'MANDO_MAIN_CONSOLE';
+/** El canal de los ayudantes: la mesa del cuarto de abajo (viva, no del plano; puente/canal.ts). */
+export const MANDO_CANAL = 'MANDO_CANAL';
+/** Cuánto parpadea la mesa del canal al llegar un mensaje (o hasta que se abre). */
+export const CANAL_AVISO_MS = 30_000;
+/** Los colores de cada ayudante en el canal: el alto en cian; el de ruedas en azul con magenta. */
+export const CANAL_COLOR = {
+  a: { luz: '#38e1ff', orilla: '#38e1ff', fondo: '#0b2a38', nombre: '#38e1ff' },
+  b: { luz: '#5f8cff', orilla: '#4a6fd0', fondo: '#17264f', nombre: '#ff8fe6' },
+} as const;
 /** Las capas sin clic: el piso, la roca de afuera, el cable del ayudante de ruedas y la puerta del vestíbulo. */
 export const MANDO_BRIDGE_FLOOR = 'MANDO_BRIDGE_FLOOR';
 export const MANDO_BRIDGE_SPACE = 'MANDO_BRIDGE_SPACE';
@@ -112,6 +127,7 @@ export const MANDO_TAB_OF: Record<string, MandoTab> = {
   [MANDO_CONSOLE_CONEXIONES]: 'conexiones',
   [MANDO_CONSOLE_TALLER]: 'taller',
   [MANDO_MAIN_CONSOLE]: 'lista',
+  [MANDO_CANAL]: 'canal',
 };
 
 /** Text under the tabs while every part is still empty. */

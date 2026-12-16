@@ -179,6 +179,7 @@ describe('el HQ solo escribe tareas de su lista', () => {
     await accion('cerrarCandadoMando');
     // El recordatorio de Google es solo el globo del guía: atenderlo tampoco toca Google
     await accion('seguirMandoAvisoGoogle');
+    await accion('ocultarMandoCanal', { ocultar: true });
     await feature.queViene.leer();
     await feature.lista.idle();
     feature.dispose?.();
