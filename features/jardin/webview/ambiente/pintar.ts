@@ -38,6 +38,7 @@ import {
 } from '../constants.js';
 import { encendidos, focos, titila } from './brillos.js';
 import { brilloDe, escenaAzotea, FUENTES, luzPareja, type Paseante, tipoBase } from './fuentes.js';
+import { letreroPrendido } from './letrero.js';
 import {
   chispas,
   enNube,
@@ -155,6 +156,20 @@ function pintarFocos(l: Lienzo, f: FurnitureInstance, color: Rgb, k: number, t: 
   });
 }
 
+/** El letrero de neón encendido: el halo se suma a lo que hay detrás y los tubos van con su color. */
+function pintarLetrero(l: Lienzo, f: FurnitureInstance, k: number) {
+  const { ctx, zoom } = l;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = Math.max(0, Math.min(1, k));
+  ctx.drawImage(
+    getCachedSprite(letreroPrendido(f.sprite), zoom),
+    l.x + f.x * zoom,
+    l.y + f.y * zoom,
+  );
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighter';
+}
+
 /** Los pixeles encendidos de cada mueble, por encima de la noche: si no, la luna también los apagaría. */
 function pintarBrillos(
   l: Lienzo,
@@ -171,6 +186,7 @@ function pintarBrillos(
     if (!q) return;
     const k = brilloDe(q.vida, a, i) * noche;
     if (tipo === 'AZOTEA_GUIRNALDA') return pintarFocos(l, f, foco, k, a.t, i);
+    if (tipo === 'AZOTEA_LETRERO') return pintarLetrero(l, f, k);
     if (!q.brilla) return;
     const m = encendidos(f.sprite, q.brilla[0], q.brilla[1]);
     if (!m.hay) return;

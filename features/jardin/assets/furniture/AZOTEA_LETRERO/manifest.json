@@ -1,0 +1,13 @@
+{
+  "id": "AZOTEA_LETRERO",
+  "name": "Letrero Humo y Estrellas",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "type": "asset",
+  "width": 144,
+  "height": 32,
+  "footprintW": 9,
+  "footprintH": 2
+}

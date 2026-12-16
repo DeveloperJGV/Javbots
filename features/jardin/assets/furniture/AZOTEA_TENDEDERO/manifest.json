@@ -1,0 +1,13 @@
+{
+  "id": "AZOTEA_TENDEDERO",
+  "name": "Tendedero de postales",
+  "category": "wall",
+  "canPlaceOnWalls": true,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 0,
+  "type": "asset",
+  "width": 80,
+  "height": 32,
+  "footprintW": 5,
+  "footprintH": 2
+}

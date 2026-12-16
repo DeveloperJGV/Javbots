@@ -59,7 +59,7 @@ describe('luces de la azotea', () => {
     const conLuz = muebles.filter((f) => FUENTES[tipoBase(f.type)]);
     expect(conLuz.length).toBeGreaterThan(12);
     expect(e.luces.length + e.tiras.length).toBe(conLuz.length + 1);
-    expect(e.tiras.length).toBe(3); // dos guirnaldas y la pérgola
+    expect(e.tiras.length).toBe(4); // dos guirnaldas, la pérgola y el letrero
     for (const t of ['AZOTEA_FOGATA', 'AZOTEA_FAROL', 'AZOTEA_GUIRNALDA', 'JUKEBOX_CLASSIC'])
       expect(
         conLuz.some((f) => f.type === t),

@@ -63,6 +63,8 @@ const M = [
   ['jardin-pomodoro-reloj', 'POMODORO_TIMER_WALL', 18, 0, 2, 2],
   ['jardin-pomodoro-letrero', 'POMODORO_BREAK_SIGN', 20, 1, 3, 1],
   ['jardin-pomodoro-arena', 'POMODORO_HOURGLASS_BIG', 19, 3, 1, 2],
+  // El letrero de neón va en el cielo, parado sobre el pretil
+  ['jardin-letrero', 'AZOTEA_LETRERO', 22, -2, 9, 2],
   ['jardin-pergola', 'JARDIN_PERGOLA', 24, 3, 4, 3],
   ['jardin-tinaco', 'AZOTEA_TINACO', 30, 3, 2, 2],
   ['jardin-reproductor', 'JUKEBOX_CLASSIC', 33, 3, 2, 2],

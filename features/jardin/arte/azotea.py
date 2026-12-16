@@ -201,8 +201,8 @@ def escribir(carpeta, archivos, manifest):
     d.mkdir(parents=True, exist_ok=True)
     for nombre, im in archivos:
         im.save(d / f'{nombre}.png')
-    (d / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n',
-                                     encoding='utf-8', newline='\n')
+    # En bytes: igual en Windows y en Mac, y también con el Python 3.9 de la Mac
+    (d / 'manifest.json').write_bytes((json.dumps(manifest, indent=2, ensure_ascii=False) + '\n').encode('utf-8'))
     print('listo', carpeta)
 
 

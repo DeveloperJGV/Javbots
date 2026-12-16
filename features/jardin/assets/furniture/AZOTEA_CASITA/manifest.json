@@ -1,0 +1,13 @@
+{
+  "id": "AZOTEA_CASITA",
+  "name": "Casita de los perritos",
+  "category": "misc",
+  "canPlaceOnWalls": false,
+  "canPlaceOnSurfaces": false,
+  "backgroundTiles": 2,
+  "type": "asset",
+  "width": 48,
+  "height": 48,
+  "footprintW": 3,
+  "footprintH": 3
+}

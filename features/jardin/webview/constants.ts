@@ -148,6 +148,22 @@ export const AZ_RESPIRO_SEC = 5;
 /** El brillo chiquito que llevan las mascotas y las personas, para verlas caminar de noche. */
 export const AZ_PASEANTE = { radio: 26, fuerza: 0.26, max: 12 } as const;
 
+/**
+ * El letrero de neón: los colores de sus tubos apagados en el sprite (los pone arte/azotea_humo.py), los del tubo
+ * encendido, hasta dónde llega el halo (pixeles) y su fuerza; segundos de una respiración y cuánto baja; y el titubeo.
+ */
+export const AZ_LETRERO = {
+  tubos: ['#c9955c', '#e8c08a'] as readonly string[],
+  tubo: '#ffa63d',
+  nucleo: '#ffe7a6',
+  halo: '#ff8a2a',
+  alcance: 5,
+  alfa: 0.5,
+  respiro: 7,
+  baja: 0.1,
+  titubeo: { cada: 23, dura: 0.9, baja: 0.35 },
+} as const;
+
 /** El humo del tinaco y el de los farolitos: bocanadas, segundos que tardan en deshacerse, lo que suben y su grosor. */
 export const AZ_HUMO = {
   fogata: { n: 34, sec: 9, sube: 96, viento: 26, desde: 3, hasta: 13, alfa: 0.26 },

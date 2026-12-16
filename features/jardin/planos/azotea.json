@@ -4106,6 +4106,12 @@
       "row": 6
     },
     {
+      "uid": "jardin-letrero",
+      "type": "AZOTEA_LETRERO",
+      "col": 22,
+      "row": 1
+    },
+    {
       "uid": "jardin-pergola",
       "type": "JARDIN_PERGOLA",
       "col": 24,

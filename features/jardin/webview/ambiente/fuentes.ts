@@ -24,6 +24,7 @@ import {
   AZ_TITILA,
   AZ_TONO,
 } from '../constants.js';
+import { brilloLetrero } from './letrero.js';
 
 /** Las luces de la azotea en un instante: salen de los muebles que hay en el piso, no de un plano fijo. */
 
@@ -43,7 +44,15 @@ const suave = (v: number) => {
 };
 
 /** Cómo vive una luz: quieta, titila como foco o vela, respira, o sigue la música. */
-export type Vida = 'fija' | 'titila' | 'vela' | 'fuego' | 'respira' | 'datos' | 'musica';
+export type Vida =
+  | 'fija'
+  | 'titila'
+  | 'vela'
+  | 'fuego'
+  | 'respira'
+  | 'datos'
+  | 'musica'
+  | 'letrero';
 export interface Fuente {
   color: keyof typeof AZ_LUZ;
   /** Su pie, en pixeles del sprite, y su altura. */
@@ -80,6 +89,17 @@ export const FUENTES: Readonly<Record<string, Fuente>> = {
     brilla: [200, 0.05, 0.7],
   },
   AZOTEA_FOGATA: { color: 'fuego', x: 16, y: 20, radio: 118, fuerza: 1.6, vida: 'fuego' },
+  // El letrero está en el cielo: su luz baña la barda de abajo
+  AZOTEA_LETRERO: {
+    color: 'neon',
+    x: 72,
+    y: 52,
+    z: 10,
+    radio: 70,
+    fuerza: 0.5,
+    vida: 'letrero',
+    largo: 120,
+  },
   AZOTEA_FAROL: {
     color: 'farol',
     x: 8,
@@ -237,6 +257,8 @@ export function brilloDe(vida: Vida, a: Animo, n: number): number {
       return 0.78 + 0.34 * Math.sin((a.t / AZ_RESPIRO_SEC) * Math.PI * 2);
     case 'datos':
       return 0.8 + 0.3 * parpadeo(a.t * 1.5, n);
+    case 'letrero':
+      return brilloLetrero(a.t);
     case 'musica':
       return 1 + a.musica * AZ_MUSICA.latido * (a.latido - 0.35);
     default:
