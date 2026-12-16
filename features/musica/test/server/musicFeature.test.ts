@@ -198,6 +198,46 @@ describe('music feature', () => {
     feature.dispose?.();
   });
 
+  it('a late cover does not send the song back', async () => {
+    let t = 1_000;
+    let llega: (cover: string) => void = () => {};
+    const covers = new CoverCache();
+    covers.get = () => new Promise((resolve) => (llega = resolve));
+    const feature = createMusicFeature({
+      templatePath: TEMPLATE,
+      serverUrl: () => 'http://127.0.0.1:3100',
+      run: fakeSpicetify(userdata).run,
+      covers,
+      now: () => t,
+    });
+    const viewer = client(false);
+    feature.connect?.(viewer.c);
+    const app = await serverWith(feature);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/music',
+      payload: {
+        track: {
+          title: 'Una',
+          artist: 'Otra',
+          image: `spotify:image:${COVER_ID}`,
+          positionMs: 30_000,
+          durationMs: 200_000,
+        },
+      },
+      headers: { authorization: `Bearer ${readMusicConfig().token}` },
+    });
+    expect(res.statusCode).toBe(200);
+    t += 4_000;
+    llega('data:image/jpeg;base64,AAAA');
+    await flush();
+    expect(viewer.last('musicNowPlaying')).toMatchObject({
+      track: { cover: 'data:image/jpeg;base64,AAAA', positionMs: 34_000 },
+    });
+    await app.close();
+    feature.dispose?.();
+  });
+
   it('sends the token to privileged clients only, and hides the track when disabled', async () => {
     const feature = createMusicFeature({
       templatePath: TEMPLATE,

@@ -23,6 +23,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 15 de diciembre de 2026
 
+- **El guía ya no cierra la boca antes de tiempo.** Canta el renglón completo, abre la boca según las vocales, sostiene
+  las notas largas y se mece con el ritmo.
+- **La letra ya no retrocede.** Si la carátula llegaba tarde, la página regresaba unos segundos la canción hasta el
+  siguiente aviso de Spotify.
 - **El canal de los dos ayudantes, en el HQ.** En el cuarto de abajo hay una mesa nueva con los dos en holograma: se
   prende el que habló al último, con la hora, y parpadea cuando llega un mensaje. Al tocarla se abre la plática, solo para
   leer. Los textos nacen ocultos: para verlos hay que abrir el candado y apagar «Ocultar textos». Tu plano no cambia.

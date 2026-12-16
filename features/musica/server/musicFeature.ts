@@ -461,9 +461,16 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
   const askedLrclib = new Set<string>();
   let lyricsTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Where the song is at `t`: the reported position plus the time since, while it plays. */
+  const positionAt = (song: MusicTrack, t: number): number =>
+    Math.min(
+      song.positionMs + (song.isPaused ? 0 : t - trackReportedAt),
+      song.durationMs || Infinity,
+    );
+  // The page starts its clock when this arrives: a late cover or genre must not send the song back.
   const nowPlaying = (): Record<string, unknown> => ({
     type: 'musicNowPlaying',
-    ...(isEnabled() && track ? { track } : {}),
+    ...(isEnabled() && track ? { track: { ...track, positionMs: positionAt(track, now()) } } : {}),
   });
   const status = (client: FeatureClient): MusicStatus => ({
     type: 'musicStatus',
@@ -756,7 +763,6 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
     } as const;
     if (!isEnabled() || !track)
       return { track: null, lyrics: null, lyricsLoading: false, ...meta, source: null };
-    const elapsed = track.isPaused ? 0 : t - trackReportedAt;
     return {
       track: {
         key: songNow ?? '',
@@ -764,7 +770,7 @@ export function createMusicFeature(opts: MusicFeatureOptions): ServerFeature & {
         artist: track.artist,
         ...(track.album ? { album: track.album } : {}),
         isPaused: track.isPaused,
-        positionMs: Math.min(track.positionMs + elapsed, track.durationMs || Infinity),
+        positionMs: positionAt(track, t),
         durationMs: track.durationMs,
         hasCover: Boolean(track.cover),
         ...(track.device ? { device: track.device } : {}),
