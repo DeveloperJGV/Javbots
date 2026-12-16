@@ -9,7 +9,7 @@ import {
   skyRowsOf,
   skyScene,
 } from '../../webview/cielo.js';
-import { SHOOTING_STAR_MIN_WAIT_SEC } from '../../webview/constants.js';
+import { SHOOTING_STAR_MIN_WAIT_SEC, SHOOTING_STAR_SOON_SEC } from '../../webview/constants.js';
 
 const V = 255;
 const W = 0;
@@ -99,5 +99,13 @@ describe('cielo de la azotea', () => {
     }
     expect(first).toBeGreaterThan(600_000);
     expect(second - first).toBeGreaterThanOrEqual(SHOOTING_STAR_MIN_WAIT_SEC * 1000);
+  });
+
+  it('la que se pide pasa en un momento, con tiempo de voltear', () => {
+    const s = new ShootingStars(seeded(7));
+    s.update(0, 1, 592, 64);
+    s.soon(1000);
+    expect(s.update(1500, 1, 592, 64)).toBeNull();
+    expect(s.update(1000 + SHOOTING_STAR_SOON_SEC * 1000, 1, 592, 64)).not.toBeNull();
   });
 });

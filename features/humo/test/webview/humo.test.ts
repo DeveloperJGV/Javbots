@@ -14,7 +14,7 @@ import {
 import { applyHumoFurniture } from '../../webview/humoFurniture.js';
 import { humoStore, isHumoFurniture, registrosDelMes } from '../../webview/humoStore.js';
 import { delMes, filtrar, mesDe, nombreMes, resumen } from '../../webview/humoText.js';
-import { traeFugaz } from '../../webview/useHumo.js';
+import { conElPanelCerrado, traeFugaz } from '../../webview/useHumo.js';
 
 // Registros inventados
 const r = (id: string, x: Partial<HumoRecord> = {}): HumoRecord => ({
@@ -160,6 +160,21 @@ describe('la constelación del mes', () => {
 });
 
 describe('la estrella fugaz', () => {
+  it('espera a que se cierre el panel, y pasa una sola vez', () => {
+    let pasan = 0;
+    humoStore.close();
+    conElPanelCerrado(() => pasan++);
+    expect(pasan).toBe(1);
+    humoStore.openFor(undefined);
+    conElPanelCerrado(() => pasan++);
+    humoStore.ver('frasquitos');
+    expect(pasan).toBe(1);
+    humoStore.close();
+    humoStore.openFor(undefined);
+    humoStore.close();
+    expect(pasan).toBe(2);
+  });
+
   const ahora = new Date(2026, 11, 16, 23).getTime();
   const cinco = r('cinco', { stars: 5, at: ahora - 3_600_000 });
   it('pasa al abrir si hay uno de hoy, y cuando llega uno nuevo de 5 estrellas', () => {

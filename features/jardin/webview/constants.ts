@@ -86,6 +86,8 @@ export const SHOOTING_STAR_MIN_WAIT_SEC = 45;
 export const SHOOTING_STAR_MAX_WAIT_SEC = 120;
 export const SHOOTING_STAR_FIRST_MIN_SEC = 6;
 export const SHOOTING_STAR_FIRST_MAX_SEC = 25;
+/** Lo que espera la que se pide (llegó algo de 5 estrellas), para dar tiempo de voltear al cielo. */
+export const SHOOTING_STAR_SOON_SEC = 1.2;
 export const SHOOTING_STAR_SEC = 0.9;
 export const SHOOTING_STAR_SPEED_PX = 120;
 export const SHOOTING_STAR_TAIL_PX = 14;

@@ -19,6 +19,19 @@ export function traeFugaz(
   );
 }
 
+/** Ya, o cuando se cierre el panel: con él abierto, la fugaz pasaría detrás. */
+export function conElPanelCerrado(hacer: () => void): void {
+  if (!humoStore.get().open) {
+    hacer();
+    return;
+  }
+  const dejar = humoStore.subscribe(() => {
+    if (humoStore.get().open) return;
+    dejar();
+    hacer();
+  });
+}
+
 /** La bitácora de la azotea (features/humo): llega al abrir la página y cada vez que se abre su panel. */
 export function useHumo(transport: MessageTransport): void {
   useEffect(
@@ -27,7 +40,7 @@ export function useHumo(transport: MessageTransport): void {
         if (msg.type !== 'humoStatus') return;
         const antes = humoStore.get().status;
         humoStore.setStatus(msg);
-        if (traeFugaz(antes, msg, Date.now())) pedirFugaz();
+        if (traeFugaz(antes, msg, Date.now())) conElPanelCerrado(pedirFugaz);
       }),
     [transport],
   );

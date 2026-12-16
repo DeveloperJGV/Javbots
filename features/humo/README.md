@@ -16,7 +16,8 @@ oficina **solo lee** el respaldo de la app; nunca lo cambia, ni crea la carpeta,
   siempre.
 - La constelación brilla más con más estrellas (las de 5 son doradas) y enseña hasta 31: los más nuevos del mes.
 - **Estrella fugaz:** pasa de noche cuando llega un registro nuevo de 5 estrellas, y al abrir la oficina si hay uno de
-  las últimas 24 horas.
+  las últimas 24 horas. Si llega con el panel abierto, espera a que se cierre. El archivo se lee al abrir la página o el
+  panel, no cuando cambia.
 
 ## El archivo
 

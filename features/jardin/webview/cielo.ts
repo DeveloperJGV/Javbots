@@ -19,6 +19,7 @@ import {
   SHOOTING_STAR_MAX_WAIT_SEC,
   SHOOTING_STAR_MIN_WAIT_SEC,
   SHOOTING_STAR_SEC,
+  SHOOTING_STAR_SOON_SEC,
   SHOOTING_STAR_SPEED_PX,
   SHOOTING_STAR_TAIL_PX,
   SKY_ANTENNA_DAY,
@@ -156,9 +157,9 @@ export class ShootingStars {
     this.rnd = rnd;
   }
 
-  /** One more falls on the next dark frame. */
-  soon(): void {
-    this.nextAt = 0;
+  /** One more falls in a moment, with time to look up. */
+  soon(now: number): void {
+    this.nextAt = now + SHOOTING_STAR_SOON_SEC * 1000;
   }
 
   private wait(min: number, max: number): number {
@@ -321,7 +322,7 @@ export function renderRoofSky(
   // Shooting star, now and then at night (and when the log got a 5-star record: only where the telescope is)
   if (fugazPedida && conTelescopio && night >= SHOOTING_STAR_FROM_NIGHT) {
     fugazPedida = false;
-    shooting.soon();
+    shooting.soon(now);
   }
   const star = shooting.update(now, night, width, height);
   if (star) {
