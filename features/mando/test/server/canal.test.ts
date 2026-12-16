@@ -14,6 +14,7 @@ import {
   CANAL_MENSAJES_MAX,
   CANAL_TEXTO_MAX,
   CANDADO_ABIERTO_MS,
+  CANDADO_FILE,
 } from '../../server/constants.js';
 import { createMandoFeature } from '../../server/mandoFeature.js';
 
@@ -65,7 +66,7 @@ function poner(seg: number, de: string, texto: string, mas: Msg = {}, dir = mens
   return f;
 }
 const canal = (onCambio?: () => void) =>
-  createCanal({ carpeta, archivo: path.join(datos, CANAL_FILE), onCambio });
+  createCanal({ carpeta, archivo: path.join(datos, CANAL_FILE), hayClave: () => true, onCambio });
 
 function cliente(privileged = true): Cliente {
   const recibidos: Msg[] = [];
@@ -108,8 +109,9 @@ describe('quién ve el texto', () => {
 
   it('con el candado cerrado solo salen quién y cuándo, aunque el interruptor esté apagado', async () => {
     poner(1000, 'PIXEL', SECRETO);
-    fs.writeFileSync(path.join(datos, CANAL_FILE), JSON.stringify({ ocultarTextos: false }));
     const m = await montar();
+    m.mandar(m.b, { type: 'ponerClaveMando', clave: '1234' });
+    fs.writeFileSync(path.join(datos, CANAL_FILE), JSON.stringify({ ocultarTextos: false }));
     m.mandar(m.a, { type: 'webviewReady' });
     expect(m.de(m.a)).toEqual({
       hay: true,
@@ -232,6 +234,96 @@ describe('quién ve el texto', () => {
   });
 });
 
+describe('sin clave no hay textos', () => {
+  const interruptor = () => path.join(datos, CANAL_FILE);
+  const guardado = () =>
+    (JSON.parse(fs.readFileSync(interruptor(), 'utf8')) as { ocultarTextos: boolean })
+      .ocultarTextos;
+  const archivoClave = () => path.join(datos, CANDADO_FILE);
+  const oculto = { hay: true, ocultarTextos: true, mensajes: [{ de: 'a', ts: 1_000_000 }] };
+
+  it('aunque el archivo ya diga «no ocultar»: ni al abrir ni al llegar uno nuevo, y queda prendido', async () => {
+    poner(1000, 'PIXEL', SECRETO);
+    fs.writeFileSync(interruptor(), JSON.stringify({ ocultarTextos: false }));
+    const m = await montar();
+    m.mandar(m.a, { type: 'webviewReady' });
+    m.mandar(m.a, { type: 'abrirCandadoMando', clave: '1234' });
+    expect(m.de(m.a)).toEqual(oculto);
+    expect(guardado()).toBe(true);
+    poner(1001, 'PIX', SECRETO);
+    await m.feature.canal.leer();
+    expect(m.de(m.a)?.mensajes).toHaveLength(2);
+    expect(todo(m.a, m.b, m.sinToken)).not.toContain(SECRETO);
+  });
+
+  it('el servidor no deja apagar «Ocultar textos»', async () => {
+    poner(1000, 'PIXEL', SECRETO);
+    const m = await montar();
+    m.mandar(m.a, { type: 'ocultarMandoCanal', ocultar: false });
+    expect(m.de(m.a)).toEqual(oculto);
+    // Ni llamando al canal por su cuenta
+    m.feature.canal.ocultarTextos(false);
+    expect(m.feature.canal.estado(true)?.ocultarTextos).toBe(true);
+    expect(fs.existsSync(interruptor())).toBe(false);
+  });
+
+  it('la primera clave no encuentra el interruptor apagado, y las demás páginas se enteran', async () => {
+    poner(1000, 'PIXEL', SECRETO);
+    const m = await montar();
+    fs.writeFileSync(interruptor(), JSON.stringify({ ocultarTextos: false }));
+    abrir(m, m.a);
+    expect(m.de(m.a)).toEqual(oculto);
+    expect(guardado()).toBe(true);
+    expect(m.b.recibidos.at(-1)).toMatchObject({ candado: { configurado: true, abierto: false } });
+    expect(todo(m.a, m.b)).not.toContain(SECRETO);
+  });
+
+  for (const [caso, romper] of [
+    ['se quita la clave', () => fs.rmSync(archivoClave())],
+    ['se daña su archivo', () => fs.writeFileSync(archivoClave(), '{"algoritmo":"scr')],
+  ] as const) {
+    it(`si ${caso}, se ocultan en todas las páginas y el interruptor vuelve a prendido`, async () => {
+      poner(1000, 'PIXEL', SECRETO);
+      const m = await montar();
+      abrir(m, m.a);
+      m.mandar(m.b, { type: 'abrirCandadoMando', clave: '1234' });
+      m.mandar(m.a, { type: 'ocultarMandoCanal', ocultar: false });
+      await m.feature.canal.leer();
+      for (const c of [m.a, m.b]) expect(m.de(c)?.mensajes[0].texto).toBe(SECRETO);
+
+      romper();
+      const antes = [m.a.recibidos.length, m.b.recibidos.length];
+      // La vuelta de cada 3 segundos, sin que nadie toque nada
+      await m.feature.canal.leer();
+      for (const [i, c] of [m.a, m.b].entries()) {
+        expect(c.recibidos.length).toBeGreaterThan(antes[i]);
+        expect(m.de(c)).toEqual(oculto);
+        expect(c.recibidos.at(-1)).toMatchObject({
+          candado: { configurado: false, abierto: false },
+        });
+      }
+      expect(guardado()).toBe(true);
+
+      // Con una clave nueva todo sigue oculto hasta apagarlo otra vez
+      abrir(m, m.a);
+      expect(m.de(m.a)).toEqual(oculto);
+      m.mandar(m.a, { type: 'ocultarMandoCanal', ocultar: false });
+      expect(m.de(m.a)?.mensajes[0].texto).toBe(SECRETO);
+    });
+  }
+
+  it('antes de la siguiente vuelta, cualquier estado nuevo ya sale sin texto', async () => {
+    poner(1000, 'PIXEL', SECRETO);
+    const m = await montar();
+    abrir(m, m.a);
+    m.mandar(m.a, { type: 'ocultarMandoCanal', ocultar: false });
+    fs.rmSync(archivoClave());
+    m.mandar(m.a, { type: 'webviewReady' });
+    expect(m.de(m.a)).toEqual(oculto);
+    expect(guardado()).toBe(true);
+  });
+});
+
 describe('solo el canal personal', () => {
   /** Todas las rutas que se le piden al disco mientras corre `f`. */
   async function rutasDe(f: () => Promise<void>): Promise<string[]> {
@@ -266,11 +358,12 @@ describe('solo el canal personal', () => {
     poner(1000, 'PIXEL', SECRETO);
     // Un enlace con nombre de mensaje, dentro del canal personal
     fs.symlinkSync(senuelo, path.join(mensajes, nombre(3000, 'PIX', 'ffffffff')));
-    fs.writeFileSync(path.join(datos, CANAL_FILE), JSON.stringify({ ocultarTextos: false }));
     let visto = '';
     const rutas = await rutasDe(async () => {
       const m = await montar();
-      abrir(m, m.a);
+      m.mandar(m.a, { type: 'ponerClaveMando', clave: '1234' });
+      fs.writeFileSync(path.join(datos, CANAL_FILE), JSON.stringify({ ocultarTextos: false }));
+      m.mandar(m.a, { type: 'abrirCandadoMando', clave: '1234' });
       await m.feature.canal.leer();
       visto = todo(m.a, m.b, m.sinToken);
     });
@@ -302,6 +395,7 @@ describe('solo el canal personal', () => {
       const c = createCanal({
         carpeta: path.join(casa, DE_TRABAJO),
         archivo: path.join(datos, CANAL_FILE),
+        hayClave: () => true,
       });
       await c.leer();
       expect(c.estado(true)).toBeUndefined();

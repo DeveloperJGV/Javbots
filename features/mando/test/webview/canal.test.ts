@@ -196,11 +196,12 @@ describe('el aviso de mensaje nuevo', () => {
 });
 
 describe('el panel', () => {
-  const pinta = (c: MandoCanal | undefined, abierto = true) =>
+  const pinta = (c: MandoCanal | undefined, abierto = true, conClave = true) =>
     renderToStaticMarkup(
       createElement(MandoCanalVista, {
         canal: c,
         ayudantes: AYUDANTES,
+        conClave,
         abierto,
         hasta: undefined,
         send: () => {},
@@ -233,6 +234,18 @@ describe('el panel', () => {
     expect(html).toContain('Texto oculto');
     expect(html).toMatch(/<button[^>]*disabled=""/);
     expect(pinta({ ...c, ocultarTextos: false }, false)).not.toMatch(/<button[^>]*disabled=""/);
+  });
+
+  it('sin clave: interruptor bloqueado y prendido, dice dónde ponerla, y se ven quién y la hora', () => {
+    const c = canal([{ de: 'a', ts: TS, texto: SECRETO }], { ocultarTextos: false });
+    for (const abierto of [false, true]) {
+      const html = pinta(c, abierto, false);
+      expect(html).toMatch(/<button[^>]*disabled=""/);
+      expect(html).toContain('Ocultar textos: sí');
+      expect(html).toContain('Primero ponle una clave al candado, aquí arriba');
+      for (const s of ['Uno', '21:38', 'Texto oculto']) expect(html).toContain(s);
+      expect(html).not.toContain(SECRETO);
+    }
   });
 
   it('solo lectura: ni dónde escribir ni cómo marcar leído', () => {

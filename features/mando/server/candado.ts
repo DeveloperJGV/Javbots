@@ -137,7 +137,8 @@ export function createCandado(opts: CandadoOptions) {
     abiertoPara(quien: Quien): boolean {
       const a = abiertos.get(quien);
       if (!a) return false;
-      if (a.hasta <= now()) {
+      // Time ran out, or the code's file is gone or broken
+      if (a.hasta <= now() || !leer(opts.archivo)) {
         cerrar(quien);
         return false;
       }

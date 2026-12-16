@@ -20,6 +20,8 @@ import { escribirArchivo } from './mandoArchivo.js';
  * - Solo se lee esa carpeta, por su nombre exacto y sin seguir enlaces (ni la carpeta ni los mensajes).
  * - El texto sale de aquí únicamente con `conTextos` (el candado abierto para esa página) y con «ocultar textos»
  *   apagado. Sin eso, solo quién y cuándo.
+ * - Sin clave en el candado (nunca se puso, se quitó o su archivo está dañado) no sale ningún texto, «ocultar
+ *   textos» no se puede apagar, y si estaba apagado vuelve a prendido.
  * - «Ocultar textos» nace prendido: sin archivo, o con uno que no se entiende, está prendido.
  */
 export interface CanalOptions {
@@ -27,7 +29,9 @@ export interface CanalOptions {
   carpeta?: string;
   /** ~/.pixel-agents/mando-canal.json: solo el interruptor. */
   archivo: string;
-  /** Llegó o salió un mensaje. */
+  /** ¿El candado tiene una clave que se pueda leer? Se pregunta cada vez: el archivo puede irse en cualquier momento. */
+  hayClave: () => boolean;
+  /** Llegó o salió un mensaje, o se puso o se quitó la clave. */
   onCambio?: () => void;
 }
 
@@ -96,6 +100,8 @@ export function createCanal(opts: CanalOptions) {
   const dir = carpeta && path.join(carpeta, CANAL_MENSAJES);
 
   let hay = false;
+  /** Lo que había de clave en la última vuelta (nada antes de la primera). */
+  let conClave: boolean | undefined;
   let mensajes: Mensaje[] = [];
   /** Lo ya leído, por nombre de archivo (un mensaje no cambia). null: no es de la plática. */
   let leidos = new Map<string, Mensaje | null>();
@@ -133,12 +139,16 @@ export function createCanal(opts: CanalOptions) {
         // A medio copiar (o se fue en medio): se intenta en la siguiente vuelta
       }
     }
+    // Sin canal no se mira la clave: esa carpeta manda si se toca el disco
+    const clave = !!carpeta && revisarClave();
     const cambio =
+      (conClave !== undefined && conClave !== clave) ||
       hay !== !!lista ||
       ahora.size !== leidos.size ||
       [...ahora.keys()].some((n) => !leidos.has(n));
     leidos = ahora;
     hay = !!lista;
+    conClave = clave;
     if (!cambio) return;
     mensajes = [...ahora.values()]
       .filter((m): m is Mensaje => m !== null)
@@ -148,14 +158,31 @@ export function createCanal(opts: CanalOptions) {
 
   // Si el disco no deja guardar que se volvieron a ocultar, esta corrida los oculta igual
   let forzarOculto = false;
-  function oculto(): boolean {
-    if (forzarOculto) return true;
+  function apagado(): boolean {
+    if (forzarOculto) return false;
     try {
       const d = JSON.parse(fs.readFileSync(opts.archivo, 'utf8')) as { ocultarTextos?: unknown };
-      return d?.ocultarTextos !== false;
+      return d?.ocultarTextos === false;
     } catch {
-      return true;
+      return false;
     }
+  }
+
+  function guardar(ocultar: boolean): void {
+    if (ocultar) forzarOculto = true;
+    try {
+      escribirArchivo(opts.archivo, { version: 1, ocultarTextos: ocultar });
+      forzarOculto = false;
+    } catch (err) {
+      console.warn(`${LOG_PREFIX} No pude guardar el interruptor:`, (err as Error).message);
+    }
+  }
+
+  /** ¿Hay clave? Sin ella, un interruptor apagado se vuelve a prender en el archivo, para cuando pongan otra. */
+  function revisarClave(): boolean {
+    const clave = opts.hayClave();
+    if (!clave && apagado()) guardar(true);
+    return clave;
   }
 
   return {
@@ -170,7 +197,8 @@ export function createCanal(opts: CanalOptions) {
     /** Lo que recibe una página. `conTextos`: el candado está abierto para ella. undefined: sin canal que leer. */
     estado(conTextos: boolean): MandoCanal | undefined {
       if (!carpeta) return undefined;
-      const ocultarTextos = oculto();
+      const clave = revisarClave();
+      const ocultarTextos = !clave || !apagado();
       const ver = conTextos && !ocultarTextos;
       return {
         hay,
@@ -183,15 +211,15 @@ export function createCanal(opts: CanalOptions) {
       };
     },
 
-    /** El interruptor «ocultar textos». Quién puede apagarlo lo decide quien llama. */
+    /** El interruptor «ocultar textos». Sin clave no se apaga; quién puede apagarlo lo decide quien llama. */
     ocultarTextos(ocultar: boolean): void {
-      if (ocultar) forzarOculto = true;
-      try {
-        escribirArchivo(opts.archivo, { version: 1, ocultarTextos: ocultar });
-        forzarOculto = false;
-      } catch (err) {
-        console.warn(`${LOG_PREFIX} No pude guardar el interruptor:`, (err as Error).message);
-      }
+      if (!ocultar && !revisarClave()) return;
+      guardar(ocultar);
+    },
+
+    /** Vuelve a mirar la clave (y prende el interruptor si ya no hay): antes de que alguien ponga una nueva. */
+    revisarClave(): void {
+      if (carpeta) revisarClave();
     },
   };
 }

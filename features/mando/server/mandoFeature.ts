@@ -290,6 +290,8 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
   const canal = createCanal({
     carpeta: opts.canalCarpeta,
     archivo: opts.canalFile ?? path.join(path.dirname(dataFile), CANAL_FILE),
+    // Without a code on the lock the channel's texts never leave the server
+    hayClave: () => candado.configurado(),
     onCambio: broadcast,
   });
   if (opts.tallerSemilla) {
@@ -570,8 +572,11 @@ export function createMandoFeature(opts: MandoFeatureOptions = {}): ServerFeatur
           if (aparatoId && str(msg.ideaId)) void subirIdea(aparatoId, str(msg.ideaId));
           break;
         case 'ponerClaveMando':
+          // A first code never finds «ocultar textos» already off
+          canal.revisarClave();
           candado.poner(client, msg.clave, msg.anterior);
-          send(client);
+          // Every page hears there is a code now
+          broadcast();
           break;
         case 'abrirCandadoMando':
           candado.abrir(client, msg.clave);

@@ -171,6 +171,7 @@ export function MandoPanel({ transport }: { transport: MessageTransport }) {
             <MandoCanalVista
               canal={canal}
               ayudantes={ayudantes}
+              conClave={candado?.configurado === true}
               abierto={candado?.abierto === true}
               hasta={candadoHasta}
               send={(m) => transport.send(m)}

@@ -24,17 +24,20 @@ function useVencido(hasta: number | undefined): boolean {
 
 /**
  * La plática de los dos ayudantes: una burbuja por mensaje, la más nueva abajo. Solo se lee. El texto llega del
- * servidor solo con el candado abierto y «ocultar textos» apagado; sin eso, cada burbuja dice quién y cuándo.
+ * servidor solo con el candado abierto y «ocultar textos» apagado; sin eso, cada burbuja dice quién y cuándo. Sin
+ * clave en el candado el interruptor queda bloqueado.
  */
 export function MandoCanalVista({
   canal,
   ayudantes,
+  conClave,
   abierto,
   hasta,
   send,
 }: {
   canal: MandoCanal | undefined;
   ayudantes: { a: string; b: string };
+  conClave: boolean;
   abierto: boolean;
   hasta: number | undefined;
   send: Send;
@@ -49,8 +52,9 @@ export function MandoCanalVista({
   }, [ultimo, conTexto]);
 
   if (!canal) return <p className="text-text-muted">Esta oficina no lee el canal.</p>;
-  const { ocultarTextos, mensajes } = canal;
-  const puede = abierto && !vencido;
+  const { mensajes } = canal;
+  const ocultarTextos = !conClave || canal.ocultarTextos;
+  const puede = conClave && abierto && !vencido;
   return (
     <>
       <div className="flex flex-wrap items-center gap-6">
@@ -65,13 +69,15 @@ export function MandoCanalVista({
           Ocultar textos: {ocultarTextos ? 'sí' : 'no'}
         </Button>
         <span className="text-xs text-text-muted">
-          {ocultarTextos
-            ? puede
-              ? 'Mientras esté prendido, nadie ve los textos.'
-              : 'Para apagarlo, primero abre el candado.'
-            : puede
-              ? 'Los textos se ven solo en esta página, con el candado abierto.'
-              : 'Los textos se ven al abrir el candado.'}
+          {!conClave
+            ? 'Primero ponle una clave al candado, aquí arriba. Sin clave no se ven los textos.'
+            : ocultarTextos
+              ? puede
+                ? 'Mientras esté prendido, nadie ve los textos.'
+                : 'Para apagarlo, primero abre el candado.'
+              : puede
+                ? 'Los textos se ven solo en esta página, con el candado abierto.'
+                : 'Los textos se ven al abrir el candado.'}
         </span>
       </div>
       {mensajes.length === 0 ? (
