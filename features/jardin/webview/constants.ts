@@ -119,6 +119,7 @@ export const AZ_LUZ = {
   carnivora: '#39d8c8',
   fuego: '#ff5f22',
   farol: '#ff9d55',
+  lava: '#ff4f9a',
 } as const;
 
 /** La luz pareja de noche: luna fría y suave, para que lo cálido resalte. De día es blanca (no cambia nada). */
@@ -168,10 +169,15 @@ export const AZ_LETRERO = {
   titubeo: { cada: 23, dura: 0.9, baja: 0.35 },
 } as const;
 
-/** El humo del tinaco y el de los farolitos: bocanadas, segundos que tardan en deshacerse, lo que suben y su grosor. */
+/**
+ * El humo del tinaco, del cenicero, de quien descansa acostado y de los farolitos: bocanadas, segundos que tardan en
+ * deshacerse, lo que suben y su grosor.
+ */
 export const AZ_HUMO = {
   fogata: { n: 34, sec: 9, sube: 96, viento: 26, desde: 3, hasta: 13, alfa: 0.26 },
   tinaco: { n: 16, sec: 9, sube: 40, viento: 18, desde: 2, hasta: 8, alfa: 0.22 },
+  cenicero: { n: 40, sec: 11, sube: 78, viento: 20, desde: 2, hasta: 8, alfa: 0.42 },
+  fumador: { n: 30, sec: 9, sube: 64, viento: 18, desde: 2, hasta: 8, alfa: 0.45 },
   farolito: { n: 4, sec: 5, sube: 20, viento: 5, desde: 1, hasta: 2, alfa: 0.4 },
 } as const;
 export const AZ_HUMO_COLOR = { dia: '#ffffff', noche: '#a9b6e8', brasa: '#ffb27a' } as const;

@@ -60,6 +60,9 @@ describe('cielo de la azotea', () => {
       'JUKEBOX_CLASSIC',
       'POMODORO_TIMER_WALL',
       'POMODORO_HOURGLASS_BIG',
+      'AZOTEA_TENDEDERO',
+      'AZOTEA_FRASQUITOS',
+      'SENKU_TELESCOPE',
     ])
       expect(types).toContain(t);
     expect(types.filter((t) => t.startsWith('AZOTEA_SILLA')).length).toBeGreaterThanOrEqual(4);

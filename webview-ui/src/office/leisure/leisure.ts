@@ -20,6 +20,8 @@ export const LeisureActivity = {
   COFFEE: 'coffee',
   PACMAN: 'pacman',
   STARS: 'stars',
+  ROOF_REST: 'roofRest',
+  ROOF_SOFA: 'roofSofa',
 } as const;
 type BuiltinLeisure = (typeof LeisureActivity)[keyof typeof LeisureActivity];
 /** One of the built-in activities above, or one a pack adds (WebviewPack.leisure). */
@@ -38,7 +40,7 @@ export interface LeisureSpot {
   dir: Direction;
   /** Seat uid when the spot is a chair; null = standing. */
   seatUid: string | null;
-  /** The piece a standing spot belongs to (the bed a sleeper gets into). */
+  /** The piece a spot belongs to, when it isn't a chair (the bed a sleeper gets into, a hammock). */
   piece?: { uid: string; col: number; row: number; type: string };
 }
 
@@ -68,6 +70,8 @@ export interface LeisureActivityDef {
   pose: LeisurePose;
   /** Sit on one of these chairs… */
   seats?: readonly SeatSource[];
+  /** …or settle into one of these (not a chair: nobody is seated there by default), at this tile of the piece… */
+  restIn?: Readonly<Record<string, { dCol: number; dRow: number }>>;
   /** …or stand next to one of these. */
   standBy?: readonly string[];
   /** Walk from one `standBy` piece to the next instead of staying at one. */
@@ -112,6 +116,17 @@ export const LEISURE_ACTIVITIES: Readonly<Record<BuiltinLeisure, LeisureActivity
     standBy: ['SENKU_TELESCOPE'],
     nightOnly: true,
   },
+  // The rooftop lounge (features/jardin): the owner only
+  roofRest: {
+    label: 'Descansando en la azotea',
+    pose: 'still',
+    restIn: { JARDIN_LOUNGER: { dCol: 0, dRow: 1 }, AZOTEA_HAMACA: { dCol: 1, dRow: 1 } },
+  },
+  roofSofa: {
+    label: 'En la sala de la azotea',
+    pose: 'still',
+    seats: [{ type: 'AZOTEA_SOFA' }, { type: 'AZOTEA_PUF' }],
+  },
 };
 
 /** Everything an agent may do in its free time. */
@@ -131,6 +146,12 @@ export const AGENT_LEISURE: readonly LeisureActivity[] = [
   LeisureActivity.TV,
   LeisureActivity.CONSOLE,
   LeisureActivity.PACMAN,
+];
+
+/** Only the owner: the rooftop's lounger, hammock and sofa. */
+export const OWNER_LEISURE: readonly LeisureActivity[] = [
+  LeisureActivity.ROOF_REST,
+  LeisureActivity.ROOF_SOFA,
 ];
 
 /** What an intern does in the interns' room before going home. */
@@ -278,6 +299,23 @@ export function findLeisureSpots(
       }
     }
     if (chairs.length > 0) groups.push(chairs);
+  }
+  if (def.restIn) {
+    for (const item of layout.furniture) {
+      const at = def.restIn[item.type];
+      if (!at) continue;
+      const { uid, type } = item;
+      groups.push([
+        {
+          col: item.col + at.dCol,
+          row: item.row + at.dRow,
+          dir: Direction.DOWN,
+          // Like a chair's: that tile opens up for whoever rests there, and they draw seated
+          seatUid: `${uid}:rest`,
+          piece: { uid, col: item.col, row: item.row, type },
+        },
+      ]);
+    }
   }
   if (def.standBy) {
     const seatTiles = new Set<string>();

@@ -35,6 +35,9 @@ const PIECES: Array<[string, string, number, number]> = [
   ['STATUE_LINK', 'decor', 1, 1],
   ['STATUE_MARIO', 'decor', 1, 1],
   ['COFFEE_MAKER', 'misc', 1, 1],
+  ['JARDIN_LOUNGER', 'misc', 2, 2],
+  ['AZOTEA_HAMACA', 'decor', 4, 3],
+  ['AZOTEA_PUF', 'chairs', 1, 1],
 ];
 
 function loadCatalog(sofaWidth = 3): void {
@@ -265,4 +268,25 @@ test('a finished intern leaves at once when its boss is gone', () => {
   run(os, 0.5);
   const intern = os.characters.get(subId);
   assert.ok(!intern || intern.internRestSec === null, 'no rest without a boss to go back to');
+});
+
+test('the rooftop: the lounger and the hammock hold one each, without becoming chairs', () => {
+  const os = new OfficeState(
+    office([
+      item('camastro', 'JARDIN_LOUNGER', 2, 2),
+      item('hamaca', 'AZOTEA_HAMACA', 8, 2),
+      item('puf', 'AZOTEA_PUF', 5, 8),
+    ]),
+  );
+  const spots = (a: string) =>
+    findLeisureSpots(a, os.layout, os.seats, os.tileMap, os.blockedTiles).flat();
+  assert.deepEqual(
+    spots('roofRest').map((s) => `${s.piece?.uid} ${s.col},${s.row}`),
+    ['camastro 2,3', 'hamaca 9,3'],
+  );
+  assert.deepEqual(
+    spots('roofSofa').map((s) => s.seatUid),
+    ['puf'],
+  );
+  assert.deepEqual([...os.seats.keys()], ['puf'], 'nobody gets the hammock as a desk');
 });

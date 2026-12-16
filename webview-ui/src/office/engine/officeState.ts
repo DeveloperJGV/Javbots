@@ -188,6 +188,7 @@ import {
   findLeisureSpots,
   INTERN_LEISURE,
   isNightOnly,
+  OWNER_LEISURE,
   pickLeisureStops,
   shuffled,
   sleepingIn,
@@ -1590,6 +1591,7 @@ export class OfficeState {
         bloqueadas: this.blockedTiles,
         puerta: () => ownerExitTile(this.ownerWorld()),
         elevador: this.elevator,
+        muebles: this.layout.furniture,
       }),
     ];
     if (next.length === 0 && this.liveSprites.length === 0) return;
@@ -2062,6 +2064,12 @@ export class OfficeState {
     return packAgentLeisure(this.leisureActivities);
   }
 
+  /** The same for one character: the owner also rests on the rooftop. */
+  private leisureFor(ch: Character): readonly LeisureActivity[] {
+    const pool = this.agentLeisure();
+    return ch === this.ownerPresence.ch ? [...pool, ...OWNER_LEISURE] : pool;
+  }
+
   /** Free time of an agent: starts after LEISURE_START_SEC without work, one activity after another. */
   private updateLeisure(ch: Character, dt: number): void {
     if (ch.isActive) {
@@ -2078,12 +2086,12 @@ export class OfficeState {
         this.wanderFor(ch, LEISURE_RETRY_SEC);
       } else if (Math.random() < LEISURE_WANDER_CHANCE) {
         this.wanderFor(ch, randomRange(LEISURE_WANDER_MIN_SEC, LEISURE_WANDER_MAX_SEC));
-      } else if (!this.startLeisure(ch, this.agentLeisure(), last)) {
+      } else if (!this.startLeisure(ch, this.leisureFor(ch), last)) {
         this.wanderFor(ch, LEISURE_RETRY_SEC);
       }
       return;
     }
-    if (ch.idleSec >= LEISURE_START_SEC && !this.startLeisure(ch, this.agentLeisure())) {
+    if (ch.idleSec >= LEISURE_START_SEC && !this.startLeisure(ch, this.leisureFor(ch))) {
       this.wanderFor(ch, LEISURE_RETRY_SEC);
     }
   }
@@ -2651,7 +2659,11 @@ export class OfficeState {
       this.greeter = null;
     }
 
-    this.ownerPresence.update(dt, this.ownerWorld());
+    const ownerCh = this.ownerPresence.ch;
+    const updateOwner = () => this.ownerPresence.update(dt, this.ownerWorld());
+    // Like an agent: the couch or hammock he is heading to opens up for him
+    if (ownerCh) this.withOwnSeatUnblocked(ownerCh, updateOwner);
+    else updateOwner();
 
     this.updateParty(dt);
 

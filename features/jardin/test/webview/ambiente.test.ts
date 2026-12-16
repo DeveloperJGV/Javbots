@@ -14,6 +14,7 @@ import layoutJson from '../../planos/azotea.json';
 import { encendidos, focos, titila } from '../../webview/ambiente/brillos.js';
 import { capasCielo } from '../../webview/ambiente/cieloNoche.js';
 import { escenaAzotea, FUENTES, luzPareja, tipoBase } from '../../webview/ambiente/fuentes.js';
+import { bocanadas } from '../../webview/ambiente/pintar.js';
 import { pintarAzotea, planoAzotea, plantasDe } from '../../webview/ambiente/pintar.js';
 import {
   chispas,
@@ -181,6 +182,29 @@ describe('lo que se mueve en la azotea', () => {
     expect(b.at(-1)!.w).toBeGreaterThan(b[0].w);
     expect(b.at(-1)!.alfa).toBeLessThan(0.02);
     for (const p of b) expect(p.y).toBeLessThanOrEqual(100);
+  });
+
+  it('sale humo del cenicero, y de quien descansa acostado solo mientras está ahí', () => {
+    const solos = bocanadas(muebles, [], 20);
+    const mesa = muebles.find((f) => f.type === 'AZOTEA_MESA')!;
+    const deMesa = solos.filter((h) => h.nube.length === AZ_HUMO.cenicero.n);
+    expect(deMesa).toHaveLength(1);
+    const abajo = [...deMesa[0].nube].sort((p, q) => p.k - q.k)[0];
+    expect(Math.abs(abajo.x - (mesa.x + 24))).toBeLessThan(6);
+    const gente = (activity: string, arrived: boolean) => [
+      { x: 460, y: 200, leisure: { activity, arrived } },
+      { x: 10, y: 10 },
+    ];
+    expect(bocanadas(muebles, gente('roofRest', true), 20)).toHaveLength(solos.length + 1);
+    expect(bocanadas(muebles, gente('roofRest', false), 20)).toHaveLength(solos.length);
+    expect(bocanadas(muebles, gente('roofSofa', true), 20)).toHaveLength(solos.length);
+  });
+
+  it('el humo es tenue y, con el tiempo detenido (movimiento reducido), se queda quieto', () => {
+    const gente = [{ x: 460, y: 200, leisure: { activity: 'roofRest', arrived: true } }];
+    expect(bocanadas(muebles, gente, 0)).toEqual(bocanadas(muebles, gente, 0));
+    for (const { nube } of bocanadas(muebles, gente, 7))
+      for (const b of nube) expect(b.alfa).toBeLessThanOrEqual(0.45);
   });
 
   it('la flama es más alta en medio y siempre cabe', () => {

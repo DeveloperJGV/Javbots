@@ -1,15 +1,16 @@
 // Plano de la azotea / roof garden (piso de hasta arriba del edificio).
 // Uso: node features/jardin/arte/plano.cjs [salida.json]   (por defecto features/jardin/planos/azotea.json)
-// 37x19: filas 0-2 de cielo (features/jardin/webview/cielo.ts lo pinta detrás: estrellas, luna, edificios, antena),
-// fila 3 vacía (ahí se dibujan las cosas de pared), fila 4 pretil de arriba, filas 5-17 suelo, fila 18 vacía.
+// 37x22: filas 0-2 de cielo (features/jardin/webview/cielo.ts lo pinta detrás: estrellas, luna, edificios, antena),
+// fila 3 vacía (ahí se dibujan las cosas de pared), fila 4 pretil de arriba, filas 5-20 suelo, fila 21 vacía.
 // Abajo, M usa las filas de antes (0 = la de las cosas de pared) y SUBE las recorre al escribir.
-// Un solo suelo, todo en pasto, en dos mitades con la columna 18 libre entre ellas:
+// Un solo suelo, todo en pasto, en dos mitades con la columna 18 casi libre entre ellas:
 //   - Jardín (cols 1-17): invernadero, biodomo, árbol solar y maizal arriba; aparatos y cobertizo en medio; consola,
-//     lavanda y limonero abajo.
-//   - Para estar (cols 19-35, «Humo y Estrellas»): reloj y letrero del Pomodoro en la barda, pérgola, tinaco y
-//     reproductor arriba; hamaca, camastro y telescopio en medio; y abajo la fogata entre dos guirnaldas, con sillas.
+//     lavanda y limonero abajo; y la pérgola hasta abajo.
+//   - Para estar (cols 19-35, «Humo y Estrellas»): reloj y letrero del Pomodoro, postales y frasquitos en la barda; la
+//     sala, el tinaco y el reproductor arriba; hamaca, camastro y telescopio en medio; la fogata entre dos guirnaldas,
+//     con sillas; y hasta abajo los rincones de los robots y de los perritos.
 // Hileras: fila 2 libre junto a la barda (ahí sale el elevador), piezas en 3-6, fila 7 libre de lado a lado, piezas en
-// 8-10, fila 11 libre, piezas en 12-13 y fila 14 libre. Pocas piezas y con aire entre ellas.
+// 8-10, fila 11 libre, piezas en 12-13, fila 14 libre (salvo los faroles) y piezas en 15-17. Pocas y con aire.
 // Los muebles salen de arte/pixellab/jardin/armar.py (JARDIN_*), azotea.py y azotea_noche.py (AZOTEA_*).
 'use strict';
 const fs = require('fs');
@@ -17,7 +18,7 @@ const path = require('path');
 
 const COLS = 37;
 const SUBE = 3; // filas de cielo arriba
-const ROWS = 16 + SUBE; // filas 2-14 de suelo, 15 vacía
+const ROWS = 19 + SUBE; // filas 2-17 de suelo, 18 vacía
 const WALL = 0;
 const VOID = 255;
 const PRETIL = { h: 210, s: 8, b: -10, c: -40 }; // concreto claro del pretil
@@ -39,7 +40,7 @@ const R = (r) => r + SUBE;
 set(0, COLS - 1, R(1), R(1), WALL, PRETIL); // arriba
 set(0, 0, R(1), ROWS - 2, WALL, PRETIL); // izquierda
 set(COLS - 1, COLS - 1, R(1), ROWS - 2, WALL, PRETIL); // derecha
-set(1, COLS - 2, R(2), R(14), PASTO.type, PASTO.color, AREA);
+set(1, COLS - 2, R(2), R(17), PASTO.type, PASTO.color, AREA);
 
 // [uid, tipo, col, fila, ancho, alto]  (ancho/alto en cuadros, solo para revisar que nada se encime)
 const M = [
@@ -59,6 +60,7 @@ const M = [
   ['jardin-control', 'JARDIN_CONTROL', 3, 12, 2, 2],
   ['jardin-lavanda', 'JARDIN_LAVENDER', 8, 12, 2, 2],
   ['jardin-limonero', 'JARDIN_LEMON_TREE', 14, 12, 2, 2],
+  ['jardin-pergola', 'JARDIN_PERGOLA', 6, 15, 4, 3],
   // ═══ PARA ESTAR, «HUMO Y ESTRELLAS» (cols 19-35) ═══
   ['jardin-pomodoro-reloj', 'POMODORO_TIMER_WALL', 18, 0, 2, 2],
   ['jardin-pomodoro-letrero', 'POMODORO_BREAK_SIGN', 20, 1, 3, 1],
@@ -68,7 +70,12 @@ const M = [
   // La bitácora, en la barda: postales y frasquitos
   ['jardin-tendedero', 'AZOTEA_TENDEDERO', 25, 0, 5, 2],
   ['jardin-frasquitos', 'AZOTEA_FRASQUITOS', 33, 0, 3, 2],
-  ['jardin-pergola', 'JARDIN_PERGOLA', 24, 3, 4, 3],
+  // La sala: lámpara de lava, sofá, mesa de centro y pufs
+  ['jardin-lampara-lava', 'LAVA_LAMP', 22, 3, 1, 2],
+  ['jardin-sofa', 'AZOTEA_SOFA', 23, 3, 3, 2],
+  ['jardin-mesa', 'AZOTEA_MESA', 23, 5, 3, 2],
+  ['jardin-puf-1', 'AZOTEA_PUF', 22, 6, 1, 1],
+  ['jardin-puf-2', 'AZOTEA_PUF', 26, 6, 1, 1],
   ['jardin-tinaco', 'AZOTEA_TINACO', 30, 3, 2, 2],
   ['jardin-reproductor', 'JUKEBOX_CLASSIC', 33, 3, 2, 2],
   ['jardin-hamaca', 'AZOTEA_HAMACA', 21, 8, 4, 3],
@@ -85,6 +92,12 @@ const M = [
   ['jardin-mesita-1', 'AZOTEA_MESITA', 25, 13, 1, 1],
   ['jardin-mesita-2', 'AZOTEA_MESITA', 32, 13, 1, 1],
   ['jardin-palmera', 'JARDIN_PALM', 20, 12, 2, 2],
+  // ═══ RINCONES: la estación de PIX, la percha de PIXEL, y las camas y la casita de los perritos ═══
+  ['jardin-estacion', 'AZOTEA_ESTACION', 20, 15, 2, 2],
+  ['jardin-percha', 'AZOTEA_PERCHA', 23, 15, 2, 2],
+  ['jardin-cama-1', 'DOG_BED', 27, 16, 2, 2],
+  ['jardin-casita', 'AZOTEA_CASITA', 30, 15, 3, 3],
+  ['jardin-cama-2', 'DOG_BED_2', 34, 16, 2, 2],
   // ═══ FAROLES, donde no llega otra luz ═══
   ['jardin-farol-1', 'AZOTEA_FAROL', 18, 4, 1, 3],
   ['jardin-farol-2', 'AZOTEA_FAROL', 18, 12, 1, 3],

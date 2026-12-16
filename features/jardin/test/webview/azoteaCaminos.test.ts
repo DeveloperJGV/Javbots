@@ -30,6 +30,10 @@ const CON_CLIC = [
   'JUKEBOX_CLASSIC',
   'POMODORO_TIMER_WALL',
   'POMODORO_HOURGLASS_BIG',
+  // La bitácora de Humo y Estrellas (features/humo)
+  'AZOTEA_TENDEDERO',
+  'AZOTEA_FRASQUITOS',
+  'SENKU_TELESCOPE',
 ];
 /** La fila libre de lado a lado (plano.cjs: fila 7 del suelo + 3 de cielo). */
 const PASILLO = 7 + 3;

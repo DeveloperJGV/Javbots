@@ -8,6 +8,17 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 - **Sin clave no se ven los textos del canal.** Mientras el candado del HQ no tenga clave, «Ocultar textos» queda
   bloqueado y prendido, y solo se ve quién habló y a qué hora. La clave se pone en la misma pestaña «Canal». Si la clave
   se quita o su archivo se daña, los textos se ocultan en todas las páginas.
+- **Humo y Estrellas, en la azotea.** El lounge ya tiene su letrero de neón sobre el pretil, que prende de noche, y una
+  sala con sofá, mesa de centro, pufs y lámpara de lava. Sale humo del cenicero, y también cuando tu personaje descansa
+  en el camastro o la hamaca. El pasillo sigue libre y cada cosa conserva su función.
+- **La bitácora en la barda.** El tendedero cuelga tus últimas 4 postales y la repisa, tus frasquitos (flores y tabaco).
+  Al tocarlos se abre la lista, con filtro por categoría, ficha y lo del mes. Solo lee el respaldo de la app en
+  `~/.pixel-agents/humo/` (el formato está en `features/humo/README.md`); sin él, todo aparece vacío.
+- **El cielo del mes.** El telescopio dibuja una constelación con una estrella por registro, los foquitos prenden según
+  los del mes, y con 5 estrellas pasa una fugaz.
+- **Rincones en la azotea.** Los dos ayudantes tienen su percha y su estación de carga para cuando suben, y los perritos,
+  sus camas y su casita.
+- **Tu personaje ya se sienta.** Se le bloqueaba el asiento y nunca llegaba a los sillones al tomar un descanso.
 
 ## 15 de diciembre de 2026
 

@@ -44,6 +44,7 @@ const PIECES: Array<[string, string, number, number]> = [
   ['COFFEE_MAKER', 'misc', 1, 1],
   ['STATUE_LINK', 'decor', 1, 1],
   ['WALL_METER', 'wall', 2, 1],
+  ['JARDIN_LOUNGER', 'misc', 2, 2],
 ];
 
 function loadCatalog(): void {
@@ -460,4 +461,26 @@ test('changing floor waits for the before-leave handler, and leaves once', () =>
   } finally {
     setBeforeLeave(null);
   }
+});
+
+test('on the rooftop the owner lies on the lounger; an idle agent never does', () => {
+  ownerStore.setSheet({ sheet: OWNER_SHEET });
+  const os = new OfficeState(
+    office(14, 10, [
+      { uid: 'a', type: 'OFFICE_CHAIR', col: 3, row: 2 },
+      { uid: 'camastro', type: 'JARDIN_LOUNGER', col: 9, row: 5 },
+    ]),
+  );
+  os.addAgent(1, 0, 0, 'a', true);
+  os.setAgentActive(1, false);
+  let rested = false;
+  run(os, 180, () => {
+    const l = os.owner?.leisure;
+    if (l?.activity === 'roofRest' && l.arrived) {
+      rested = true;
+      assert.deepEqual(tileOf(os), { col: 9, row: 6 });
+    }
+    assert.notEqual(os.characters.get(1)?.leisure?.activity, 'roofRest');
+  });
+  assert.ok(rested, 'the owner got to the lounger');
 });

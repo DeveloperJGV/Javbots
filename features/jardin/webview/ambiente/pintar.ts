@@ -9,6 +9,7 @@ import {
   areShadowsEnabled,
   getDayNightMode,
 } from '../../../../webview-ui/src/office/effects/effectsSettings.js';
+import { LeisureActivity } from '../../../../webview-ui/src/office/leisure/leisure.js';
 import { getCachedSprite } from '../../../../webview-ui/src/office/sprites/spriteCache.js';
 import {
   type FurnitureInstance,
@@ -42,6 +43,7 @@ import { encendidos, focos, repartirFocos, titila } from './brillos.js';
 import { brilloDe, escenaAzotea, FUENTES, luzPareja, type Paseante, tipoBase } from './fuentes.js';
 import { letreroPrendido } from './letrero.js';
 import {
+  type Bocanada,
   chispas,
   enNube,
   flama,
@@ -264,23 +266,48 @@ const BOCAS: Readonly<Record<string, { x: number; y: number; humo: Humo }>> = {
   AZOTEA_FOGATA: { x: 16, y: 6, humo: AZ_HUMO.fogata },
   AZOTEA_TINACO: { x: 16, y: 1, humo: AZ_HUMO.tinaco },
   AZOTEA_MESITA: { x: 8, y: 1, humo: AZ_HUMO.farolito },
+  AZOTEA_MESA: { x: 24, y: 13, humo: AZ_HUMO.cenicero },
 };
 
-function pintarHumo(
-  { ctx, px }: Lienzo,
+/** Dónde sale el humo de quien descansa en el camastro o la hamaca, desde sus pies (pixeles). */
+const FUMA = { x: 4, y: -9 };
+/** Que su humo no salga igual que el de ningún mueble. */
+const FUMA_SEMILLA = 977;
+
+/** Las bocanadas de los muebles con humo y de quien descansa acostado (solo el dueño tiene ese rato libre). */
+export function bocanadas(
   muebles: readonly FurnitureInstance[],
+  paseantes: readonly Paseante[],
   t: number,
-  noche: number,
-): void {
-  const color = mezcla(HUMO_DIA, HUMO_NOCHE, noche);
+): { fuego: boolean; nube: Bocanada[] }[] {
+  const out: { fuego: boolean; nube: Bocanada[] }[] = [];
   muebles.forEach((f, i) => {
     const tipo = tipoBase(f.type);
     const boca = BOCAS[tipo];
     if (!boca) return;
-    const fuego = tipo === 'AZOTEA_FOGATA' ? noche : 0;
-    for (const b of humo({ x: f.x + boca.x, y: f.y + boca.y }, boca.humo, t, i)) {
+    const punto = { x: f.x + boca.x, y: f.y + boca.y };
+    out.push({ fuego: tipo === 'AZOTEA_FOGATA', nube: humo(punto, boca.humo, t, i) });
+  });
+  for (const p of paseantes) {
+    if (p.leisure?.activity !== LeisureActivity.ROOF_REST || !p.leisure.arrived) continue;
+    const punto = { x: p.x + FUMA.x, y: p.y + FUMA.y };
+    out.push({ fuego: false, nube: humo(punto, AZ_HUMO.fumador, t, FUMA_SEMILLA) });
+  }
+  return out;
+}
+
+function pintarHumo(
+  { ctx, px }: Lienzo,
+  muebles: readonly FurnitureInstance[],
+  paseantes: readonly Paseante[],
+  t: number,
+  noche: number,
+): void {
+  const color = mezcla(HUMO_DIA, HUMO_NOCHE, noche);
+  for (const { fuego, nube } of bocanadas(muebles, paseantes, t)) {
+    for (const b of nube) {
       // Recién salido del fuego lleva su color, y al subir se enfría
-      const tibio = fuego * Math.max(0, 1 - b.k * 2.2);
+      const tibio = fuego ? noche * Math.max(0, 1 - b.k * 2.2) : 0;
       ctx.fillStyle = skyCss(entero(mezcla(color, HUMO_BRASA, tibio)), b.alfa);
       const x = Math.round(b.x - b.w / 2);
       const y = Math.round(b.y - b.w / 2);
@@ -291,7 +318,7 @@ function pintarHumo(
         if (b.w > orilla * 2) px(x + orilla, y + dy, b.w - orilla * 2, 1);
       }
     }
-  });
+  }
 }
 
 /** La flama de cada fogata, de día y de noche, y sus chispas si las partículas están prendidas. */
@@ -426,7 +453,7 @@ export function pintarAzotea(
   pintarFuego(l, muebles, a.t, vuela);
   if (vuela) {
     const plantas = plantasDe(muebles);
-    pintarHumo(l, muebles, a.t, noche);
+    pintarHumo(l, muebles, paseantes.flat(), a.t, noche);
     if (noche > AZ_LUCIERNAGA.desde)
       pintarLuciernagas(l, plantas, a.t, (noche - AZ_LUCIERNAGA.desde) / (1 - AZ_LUCIERNAGA.desde));
     if (noche < AZ_MARIPOSA.hasta) pintarMariposas(l, plantas, a.t, 1 - noche / AZ_MARIPOSA.hasta);

@@ -224,6 +224,34 @@ export const FUENTES: Readonly<Record<string, Fuente>> = {
     vida: 'musica',
     brilla: [150, 0.35, 0.7],
   },
+  LAVA_LAMP: {
+    color: 'lava',
+    x: 8,
+    y: 20,
+    radio: 46,
+    fuerza: 0.65,
+    vida: 'titila',
+    brilla: [120, 0.4, 0.7],
+  },
+  // Los rincones de los robots: la batería de la estación y el aro de la percha
+  AZOTEA_ESTACION: {
+    color: 'pantalla',
+    x: 16,
+    y: 20,
+    radio: 40,
+    fuerza: 0.5,
+    vida: 'fija',
+    brilla: [150, 0.35, 0.7],
+  },
+  AZOTEA_PERCHA: {
+    color: 'pantalla',
+    x: 16,
+    y: 22,
+    radio: 40,
+    fuerza: 0.45,
+    vida: 'fija',
+    brilla: [150, 0.2, 0.75],
+  },
   ELEVATOR: {
     color: 'elevador',
     x: 16,
@@ -284,6 +312,8 @@ export function luzPareja(ambiente: Ambient, musica: number, amanece = false): L
 export interface Paseante {
   x: number;
   y: number;
+  /** Su rato libre (office/leisure), si es alguien de la oficina. */
+  leisure?: { activity: string; arrived: boolean } | null;
 }
 
 /**
