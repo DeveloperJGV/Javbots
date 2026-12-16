@@ -3,6 +3,12 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 16 de diciembre de 2026
+
+- **Sin clave no se ven los textos del canal.** Mientras el candado del HQ no tenga clave, «Ocultar textos» queda
+  bloqueado y prendido, y solo se ve quién habló y a qué hora. La clave se pone en la misma pestaña «Canal». Si la clave
+  se quita o su archivo se daña, los textos se ocultan en todas las páginas.
+
 ## 15 de diciembre de 2026
 
 - **El canal de los dos ayudantes, en el HQ.** En el cuarto de abajo hay una mesa nueva con los dos en holograma: se

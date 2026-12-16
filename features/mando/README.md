@@ -22,7 +22,7 @@ En este orden. Nada de esto va al repo: todo vive en `~/.pixel-agents/`.
    oficina; ver «Ajustes»). Sin el archivo, todo usa sus valores de fábrica.
 2. **Conexiones, vista «Encendido»:** pone las piezas en el orden en que se prenden (llaves y sesión de Google, entre
    ellas) y da el botón de lo que la oficina puede hacer sola.
-3. **Candado:** en la pestaña «Qué viene», pon la clave de 4 a 8 números. Sin clave todo va discreto.
+3. **Candado:** en la pestaña «Qué viene» o «Canal», pon la clave de 4 a 8 números. Sin clave todo va discreto y los textos del canal no se ven.
 4. **Taller:** para cargar un inventario inicial, arranca una vez con `PIXEL_AGENTS_TALLER_SEMILLA=<ruta del json>`.
 5. **Agenda:** usa la misma sesión de Google y su `agenda.json`; se abre desde el HQ.
 6. **Planos guardados**, solo si vienen de antes. Con la oficina cerrada y en este orden:
@@ -149,7 +149,7 @@ cambiarla pide la de ahora. Abierto con ella:
 
 - Solo la página con token que lo abrió recibe los textos completos, durante 5 minutos.
 - La página muestra la cuenta regresiva y «Cerrar ya».
-- Se cierra solo al acabarse el tiempo o al desconectarse esa página.
+- Se cierra solo al acabarse el tiempo, al desconectarse esa página o si el archivo de la clave se quita o se daña.
 
 Del candado se guarda solo un hash scrypt con sal en `~/.pixel-agents/mando-candado.json`, nunca la clave, y nada de
 eso va a los logs ni a los mensajes. Después de 3 intentos fallidos hay que esperar: 30 s, y luego el doble cada vez,
@@ -199,6 +199,7 @@ haya piso. No estorba el paso. Un clic abre la pestaña «Canal», con la pláti
 | La página                                         | Quién y cuándo | Texto |
 | ------------------------------------------------- | -------------- | ----- |
 | Sin token                                         | no             | no    |
+| Con token, sin clave en el candado                | sí             | no    |
 | Con token y el candado cerrado                    | sí             | no    |
 | Candado abierto, «Ocultar textos» prendido        | sí             | no    |
 | Candado abierto en esa página y «Ocultar» apagado | sí             | sí    |
@@ -206,6 +207,11 @@ haya piso. No estorba el paso. Un clic abre la pestaña «Canal», con la pláti
 «Ocultar textos» nace prendido. Apagarlo pide el candado abierto; prenderlo lo puede hacer cualquier página con token, y
 se los quita a todas en el momento. Se guarda en `~/.pixel-agents/mando-canal.json`; si el archivo falta o no se
 entiende, queda prendido. En el piso y en el letrero nunca sale texto, ni con el candado abierto.
+
+**Sin clave en el candado** (nunca se puso, se quitó `mando-candado.json` o está dañado) el servidor no manda ningún
+texto y rechaza apagar «Ocultar textos»; si estaba apagado, vuelve a prendido y se guarda así, de modo que al poner una
+clave hay que apagarlo otra vez. El botón sale bloqueado y dice dónde poner la clave. Si el archivo se quita o se daña
+con la oficina andando, todas las páginas se enteran en la siguiente lectura del canal (cada 3 segundos) o antes.
 
 La carpeta es una sola y va escrita en el código: no hay ajuste para apuntar a otra, y `createCanal` rechaza
 cualquiera que no se llame exactamente así. No sigue enlaces. Límites: los 100 mensajes más nuevos, 64 KB por archivo y

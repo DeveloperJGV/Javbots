@@ -62,7 +62,7 @@ export function MandoCanalVista({
           size="sm"
           role="switch"
           aria-checked={ocultarTextos}
-          variant={ocultarTextos ? 'active' : 'default'}
+          variant={!conClave ? 'disabled' : ocultarTextos ? 'active' : 'default'}
           disabled={ocultarTextos && !puede}
           onClick={() => send({ type: 'ocultarMandoCanal', ocultar: !ocultarTextos })}
         >
