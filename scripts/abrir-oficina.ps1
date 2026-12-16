@@ -42,17 +42,18 @@ if (-not (Test-Office)) {
   if (-not (Test-Path $cli)) {
     throw "No encuentro $cli. Corre 'npm run compile' en el proyecto."
   }
-  # Through a shortcut to the classic console (conhost): the window shows the Javbots icon and name in the
-  # taskbar. A plain 'node' window (or Windows Terminal, the default on Windows 11) shows its own icon instead.
+  # Through a shortcut to the classic console (conhost): the window shows its own terminal icon and the name
+  # 'Javbots servidor' in the taskbar, so it isn't mistaken for the office window. A plain
+  # 'node' window (or Windows Terminal, the default on Windows 11) shows its own icon instead.
   $node = (Get-Command node).Source
   $cliFull = (Resolve-Path $cli).Path
   $lnkDir = Join-Path $env:LOCALAPPDATA 'Javbots'
   New-Item -ItemType Directory -Force $lnkDir | Out-Null
-  $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $lnkDir 'Javbots.lnk'))
+  $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $lnkDir 'Javbots servidor.lnk'))
   $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
   $lnk.Arguments = "`"$node`" `"$cliFull`" --port $Port"
   $lnk.WorkingDirectory = Split-Path $cliFull
-  $lnk.IconLocation = (Resolve-Path (Join-Path $PSScriptRoot 'javbots.ico')).Path
+  $lnk.IconLocation = (Resolve-Path (Join-Path $PSScriptRoot 'javbots-servidor.ico')).Path
   $lnk.WindowStyle = 7  # minimized
   $lnk.Save()
   Start-Process $lnk.FullName
@@ -60,7 +61,7 @@ if (-not (Test-Office)) {
   $deadline = (Get-Date).AddSeconds(120)
   while (-not (Test-Office)) {
     if ((Get-Date) -gt $deadline) {
-      throw "La oficina no respondió en el puerto $Port después de 2 minutos. Revisa la ventana minimizada 'Javbots' y vuelve a intentar."
+      throw "La oficina no respondió en el puerto $Port después de 2 minutos. Revisa la ventana minimizada 'Javbots servidor' y vuelve a intentar."
     }
     Start-Sleep -Milliseconds 500
   }
