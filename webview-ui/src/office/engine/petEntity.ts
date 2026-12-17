@@ -181,8 +181,11 @@ function tryGoToBed(
   tileMap: TileTypeVal[][],
   blockedTiles: Set<string>,
 ): boolean {
-  const free = beds.spots.filter((s) => !beds.claimed.has(s.key));
-  if (free.length === 0 || Math.random() >= PET_BED_CHANCE) return false;
+  const open = beds.spots.filter((s) => !beds.claimed.has(s.key));
+  if (open.length === 0 || Math.random() >= PET_BED_CHANCE) return false;
+  // The preferred pieces first (a free dog bed before the doghouse); random among equals
+  const best = Math.min(...open.map((s) => s.rank));
+  const free = open.filter((s) => s.rank === best);
   const spot = free[Math.floor(Math.random() * free.length)];
   const path = findPath(pet.tileCol, pet.tileRow, spot.col, spot.row, tileMap, blockedTiles);
   const already = pet.tileCol === spot.col && pet.tileRow === spot.row;
@@ -394,7 +397,12 @@ export function getPetSpriteData(pet: Pet, petSprites: PetSpriteFrames | null): 
   if (!petSprites) return null;
 
   if (pet.state === PetState.BED) {
-    return getLyingSprite(petSprites, pet.dir === Direction.LEFT, pet.frame === 1);
+    return getLyingSprite(
+      petSprites,
+      pet.dir === Direction.LEFT,
+      pet.frame === 1,
+      pet.bed?.maxW ?? 0,
+    );
   }
 
   if (pet.state === PetState.IDLE) {

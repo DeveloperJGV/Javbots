@@ -167,3 +167,49 @@ test('lying pose is made from the pet own drawing: lower, same size, breathing d
   pet.state = PetState.BED;
   assert.equal(getPetSpriteData(pet, f), getLyingSprite(f, false, false));
 });
+
+test('a free bed (first in the list) is chosen before the spare piece; when taken, the spare is used', () => {
+  const beds = { BED: [{ dCol: 0, dRow: 0, offX: 8, offY: 18 }], ...BEDS };
+  const all = buildPetBedSpots(
+    [
+      { uid: 'h', type: 'PIECE', col: 4, row: 2 },
+      { uid: 'b', type: 'BED', col: 8, row: 8 },
+    ],
+    () => 2,
+    beds,
+  );
+  const bed = all.find((s) => s.key === 'b#0')!;
+  assert.ok(bed.rank < all.find((s) => s.key === 'h#0')!.rank);
+  const first = createPet('a', 0, 1, 1);
+  first.wanderTimer = 0.0001;
+  q = [0.0, 0.99]; // bed roll ok; pick among equals
+  const claimed = new Set<string>();
+  updatePet(first, 0.1, allTiles(12, 12), new Map(), openMap(12, 12), new Set(), {
+    spots: all,
+    claimed,
+  });
+  assert.equal(first.bed?.key, 'b#0');
+  const second = createPet('b', 1, 1, 2);
+  second.wanderTimer = 0.0001;
+  q = [0.0, 0.0];
+  updatePet(second, 0.1, allTiles(12, 12), new Map(), openMap(12, 12), new Set(), {
+    spots: all,
+    claimed,
+  });
+  assert.equal(second.bed?.key.startsWith('h#'), true, 'the doghouse is the fallback');
+});
+
+test('with maxW the lying pose is narrowed so it stays inside a bowl', () => {
+  const f = frames();
+  const wide = (s: SpriteData) => {
+    let lo = 99;
+    let hi = -1;
+    for (const r of s)
+      r.forEach((p, x) => p !== '' && ((lo = Math.min(lo, x)), (hi = Math.max(hi, x))));
+    return hi - lo + 1;
+  };
+  assert.equal(wide(getLyingSprite(f, false, false)), 14);
+  const narrow = getLyingSprite(f, false, false, 10);
+  assert.ok(wide(narrow) <= 10, `width ${wide(narrow)}`);
+  assert.equal(narrow[0].length, 14, 'same frame width: the anchor does not move');
+});

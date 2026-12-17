@@ -314,12 +314,21 @@ export const PET_FOLLOW_DURATION_MAX_SEC = 15.0;
 /**
  * Furniture a pet lies down on (by asset id; any pet, no names). Each spot is a WALKABLE tile of the piece,
  * as an offset from its top-left tile, plus a nudge in px so the pet sits right on the sprite.
+ * `maxW` (px): the lying pet is made no wider than this (a bowl: it must not stick out of the rim).
  * A piece listed here is a bed: pets of any kind go there now and then, lie down and get up on their own.
+ * ORDER MATTERS: the pieces listed first are preferred (a free dog bed before the doghouse).
  */
 export const PET_BED_FURNITURE: Readonly<
-  Record<string, ReadonlyArray<{ dCol: number; dRow: number; offX: number; offY: number }>>
+  Record<
+    string,
+    ReadonlyArray<{ dCol: number; dRow: number; offX: number; offY: number; maxW?: number }>
+  >
 > = {
+  // The dog beds (2x2, only their top row walks): the dog lies INSIDE the bowl, centered. First choice.
+  DOG_BED: [{ dCol: 0, dRow: 0, offX: 8, offY: 18, maxW: 22 }],
+  DOG_BED_2: [{ dCol: 0, dRow: 0, offX: 8, offY: 19, maxW: 22 }],
   // Doghouse 3x3 (its two top rows do not block): two places side by side at its foot (a side drawing is 32 px wide).
+  // Spare: a pet only uses it when no dog bed is free.
   AZOTEA_CASITA: [
     { dCol: 0, dRow: 1, offX: 5, offY: 21 },
     { dCol: 2, dRow: 1, offX: -5, offY: 21 },

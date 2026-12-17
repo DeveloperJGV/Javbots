@@ -387,6 +387,10 @@ export interface PetBedSpot {
   offY: number;
   /** Depth of the piece: a lying pet draws just in front of it. */
   zY: number;
+  /** Widest the lying pet may be (px), so it stays inside the piece; absent = its own width. */
+  maxW?: number;
+  /** Preference: lower goes first (order of the piece in PET_BED_FURNITURE). */
+  rank: number;
 }
 
 /** Persisted record (lives on OfficeLayout). */
