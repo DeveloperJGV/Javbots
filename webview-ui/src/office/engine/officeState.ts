@@ -172,6 +172,7 @@ import {
   type IsaacPoke,
   pokeIsaac,
 } from '../isaac/isaacDance.js';
+import { isaacDisfraces, vestirIsaac } from '../isaac/isaacVestido.js';
 import { getAnimationFrames, getCatalogEntry, getOnStateType } from '../layout/furnitureCatalog.js';
 import {
   createDefaultLayout,
@@ -1626,21 +1627,24 @@ export class OfficeState {
       marks.length === 0
         ? animated
         : animated.map((f) => (isBoard(f) ? { ...f, sprite: boardSprite(f.sprite, marks) } : f));
-    // Isaac, while his dance lasts: afro, glasses, a hop and a turn per step
+    // Isaac, in the costume of a curtain family of the studio's catalog (isaac/isaacVestido.ts), if any. While his
+    // dance lasts: a hop and a turn per step; without a costume he also puts on the afro and the glasses
     const step = isaacDanceFrame(this.isaacDance, this.furnitureAnimTimer);
-    if (step === null) return marked;
-    const pose = isaacDancePose(step);
-    return marked.map((f) =>
-      isIsaac(f)
-        ? {
-            ...f,
-            sprite: isaacDanceSprite(f.sprite, step),
-            x: f.x - ISAAC_AFRO_SIDE,
-            y: f.y - ISAAC_AFRO_ROWS + pose.dy,
-            mirrored: pose.mirrored,
-          }
-        : f,
-    );
+    const disfraz = isaacDisfraces.puesto();
+    if (step === null && disfraz === null) return marked;
+    const pose = step === null ? undefined : isaacDancePose(step);
+    return marked.map((f) => {
+      if (!isIsaac(f)) return f;
+      if (disfraz) return vestirIsaac(f, disfraz, pose);
+      if (step === null || !pose) return f;
+      return {
+        ...f,
+        sprite: isaacDanceSprite(f.sprite, step),
+        x: f.x - ISAAC_AFRO_SIDE,
+        y: f.y - ISAAC_AFRO_ROWS + pose.dy,
+        mirrored: pose.mirrored,
+      };
+    });
   }
 
   /** Whether a world point lands on a painted pixel of the activity whiteboard. */
@@ -1894,10 +1898,16 @@ export class OfficeState {
     return this.furniture.some((f) => isIsaac(f) && hitsPaintedPixel(f, worldX, worldY));
   }
 
-  /** One click on Isaac. The eleventh in a row starts his dance (with confetti). */
+  /**
+   * One click on Isaac. The eleventh in a row starts his dance (with confetti), as before costumes existed. The first
+   * of a streak moves him to his next costume (isaac/isaacVestido.ts; none past the last): the rest of the streak only
+   * counts, so he dances in the costume he got.
+   */
   pokeIsaac(): IsaacPoke {
     const result = pokeIsaac(this.isaacDance, this.furnitureAnimTimer);
     if (result === 'dance') this.isaacConfetti();
+    if (result === 'count' && this.isaacDance.clicks === 1 && isaacDisfraces.siguiente())
+      this.rebuildFurnitureInstances();
     return result;
   }
 

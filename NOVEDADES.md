@@ -3,6 +3,13 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 17 de diciembre de 2026
+
+- **Isaac ya sabe disfrazarse.** Hay 11 disfraces, uno por familia de cortinillas. Cuando el estudio le pase su
+  catálogo de videos, se pondrá el de la cortinilla más reciente. Un clic pasa al siguiente y, después del último, se
+  lo quita. Con los 11 clics seguidos sigue bailando, ahora disfrazado: solo el primero de la racha cambia el disfraz.
+  Mientras no tenga catálogo, Isaac se ve como siempre.
+
 ## 16 de diciembre de 2026
 
 - **Sin clave no se ven los textos del canal.** Mientras el candado del HQ no tenga clave, «Ocultar textos» queda
