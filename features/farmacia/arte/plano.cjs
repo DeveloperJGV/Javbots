@@ -57,6 +57,9 @@ const furniture = [
   // El mostrador con el frasco de caducidades
   ['farmacia-mostrador', 'FARMACIA_MOSTRADOR', 4, 5],
   ['farmacia-frasco', 'FARMACIA_FRASCO', 6, 5],
+  // Los dos peluches sobre el mostrador, junto al frasco (arte opcional: sin él no se ven ni estorban)
+  ['farmacia-peluche-botarga', 'FARMACIA_PELUCHE_BOTARGA', 4, 4],
+  ['farmacia-peluche-dueno', 'FARMACIA_PELUCHE_DUENO', 5, 4],
   // Sala de espera y el rincón de Rocky y Luna
   ['farmacia-planta', 'PLANT', 1, 7],
   ['farmacia-silla-1', 'CUSHIONED_CHAIR_FRONT', 8, 8],
@@ -64,6 +67,9 @@ const furniture = [
   ['farmacia-planta-2', 'PLANT_2', 11, 7],
   ['farmacia-camita', 'DOG_BED', 14 + R, 7],
   ['farmacia-plato', 'FARMACIA_PLATO_MASCOTA', 16 + R, 8],
+  // La botarga (arte opcional): se guarda contra el muro izquierdo, junto al mostrador y debajo del elevador; solo
+  // pisa la fila 6 (1-3), no tapa otro mueble ni deja losetas encerradas. Con música sale a bailar a lo libre
+  ['farmacia-botarga', 'FARMACIA_BOTARGA', 1, 4],
 ].map(([uid, type, col, row]) => ({ uid, type, col, row }));
 
 const layout = {

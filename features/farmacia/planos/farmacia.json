@@ -1383,6 +1383,18 @@
       "row": 5
     },
     {
+      "uid": "farmacia-peluche-botarga",
+      "type": "FARMACIA_PELUCHE_BOTARGA",
+      "col": 4,
+      "row": 4
+    },
+    {
+      "uid": "farmacia-peluche-dueno",
+      "type": "FARMACIA_PELUCHE_DUENO",
+      "col": 5,
+      "row": 4
+    },
+    {
       "uid": "farmacia-planta",
       "type": "PLANT",
       "col": 1,
@@ -1417,6 +1429,12 @@
       "type": "FARMACIA_PLATO_MASCOTA",
       "col": 16,
       "row": 8
+    },
+    {
+      "uid": "farmacia-botarga",
+      "type": "FARMACIA_BOTARGA",
+      "col": 1,
+      "row": 4
     }
   ],
   "areas": [
