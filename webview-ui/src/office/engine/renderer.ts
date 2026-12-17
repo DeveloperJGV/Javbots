@@ -526,7 +526,8 @@ export function renderScene(
 
     // Z-sort key: matches the chair/character "row boundary" formula.
     // pet.y is the pixel center, so + TILE_SIZE/2 lifts us to the row's bottom edge.
-    const petZY = pet.y + TILE_SIZE / 2;
+    // Lying in a bed: just in front of the piece, so it is inside it and not behind
+    const petZY = pet.bed && pet.state === 'bed' ? pet.bed.zY + 0.5 : pet.y + TILE_SIZE / 2;
 
     const alpha = pet.alpha;
     drawables.push({

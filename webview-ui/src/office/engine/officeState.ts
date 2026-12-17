@@ -208,6 +208,7 @@ import type {
   FurnitureInstance,
   OfficeLayout,
   Pet,
+  PetBedSpot,
   PlacedFurniture,
   PlacedPet,
   Seat,
@@ -225,6 +226,7 @@ import {
 } from '../zones/zoneSpots.js';
 import { createCharacter, updateCharacter } from './characters.js';
 import { advanceMatrixEffect, startMatrixEffect } from './matrixEffectState.js';
+import { buildPetBedSpots, claimedBedKeys, releaseBed } from './petBed.js';
 import { createPet, updatePet } from './petEntity.js';
 import { sittingDropPx } from './posture.js';
 import { anchorTile, closestFreeSeat } from './seatPlacement.js';
@@ -359,6 +361,10 @@ export class OfficeState {
   /** The building's pets riding the elevator with the page (office/pets). */
   private petTrips = new PetTrips();
   private petsArrived = false;
+  /** Places where pets lie down on this floor (PET_BED_FURNITURE), rebuilt when the furniture changes. */
+  private petBedSpots: PetBedSpot[] = [];
+  private petBedSource: PlacedFurniture[] | null = null;
+  private petBedCount = -1;
   /** The cursor is over the owner (its label shows). */
   ownerHovered = false;
   /** The floor's elevator (office/elevator), when the layout has the piece. */
@@ -540,6 +546,7 @@ export class OfficeState {
           pet.path = [];
           pet.moveProgress = 0;
           pet.state = PetState.IDLE;
+          pet.bed = null;
           pet.frame = 0;
           pet.frameTimer = 0;
           pet.followTargetId = null;
@@ -2528,10 +2535,35 @@ export class OfficeState {
     return null;
   }
 
-  /** Show the heart bubble on a pet for WAITING_BUBBLE_DURATION_SEC. */
+  /** The beds of this floor: rebuilt when the furniture list changes; a pet whose bed is gone gets up. */
+  private refreshPetBeds(): void {
+    const furniture = this.layout.furniture;
+    if (furniture === this.petBedSource && furniture.length === this.petBedCount) return;
+    this.petBedSource = furniture;
+    this.petBedCount = furniture.length;
+    this.petBedSpots = buildPetBedSpots(furniture, (t) => getCatalogEntry(t)?.footprintH);
+    const keys = new Set(this.petBedSpots.map((s) => s.key));
+    for (const pet of this.pets) {
+      if (pet.bed && !keys.has(pet.bed.key)) {
+        if (pet.state === PetState.BED) releaseBed(pet);
+        else pet.bed = null;
+        if (pet.state === PetState.WALK) pet.path = [];
+      }
+    }
+  }
+
+  /** Show the heart bubble on a pet for WAITING_BUBBLE_DURATION_SEC. A petted pet lying down gets up. */
   showPetBubble(petId: string): void {
     const pet = this.pets.find((p) => p.id === petId);
     if (!pet) return;
+    if (pet.state === PetState.BED) {
+      releaseBed(pet);
+      pet.frame = 0;
+      pet.frameTimer = 0;
+      pet.wanderTimer = 3;
+    } else if (pet.bed) {
+      pet.bed = null; // was walking to bed: forget it
+    }
     pet.bubbleType = 'heart';
     pet.bubbleTimer = WAITING_BUBBLE_DURATION_SEC;
   }
@@ -2761,9 +2793,16 @@ export class OfficeState {
     const followable = owner ? new Map(this.characters).set(owner.id, owner) : this.characters;
     const tripWorld = this.petTripWorld();
     this.petTrips.tick(dt, tripWorld);
+    this.refreshPetBeds();
+    const beds =
+      this.petBedSpots.length > 0
+        ? { spots: this.petBedSpots, claimed: claimedBedKeys(this.pets) }
+        : undefined;
     for (const pet of this.pets) {
+      // The page is changing floor (or it has no business in bed): it gets up and goes
+      if (pet.bed && this.petTrips.phaseOf(pet.id) !== null) releaseBed(pet);
       if (!this.petTrips.update(pet, dt, tripWorld)) {
-        updatePet(pet, dt, this.walkableTiles, followable, this.tileMap, this.blockedTiles);
+        updatePet(pet, dt, this.walkableTiles, followable, this.tileMap, this.blockedTiles, beds);
       }
 
       // Tick heart bubble timer (mirrors character waiting-bubble pattern)

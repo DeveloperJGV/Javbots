@@ -1,4 +1,8 @@
 import {
+  PET_BED_BREATH_SEC,
+  PET_BED_CHANCE,
+  PET_BED_REST_MAX_SEC,
+  PET_BED_REST_MIN_SEC,
   PET_FOLLOW_CHANCE,
   PET_FOLLOW_DURATION_MAX_SEC,
   PET_FOLLOW_DURATION_MIN_SEC,
@@ -14,8 +18,15 @@ import {
 } from '../../constants.js';
 import { findPath, isWalkable } from '../layout/tileMap.js';
 import type { PetSpriteFrames } from '../sprites/petSpriteData.js';
-import type { Character, Pet, SpriteData, TileType as TileTypeVal } from '../types.js';
+import type { Character, Pet, PetBedSpot, SpriteData, TileType as TileTypeVal } from '../types.js';
 import { Direction, PetState, TILE_SIZE } from '../types.js';
+import { getLyingSprite, releaseBed } from './petBed.js';
+
+/** The beds of the floor: its places, and the ones already taken (updatePet adds what it claims). */
+export interface PetBeds {
+  spots: ReadonlyArray<PetBedSpot>;
+  claimed: Set<string>;
+}
 
 /** Inclusive-min / exclusive-max random float */
 function randomRange(min: number, max: number): number {
@@ -163,6 +174,49 @@ export function createPet(id: string, petType: number, col: number, row: number)
   };
 }
 
+/** Pick a free bed place and head there (true), or stay as it was (false). */
+function tryGoToBed(
+  pet: Pet,
+  beds: PetBeds,
+  tileMap: TileTypeVal[][],
+  blockedTiles: Set<string>,
+): boolean {
+  const free = beds.spots.filter((s) => !beds.claimed.has(s.key));
+  if (free.length === 0 || Math.random() >= PET_BED_CHANCE) return false;
+  const spot = free[Math.floor(Math.random() * free.length)];
+  const path = findPath(pet.tileCol, pet.tileRow, spot.col, spot.row, tileMap, blockedTiles);
+  const already = pet.tileCol === spot.col && pet.tileRow === spot.row;
+  if (path.length === 0 && !already) return false; // cannot get there: stay as it was
+  beds.claimed.add(spot.key);
+  pet.bed = spot;
+  pet.path = path;
+  pet.moveProgress = 0;
+  pet.frame = 0;
+  pet.frameTimer = 0;
+  if (already) {
+    lieDown(pet);
+  } else {
+    pet.state = PetState.WALK;
+  }
+  return true;
+}
+
+/** It reached its bed place: lie down there for a while. */
+function lieDown(pet: Pet): void {
+  const spot = pet.bed;
+  if (!spot) return;
+  const c = tileCenter(spot.col, spot.row);
+  pet.x = c.x + spot.offX;
+  pet.y = c.y + spot.offY;
+  pet.dir = spot.offX > 0 ? Direction.RIGHT : Direction.LEFT; // faces the middle of the piece
+  pet.state = PetState.BED;
+  pet.path = [];
+  pet.moveProgress = 0;
+  pet.frame = 0;
+  pet.frameTimer = 0;
+  pet.restTimer = randomRange(PET_BED_REST_MIN_SEC, PET_BED_REST_MAX_SEC);
+}
+
 /**
  * Tick the pet's FSM by `dt` seconds. Mutates `pet` in place.
  * `walkableTiles`/`characters`/`tileMap`/`blockedTiles` are read-only inputs.
@@ -174,12 +228,32 @@ export function updatePet(
   characters: Map<number, Character>,
   tileMap: TileTypeVal[][],
   blockedTiles: Set<string>,
+  beds?: PetBeds,
 ): void {
   switch (pet.state) {
+    case PetState.BED: {
+      pet.frameTimer += dt;
+      if (pet.frameTimer >= PET_BED_BREATH_SEC / 2) {
+        pet.frameTimer -= PET_BED_BREATH_SEC / 2;
+        pet.frame = pet.frame === 0 ? 1 : 0; // 0 = out, 1 = in (a breath)
+      }
+      pet.restTimer = (pet.restTimer ?? 0) - dt;
+      if (pet.restTimer <= 0) {
+        releaseBed(pet);
+        pet.frame = 0;
+        pet.frameTimer = 0;
+        pet.wanderTimer = randomRange(PET_WANDER_PAUSE_MIN_SEC, PET_WANDER_PAUSE_MAX_SEC);
+      }
+      break;
+    }
+
     case PetState.IDLE: {
       updateIdleAnimation(pet, dt);
       pet.wanderTimer -= dt;
       if (pet.wanderTimer > 0) break;
+
+      // Sometimes go lie down in a free bed (floors without one never roll this)
+      if (beds && tryGoToBed(pet, beds, tileMap, blockedTiles)) break;
 
       // Roll for follow first
       if (Math.random() < PET_FOLLOW_CHANCE) {
@@ -234,6 +308,10 @@ export function updatePet(
 
       if (pet.path.length === 0 && pet.moveProgress === 0) {
         // Arrived
+        if (pet.bed) {
+          lieDown(pet);
+          break;
+        }
         pet.state = PetState.IDLE;
         pet.wanderTimer = randomRange(PET_WANDER_PAUSE_MIN_SEC, PET_WANDER_PAUSE_MAX_SEC);
         pet.frame = 0;
@@ -314,6 +392,10 @@ export function updatePet(
  */
 export function getPetSpriteData(pet: Pet, petSprites: PetSpriteFrames | null): SpriteData | null {
   if (!petSprites) return null;
+
+  if (pet.state === PetState.BED) {
+    return getLyingSprite(petSprites, pet.dir === Direction.LEFT, pet.frame === 1);
+  }
 
   if (pet.state === PetState.IDLE) {
     const frameIdx = PET_IDLE_SEQUENCE[pet.frame % PET_IDLE_SEQUENCE.length];
