@@ -448,7 +448,10 @@ async function main(): Promise<void> {
       farmacia,
       // Optional feature: the video studio of the ground floor, read from a local project folder; its items go up
       // to the HQ list (features/estudio).
-      createEstudioFeature({ lista: mando.lista }),
+      createEstudioFeature({
+        lista: mando.lista,
+        officeToken: () => currentConfig?.token ?? null,
+      }),
       // Optional feature: a room of the personal floor where a Claude Code agent (opened in herdr) searches the web
       // with criteria and leaves its results for the panel (features/directorio, on features/busquedas).
       createDirectorioFeature({

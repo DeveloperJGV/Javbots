@@ -40,6 +40,8 @@ import {
 export interface AjustesEstudio {
   carpeta?: string;
   grabaciones?: string;
+  /** Absolute folder of the finished videos, with its catalogo.json (features/estudio's Catálogo tab). */
+  terminados?: string;
   rotulo: string;
   canal?: string;
   /** Inside the project: where the work orders and the exported videos are. */
@@ -73,10 +75,12 @@ export function leerAjustesEstudio(archivo: string): AjustesEstudio {
   }
   const carpeta = texto(a.carpeta, 400);
   const grabaciones = texto(a.grabaciones, 400);
+  const terminados = texto(a.terminados, 400);
   const canal = texto(a.canal, ESTUDIO_CHANNEL_MAX);
   return {
     ...(carpeta ? { carpeta } : {}),
     ...(grabaciones ? { grabaciones } : {}),
+    ...(terminados ? { terminados } : {}),
     rotulo: texto(a.rotulo, ESTUDIO_SIGN_MAX) ?? ESTUDIO_DEFAULT_SIGN,
     ...(canal ? { canal } : {}),
     encargos: subcarpeta(a.encargos, ESTUDIO_DEFAULT_ORDERS_DIR),

@@ -11,6 +11,10 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
   (Mordor, Guerra, Fortnite, DBD, SNAP y Arcadia, los que ya estén en el catálogo de videos), que cambia a medianoche; mientras
   no haya ninguno en el catálogo, Isaac se ve como siempre. El clic en Isaac sigue siendo solo para el baile: con los
   11 clics seguidos baila con lo que traiga puesto.
+- **El catálogo de videos, dentro del Estudio.** El panel del Estudio tiene una pestaña nueva, **Catálogo**, la primera:
+  cuadrícula con miniatura, nombre y duración, por sección. Un clic reproduce el video ahí mismo y Esc regresa a donde
+  estabas. Se abre desde el rótulo y la pantalla de edición. Lee el `catalogo.json` de la carpeta `terminados` de
+  `estudio.json` (ver `features/estudio/README.md`).
 
 ## 16 de diciembre de 2026
 

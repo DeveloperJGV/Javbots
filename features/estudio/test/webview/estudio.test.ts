@@ -300,7 +300,12 @@ describe('clic en cada pieza', () => {
       target!.open();
       expect(estudioStore.get()).toMatchObject({
         open: true,
-        tab: t === ESTUDIO_MICRO ? 'pendientes' : 'trabajo',
+        tab:
+          t === ESTUDIO_MICRO
+            ? 'pendientes'
+            : t === ESTUDIO_ROTULO || t === ESTUDIO_EDICION
+              ? 'catalogo'
+              : 'trabajo',
       });
       estudioStore.close();
     }
@@ -322,11 +327,23 @@ describe('clic en cada pieza', () => {
 });
 
 describe('el panel', () => {
-  const pintar = (status: EstudioStatus, tab: 'trabajo' | 'pendientes' = 'trabajo') => {
+  const pintar = (
+    status: EstudioStatus,
+    tab: 'catalogo' | 'trabajo' | 'pendientes' = 'trabajo',
+  ) => {
     estudioStore.setStatus(status);
     estudioStore.open(tab);
     return renderToStaticMarkup(createElement(EstudioPanel));
   };
+
+  it('el catálogo es la primera pestaña y se ve aunque falte la carpeta del proyecto', () => {
+    const html = pintar({ ...MUESTRA, estado: 'sinAjustes' }, 'catalogo');
+    expect(html.indexOf('Catálogo')).toBeGreaterThan(-1);
+    expect(html.indexOf('Catálogo')).toBeLessThan(html.indexOf('>Videos<'));
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain('Leyendo el catálogo');
+    expect(html).not.toContain('todavía no sabe qué proyecto leer');
+  });
 
   it('las etapas con sus encargos, cifras y lo que está en curso', () => {
     const html = pintar(MUESTRA);

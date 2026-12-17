@@ -5,8 +5,8 @@ videos que vive en esta computadora:
 
 | Pieza               | Qué dice                                                                                                         | Clic                      |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Rótulo de neón      | El nombre del estudio (de los ajustes; «Estudio» por defecto) y los **videos terminados**                        | Panel, pestaña Videos     |
-| Pantalla de edición | Una barra por etapa (en curso, pedido, listo) y un cabezal mientras algo está en curso                           | Panel, pestaña Videos     |
+| Rótulo de neón      | El nombre del estudio (de los ajustes; «Estudio» por defecto) y los **videos terminados**                        | Panel, pestaña Catálogo   |
+| Pantalla de edición | Una barra por etapa (en curso, pedido, listo) y un cabezal mientras algo está en curso                           | Panel, pestaña Catálogo   |
 | Cámara              | **Grabaciones sin usar**: las de la carpeta de grabaciones que ningún corte nombra; el foco rojo parpadea si hay | Panel, pestaña Videos     |
 | Aro de luz          | Prendido (con su luz) si hay algún encargo pedido o en curso; apagado si no                                      | Panel, pestaña Videos     |
 | Micrófono           | **Preguntas abiertas** de los encargos; su anillo se prende si hay                                               | Panel, pestaña Pendientes |
@@ -26,6 +26,54 @@ tiene **Subir a la Lista**, que la manda a la lista del HQ con origen `proyecto:
 está arriba dice «En la Lista»). El proyecto se lee al abrir el panel y con «Actualizar»; aparte de eso, solo una vez
 al arrancar la oficina, para que las piezas tengan algo que mostrar.
 
+## Pestaña «Catálogo»
+
+La primera del panel, y la que abren el rótulo y la pantalla de edición. Es lo mismo que el catálogo web, dentro de la
+oficina: una cuadrícula con miniatura grande, nombre y duración, agrupada por sección (Aprobados, Por revisar,
+Cortinillas, Publicados; cualquier otra va después). Los verticales y los horizontales se ven completos. Un clic
+reproduce el video ahí mismo, grande y con controles; **Esc** o **Regresar** vuelve a la cuadrícula en el mismo punto.
+Si el archivo de un video ya no está, su tarjeta lo dice. No hay botón «Abrir carpeta»: el repo no tiene todavía una
+forma segura de abrir carpetas desde la página.
+
+Lee `<terminados>/catalogo.json`, que escribe otra herramienta (esta función nunca lo toca):
+
+```json
+{
+  "version": 1,
+  "hecho": "2026-01-01T10:00:00Z",
+  "videos": [
+    {
+      "id": "a1b2c3d4",
+      "seccion": "Aprobados",
+      "grupo": "Largos",
+      "nombre": "Video de ejemplo",
+      "archivo": "2 Aprobados/Largos/ejemplo.mp4",
+      "miniatura": ".miniaturas/a1b2c3d4.jpg",
+      "duracion": 668.2,
+      "ancho": 3840,
+      "alto": 2160,
+      "peso": 123456789
+    }
+  ]
+}
+```
+
+La carpeta se pone con `terminados` (ruta **absoluta**) en `estudio.json`; la pestaña funciona aunque `carpeta` no esté.
+Sin `terminados`, la pestaña explica cómo ponerlo.
+
+Rutas del servidor (solo lectura, con la llave de la oficina, igual que las de las demás funciones):
+
+| Ruta                             | Qué da                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET /api/estudio/catalogo`      | La lista, sin rutas: id, sección, nombre, medidas y si el archivo y la miniatura existen |
+| `GET /api/estudio/miniatura/:id` | La miniatura (`jpg`)                                                                     |
+| `GET /api/estudio/video/:id`     | El video por streaming, con `Range`/206 para adelantar (hay archivos de varios GB)       |
+
+El navegador solo manda un **id**: la ruta sale del `catalogo.json` en cada petición. Antes de abrir un archivo se
+comprueba que no sea absoluta ni tenga `..`, que ningún paso sea un enlace o unión, que sea un archivo normal de
+extensión permitida (`mp4`, `m4v`, `webm`, `mov`, `mkv` y `jpg`) y que, ya resuelto, siga dentro de `terminados`. Los
+videos no se precargan: `preload="none"` hasta el clic.
+
 ## Ajustes: `~/.pixel-agents/estudio.json`
 
 ```json
@@ -33,6 +81,7 @@ al arrancar la oficina, para que las piezas tengan algo que mostrar.
   "ajustes": {
     "carpeta": "ruta del proyecto de videos",
     "grabaciones": "ruta de las grabaciones (opcional)",
+    "terminados": "ruta absoluta de los videos terminados, con su catalogo.json (opcional)",
     "rotulo": "Estudio",
     "canal": "nombre del canal (opcional, sale en el título del panel)",
     "encargos": "ia/encargos",

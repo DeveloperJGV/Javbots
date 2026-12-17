@@ -27,3 +27,25 @@ export const ESTUDIO_DEPTH = 2;
 /** Open questions sent per work order, and plan items sent (the totals go too). */
 export const ESTUDIO_QUESTIONS_SENT = 8;
 export const ESTUDIO_PLAN_ITEMS_SENT = 20;
+
+/** The catalog of finished videos: `<terminados>/catalogo.json`, written by another tool; this feature only reads it. */
+export const CATALOGO_ARCHIVO = 'catalogo.json';
+export const CATALOGO_BYTES_MAX = 4 * 1024 * 1024;
+export const CATALOGO_VIDEOS_MAX = 5000;
+export const CATALOGO_ID_RE = /^[0-9a-f]{4,64}$/i;
+export const CATALOGO_VIDEO_EXT: Readonly<Record<string, string>> = {
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska',
+};
+export const CATALOGO_MINIATURA_EXT: Readonly<Record<string, string>> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+};
+/** A thumbnail bigger than this is not served. */
+export const CATALOGO_MINIATURA_BYTES_MAX = 8 * 1024 * 1024;
+export const ROUTE_CATALOGO = '/api/estudio/catalogo';
+export const ROUTE_MINIATURA = '/api/estudio/miniatura/:id';
+export const ROUTE_VIDEO = '/api/estudio/video/:id';

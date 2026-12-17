@@ -10,6 +10,7 @@ import type {
 import type { FeatureClient, ServerFeature } from '../../../server/src/serverFeature.js';
 import { mismoTitulo, origenProyecto } from '../../mando/core/proyectos.js';
 import { MANDO_TITLE_MAX } from '../../mando/server/constants.js';
+import { createCatalogo } from './catalogo.js';
 import {
   ESTUDIO_DATA_FILE,
   ESTUDIO_PLAN_ITEMS_SENT,
@@ -39,6 +40,8 @@ export interface EstudioFeatureOptions {
   /** The HQ list; without it, "Subir a la Lista" says the list isn't there. */
   lista?: ListaDelHQ;
   now?: () => number;
+  /** The office token the catalog's thumbnail and video routes ask for. */
+  officeToken?: () => string | null;
   /** Read once shortly after start (default true); tests turn it off. */
   timers?: boolean;
 }
@@ -67,6 +70,10 @@ export function createEstudioFeature(opts: EstudioFeatureOptions = {}): ServerFe
   let leida: string | undefined;
   let aviso: string | undefined;
   let corriendo: Promise<void> | undefined;
+  const catalogo = createCatalogo({
+    ajustes: () => leerAjustesEstudio(dataFile),
+    officeToken: opts.officeToken,
+  });
 
   const enLista = (origen: string, t: string): boolean =>
     !!opts.lista?.tareas().some((x) => x.marca?.o === origen && mismoTitulo(x.titulo, t));
@@ -198,6 +205,7 @@ export function createEstudioFeature(opts: EstudioFeatureOptions = {}): ServerFe
 
   return {
     name: 'estudio',
+    registerRoutes: catalogo.registerRoutes,
     leer,
     estado,
 

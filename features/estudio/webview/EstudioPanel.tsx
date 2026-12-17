@@ -8,6 +8,7 @@ import type {
 } from '../../../core/src/messages.js';
 import { Button } from '../../../webview-ui/src/components/ui/Button.js';
 import { Modal } from '../../../webview-ui/src/components/ui/Modal.js';
+import { CatalogoTab } from './CatalogoTab.js';
 import { BARRA_EN_CURSO, BARRA_LISTO, BARRA_PEDIDO, DIGITO, LUZ_TIBIA, NEON } from './constants.js';
 import { estudioStore } from './estudioStore.js';
 import { ETAPA_TEXTO, horaLeida, nombreCorto, resumen } from './estudioText.js';
@@ -222,7 +223,7 @@ function Pendientes({ status }: { status: EstudioStatus }) {
  * when it opens and on "Actualizar".
  */
 export function EstudioPanel() {
-  const { status, open, tab } = useSyncExternalStore(
+  const { status, open, tab, lectura } = useSyncExternalStore(
     estudioStore.subscribe,
     estudioStore.get,
     estudioStore.get,
@@ -241,6 +242,7 @@ export function EstudioPanel() {
       className="w-[min(720px,94vw)]"
     >
       <div
+        data-estudio-scroll
         className="max-h-[75vh] overflow-y-auto px-10 pb-6 flex flex-col gap-8 text-sm text-text"
         style={{ borderTop: `2px solid ${NEON}` }}
       >
@@ -267,37 +269,44 @@ export function EstudioPanel() {
           </p>
         )}
 
-        {status.estado === 'sinAjustes' || status.estado === 'falta' ? (
+        <div className="flex flex-wrap gap-4" role="tablist">
+          <Button
+            size="sm"
+            role="tab"
+            aria-selected={tab === 'catalogo'}
+            variant={tab === 'catalogo' ? 'active' : 'default'}
+            onClick={() => estudioStore.setTab('catalogo')}
+          >
+            Catálogo
+          </Button>
+          <Button
+            size="sm"
+            role="tab"
+            aria-selected={tab === 'trabajo'}
+            variant={tab === 'trabajo' ? 'active' : 'default'}
+            onClick={() => estudioStore.setTab('trabajo')}
+          >
+            Videos
+          </Button>
+          <Button
+            size="sm"
+            role="tab"
+            aria-selected={tab === 'pendientes'}
+            variant={tab === 'pendientes' ? 'active' : 'default'}
+            onClick={() => estudioStore.setTab('pendientes')}
+          >
+            Pendientes
+            {r.preguntas || status.plan?.total
+              ? ` (${(r.preguntas ?? 0) + (status.plan?.total ?? 0)})`
+              : ''}
+          </Button>
+        </div>
+        {tab === 'catalogo' && <CatalogoTab version={lectura} />}
+        {tab !== 'catalogo' && (status.estado === 'sinAjustes' || status.estado === 'falta') && (
           <SinCarpeta status={status} />
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-4" role="tablist">
-              <Button
-                size="sm"
-                role="tab"
-                aria-selected={tab === 'trabajo'}
-                variant={tab === 'trabajo' ? 'active' : 'default'}
-                onClick={() => estudioStore.setTab('trabajo')}
-              >
-                Videos
-              </Button>
-              <Button
-                size="sm"
-                role="tab"
-                aria-selected={tab === 'pendientes'}
-                variant={tab === 'pendientes' ? 'active' : 'default'}
-                onClick={() => estudioStore.setTab('pendientes')}
-              >
-                Pendientes
-                {r.preguntas || status.plan?.total
-                  ? ` (${(r.preguntas ?? 0) + (status.plan?.total ?? 0)})`
-                  : ''}
-              </Button>
-            </div>
-            {listo && tab === 'trabajo' && <Trabajos status={status} />}
-            {listo && tab === 'pendientes' && <Pendientes status={status} />}
-          </>
         )}
+        {listo && tab === 'trabajo' && <Trabajos status={status} />}
+        {listo && tab === 'pendientes' && <Pendientes status={status} />}
 
         <button
           type="button"

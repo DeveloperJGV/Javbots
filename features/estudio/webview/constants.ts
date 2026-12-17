@@ -111,3 +111,8 @@ export const FUENTE: Readonly<Record<string, readonly string[]>> = {
 };
 export const FUENTE_W = 3;
 export const FUENTE_GAP = 1;
+
+/** The catalog's routes as the page asks for them (server/constants.ts has the same ones, with their `:id`). */
+export const ROUTE_CATALOGO_PAGE = '/api/estudio/catalogo';
+export const ROUTE_MINIATURA_PAGE = '/api/estudio/miniatura/';
+export const ROUTE_VIDEO_PAGE = '/api/estudio/video/';
