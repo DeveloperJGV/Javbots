@@ -141,3 +141,30 @@ export const LETRERO_GLIFOS: Readonly<Record<string, readonly string[]>> = {
   S: ['.XX', 'X..', '.X.', '..X', 'XX.'],
   T: ['XXX', '.X.', '.X.', '.X.', '.X.'],
 };
+
+// La botarga de la farmacia (botarga.ts): un mueble cuyo arte, si existe, trae sus cuadros como estado «on»
+export const FARMACIA_BOTARGA = 'FARMACIA_BOTARGA';
+/** Los peluches que van sobre el mostrador (arte opcional, como el de la botarga). */
+export const FARMACIA_PELUCHES = ['FARMACIA_PELUCHE_BOTARGA', 'FARMACIA_PELUCHE_DUENO'] as const;
+/** Lo que tarda en reaccionar cuando arranca la música, antes de salir de golpe a bailar. */
+export const BOTARGA_OYE_SEC = 0.7;
+/** Un cuadro del baile. */
+export const BOTARGA_PASO_SEC = 0.15;
+/** Los cuadros del baile, en orden (los 8 primeros del mueble). */
+export const BOTARGA_BAILE_CUADROS = 8;
+/** El remate al callarse la música (brazos arriba) antes de irse a guardar. */
+export const BOTARGA_REMATE_SEC = 1.2;
+/** Un hueco sin música más corto que esto (el cambio de canción) no la interrumpe. */
+export const BOTARGA_GRACIA_SEC = 1.5;
+/** A qué paso camina (pixeles por segundo) y cada cuánto cambia el pie. */
+export const BOTARGA_VELOCIDAD = 28;
+export const BOTARGA_PIE_SEC = 0.22;
+/** Guardada: parpadea despacio, un rato cada tantos segundos. */
+export const BOTARGA_PARPADEO_CADA_SEC = 5;
+export const BOTARGA_PARPADEO_SEC = 0.25;
+/** Hasta qué tan lejos de su rincón busca dónde bailar (losetas, a pie). */
+export const BOTARGA_PISTA_ALCANCE = 10;
+/** Índices de sus cuadros (el orden de arte/privado/farmacia/armar.py): parpadeo, dos de caminar, remate. */
+export const BOTARGA_CUADRO = { parpadeo: 8, caminaA: 9, caminaB: 10, remate: 11 } as const;
+/** Los peluches, con música: un brinquito de un pixel, cada uno a su tiempo. */
+export const PELUCHE_BRINCO_SEC = 0.4;

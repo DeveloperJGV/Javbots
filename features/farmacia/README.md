@@ -74,3 +74,9 @@ ejemplo siempre se vea vivo.
 - `arte/migrar.cjs`: pone la farmacia en un piso 1 ya guardado (`~/.pixel-agents/layout~agenda.json`). Solo pinta la
   celda si está vacía, deja copia `.antes-farmacia` y no hace nada si ya está. No se corre solo:
   `node features/farmacia/arte/migrar.cjs <layout.json>`.
+- La **botarga** y los dos **peluches** del mostrador (`FARMACIA_BOTARGA`, `FARMACIA_PELUCHE_BOTARGA`,
+  `FARMACIA_PELUCHE_DUENO`) no traen arte en el repo: lo lee de un directorio externo de assets
+  (`externalAssetDirectories`), como el avatar. Sin ese arte no se dibujan ni estorban. Con música la botarga tarda un
+  instante, sale a bailar a lo libre del cuarto y, cuando se calla, remata y se regresa a su lugar; los peluches
+  brincan. `arte/botarga-migrar.cjs` las agrega a un piso 1 ya guardado (mismo trato que `migrar.cjs`, copia
+  `.antes-botarga`).

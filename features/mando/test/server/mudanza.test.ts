@@ -71,8 +71,16 @@ const MANIFESTS = (() => {
   return out;
 })();
 
+/** Pieces whose art is private (arte/privado, not in the repo): the plan still places them, so their footprint is
+ * here. They must match the manifests the private art brings; without that art they aren't drawn nor block. */
+const SIN_ARTE_PUBLICO: Record<string, Manifest> = {
+  FARMACIA_BOTARGA: { footprintW: 3, footprintH: 3, backgroundTiles: 2 },
+  FARMACIA_PELUCHE_BOTARGA: { footprintW: 1, footprintH: 2, canPlaceOnSurfaces: true },
+  FARMACIA_PELUCHE_DUENO: { footprintW: 1, footprintH: 2, canPlaceOnSurfaces: true },
+};
+
 function manifestOf(type: string): Manifest {
-  const m = MANIFESTS.get(type) ?? MANIFESTS.get(type.split(':')[0]);
+  const m = MANIFESTS.get(type) ?? MANIFESTS.get(type.split(':')[0]) ?? SIN_ARTE_PUBLICO[type];
   if (!m) throw new Error(`sin manifest: ${type}`);
   return m;
 }

@@ -31,6 +31,10 @@ import {
   estudioStore,
   isEstudioFurniture,
 } from '../../../../features/estudio/webview/estudioStore.js';
+import {
+  applyBotargaFurniture,
+  botargaVivos,
+} from '../../../../features/farmacia/webview/botargaVivo.js';
 import { applyFarmaciaFurniture } from '../../../../features/farmacia/webview/farmaciaFurniture.js';
 import {
   farmaciaStore,
@@ -72,7 +76,7 @@ import {
   MusicNotes,
   visibleFurniture,
 } from '../../../../features/musica/webview/musicFurniture.js';
-import { musicStore } from '../../../../features/musica/webview/musicStore.js';
+import { isMusicPlaying, musicStore } from '../../../../features/musica/webview/musicStore.js';
 // Playlist of the day (features/musica)
 import type { PlaylistPiece } from '../../../../features/musica/webview/playlists/constants.js';
 import { applyPlaylistFurniture } from '../../../../features/musica/webview/playlists/playlistFurniture.js';
@@ -1487,8 +1491,14 @@ export class OfficeState {
       this.furnitureAnimTimer,
     );
     // Optional feature: the video studio of the ground floor (features/estudio): sign, timeline, counters, ring light
-    const withEstudio = applyEstudioFurniture(
+    // Its mascot costume and plush toys (optional art): the costume is drawn live (updateLive), the toys hop to music
+    const withBotarga = applyBotargaFurniture(
       withFarmacia,
+      this.furnitureAnimTimer,
+      isMusicPlaying(musicStore.get()),
+    );
+    const withEstudio = applyEstudioFurniture(
+      withBotarga,
       estudioStore.get().status,
       this.furnitureAnimTimer,
     );
@@ -1600,6 +1610,13 @@ export class OfficeState {
         elevador: this.elevator,
         muebles: this.layout.furniture,
       }),
+      // Optional feature: the pharmacy's mascot costume dances while music plays (features/farmacia)
+      ...botargaVivos(
+        this.furnitureAnimTimer,
+        this.tileMap,
+        { bloqueadas: this.blockedTiles, layout: this.layout },
+        isMusicPlaying(musicStore.get()),
+      ),
     ];
     if (next.length === 0 && this.liveSprites.length === 0) return;
     const old = new Set(this.liveSprites);
