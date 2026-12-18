@@ -327,7 +327,7 @@ export interface Character {
   maxContextTokens: number;
 }
 
-export const PetState = { IDLE: 'idle', WALK: 'walk', FOLLOW: 'follow' } as const;
+export const PetState = { IDLE: 'idle', WALK: 'walk', FOLLOW: 'follow', BED: 'bed' } as const;
 export type PetState = (typeof PetState)[keyof typeof PetState];
 
 /** Runtime pet (mutated by FSM tick). */
@@ -371,6 +371,26 @@ export interface Pet {
   visitor?: boolean;
   /** 0..1 while it fades in or out by the elevator (office/pets); absent = fully drawn. */
   alpha?: number;
+  /** The bed place it is walking to or lying on (office/pets/petBed), or null/absent. */
+  bed?: PetBedSpot | null;
+  /** Seconds left lying down (state BED). */
+  restTimer?: number;
+}
+
+/** One place on a bed piece (e.g. one side of a doghouse). `key` is unique per floor: `uid#n`. */
+export interface PetBedSpot {
+  key: string;
+  col: number;
+  row: number;
+  /** Pixel nudge so the pet sits right on the sprite. */
+  offX: number;
+  offY: number;
+  /** Depth of the piece: a lying pet draws just in front of it. */
+  zY: number;
+  /** Widest the lying pet may be (px), so it stays inside the piece; absent = its own width. */
+  maxW?: number;
+  /** Preference: lower goes first (order of the piece in PET_BED_FURNITURE). */
+  rank: number;
 }
 
 /** Persisted record (lives on OfficeLayout). */
