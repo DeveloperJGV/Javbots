@@ -1,7 +1,7 @@
 # Dibuja los disfraces de Isaac (el muñeco del estudio) por código y los escribe como datos para la página.
 # Uso: python3 arte/isaac/disfraces.py [muestra.png]
 #   Escribe webview-ui/src/office/sprites/isaacDisfracesArte.ts (generado: no se edita a mano) y le pasa prettier.
-#   Con un nombre de archivo, guarda además una muestra con los 11 disfraces a 8x.
+#   Con un nombre de archivo, guarda además una muestra con los 12 disfraces a 8x.
 # Cada disfraz es un dibujo completo de 26x26 con Isaac (assets/furniture/ISAAC/ISAAC.png, 16x16) pegado en (5, 8):
 # el disfraz se sale del cuadro de Isaac (gorro, pico, espada) sin moverlo de su lugar. Hay dos que no son una capa
 # encima (moneda y carta): dibujan su fondo y la cara sale por encima o por un hueco.
@@ -155,11 +155,26 @@ def juego(v):
         d.point((22, 3), fill=W)
         d.rectangle((10, 20, 15, 25), fill=AM); d.line((10, 20, 15, 20), fill=W); d.line((15, 21, 15, 25), fill=h('c9962a'))
         d.point((12, 22), fill=W)
+    if v == 'arcadia':  # pirata del aire: pelo parado, visor, pañuelo rojo, bandera y sable
+        H = h('a8482a'); Hl = h('d06a3a'); BL = h('2a4ac0'); BLl = h('4a70e8'); BE = h('8a5a2a'); GD = h('e8c04a')
+        d.pieslice((5, 5, 20, 17), 180, 360, fill=H); d.rectangle((5, 10, 20, 11), fill=H)
+        for x in (6, 9, 13, 16):
+            d.polygon([(x, 7), (x + 2, 3), (x + 3, 7)], fill=H)
+        d.point((10, 6), fill=Hl); d.point((14, 5), fill=Hl)
+        d.rectangle((5, 11, 5, 14), fill=H); d.rectangle((20, 11, 20, 14), fill=H)
+        d.rectangle((14, 14, 18, 16), outline=BE); d.point((16, 15), fill=GH); d.line((18, 13, 20, 12), fill=BE)
+        d.rectangle((7, 20, 18, 20), fill=RO); d.polygon([(17, 20), (20, 21), (19, 23)], fill=RO)
+        d.rectangle((7, 21, 18, 23), fill=BL); d.line((12, 21, 12, 23), fill=W); d.line((7, 23, 18, 23), fill=BE)
+        d.point((12, 23), fill=GD); d.point((8, 21), fill=BLl)
+        d.line((2, 6, 2, 23), fill=BE); d.rectangle((0, 6, 2, 6), fill=BE); d.rectangle((3, 7, 3, 7), fill=BL)
+        d.rectangle((0, 1, 1, 1), fill=BE); d.polygon([(3, 2), (9, 1), (9, 6), (3, 7)], fill=BL)
+        d.point((6, 4), fill=W); d.point((5, 3), fill=W); d.point((7, 3), fill=W); d.line((2, 1, 2, 23), fill=BE)
+        d.arc((21, 15, 27, 25), 100, 260, fill=GRl); d.line((23, 22, 24, 24), fill=GD)
     return outline(c, CONTORNO)
 
 
 CORTINILLAS = ('fiel', 'ambiciosa', 'isaac', 'tormenta', 'moneda', 'sotano')
-JUEGOS = ('mordor', 'guerra', 'fortnite', 'dbd', 'snap')
+JUEGOS = ('mordor', 'guerra', 'fortnite', 'dbd', 'snap', 'arcadia')
 
 
 def dibujo(clave):

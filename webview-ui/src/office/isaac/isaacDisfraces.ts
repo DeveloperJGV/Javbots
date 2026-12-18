@@ -6,7 +6,7 @@
  * one costume. Families the table doesn't know give none, so a new family is quietly ignored until it gets its art.
  *
  * What he wears is a choice: «diario» (the default: one game costume a day, see disfrazDelDia), «ninguno» (Isaac as
- * drawn) or any of the 11 costumes by hand. A click on him is only for the dance; the choice is made in the wardrobe.
+ * drawn) or any of the 12 costumes by hand. A click on him is only for the dance; the choice is made in the wardrobe.
  */
 
 /** The costumes there is art for (arte/isaac/disfraces.py), one per curtain family. */
@@ -22,6 +22,7 @@ export const DISFRACES = [
   'fortnite',
   'dbd',
   'snap',
+  'arcadia',
 ] as const;
 
 export type DisfrazIsaac = (typeof DISFRACES)[number];
@@ -42,6 +43,7 @@ const POR_FAMILIA: Readonly<Record<string, DisfrazIsaac>> = {
   fortnite: 'fortnite',
   dbd: 'dbd',
   snap: 'snap',
+  arcadia: 'arcadia',
 };
 
 /** A family as the table keys it: no accents, lower case, single spaces, without a trailing «POV». */
@@ -92,6 +94,7 @@ export const DISFRACES_DIARIO: readonly DisfrazIsaac[] = [
   'fortnite',
   'dbd',
   'snap',
+  'arcadia',
 ];
 
 /** What Isaac is set to wear: the daily game costume, nothing, or a costume picked by hand. */

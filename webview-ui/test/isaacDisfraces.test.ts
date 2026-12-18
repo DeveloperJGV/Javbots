@@ -34,7 +34,7 @@ import {
 import type { FurnitureInstance, OfficeLayout, SpriteData } from '../src/office/types.js';
 import { TileType } from '../src/office/types.js';
 
-// Isaac in costume: the wardrobe picks (daily mode by default, none, or any of the 11); the daily mode rotates the game
+// Isaac in costume: the wardrobe picks (daily mode by default, none, or any of the 12); the daily mode rotates the game
 // costumes the catalog already has, one per local day. A click is only for the dance.
 
 /** The curtain files of a catalog, newest first, as the studio would hand them. */
@@ -63,7 +63,7 @@ describe('familia de cada archivo', () => {
 });
 
 describe('disfraz de cada familia', () => {
-  it('las 11 familias de hoy tienen el suyo', () => {
+  it('las 12 familias de hoy tienen el suyo', () => {
     const familias: Record<string, string> = {
       Isaac: 'isaac',
       Sotano: 'sotano',
@@ -76,6 +76,7 @@ describe('disfraz de cada familia', () => {
       'Fortnite POV': 'fortnite',
       'DBD POV': 'dbd',
       'SNAP POV': 'snap',
+      Arcadia: 'arcadia',
     };
     for (const [familia, clave] of Object.entries(familias))
       expect(disfrazDeFamilia(familia), familia).toBe(clave);
@@ -128,17 +129,18 @@ const TODOS_LOS_JUEGOS = disfracesDeArchivos([
   'Fortnite POV - a.mp4',
   'DBD POV - a.mp4',
   'SNAP - a.mp4',
+  'Arcadia - rapida - horizontal.mp4',
 ]);
 
 describe('el diario', () => {
-  it('rota los cinco de juegos, uno por día, sin repetir hasta dar la vuelta', () => {
-    const vistos = [0, 1, 2, 3, 4].map((i) =>
+  it('rota los seis de juegos, uno por día, sin repetir hasta dar la vuelta', () => {
+    const vistos = [0, 1, 2, 3, 4, 5].map((i) =>
       disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 17 + i, 12)),
     );
-    expect(new Set(vistos).size).toBe(5);
+    expect(new Set(vistos).size).toBe(6);
     expect([...vistos].sort()).toEqual([...DISFRACES_DIARIO].sort());
-    // …and the sixth day is the first again
-    expect(disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 22, 12))).toBe(vistos[0]);
+    // …and the seventh day is the first again
+    expect(disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 23, 12))).toBe(vistos[0]);
   });
 
   it('cambia a medianoche hora local y es el mismo todo el día', () => {
@@ -161,7 +163,7 @@ describe('el diario', () => {
     const d1 = disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2027, 0, 1, 12));
     expect(d1).not.toBe(d31);
     expect(DISFRACES_DIARIO.indexOf(d1 as never)).toBe(
-      (DISFRACES_DIARIO.indexOf(d31 as never) + 1) % 5,
+      (DISFRACES_DIARIO.indexOf(d31 as never) + 1) % 6,
     );
   });
 
@@ -195,14 +197,14 @@ describe('qué se pone según lo elegido', () => {
     expect(disfrazPuesto(TODOS_LOS_JUEGOS, 'ninguno', hoy)).toBeNull();
   });
 
-  it('un disfraz elegido a mano manda sobre el diario, y se puede elegir cualquiera de los 11, aun sin cortinilla', () => {
+  it('un disfraz elegido a mano manda sobre el diario, y se puede elegir cualquiera de los 12, aun sin cortinilla', () => {
     for (const d of DISFRACES) expect(disfrazPuesto([], d, hoy)).toBe(d);
     expect(disfrazPuesto(TODOS_LOS_JUEGOS, 'fiel', hoy)).toBe('fiel');
   });
 
-  it('solo hay cinco de juegos y los 11 se ofrecen', () => {
-    expect(DISFRACES).toHaveLength(11);
-    expect(DISFRACES_DIARIO).toEqual(['mordor', 'guerra', 'fortnite', 'dbd', 'snap']);
+  it('solo hay seis de juegos y los 12 se ofrecen', () => {
+    expect(DISFRACES).toHaveLength(12);
+    expect(DISFRACES_DIARIO).toEqual(['mordor', 'guerra', 'fortnite', 'dbd', 'snap', 'arcadia']);
     for (const d of DISFRACES_DIARIO) expect(DISFRACES).toContain(d);
   });
 

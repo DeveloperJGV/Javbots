@@ -9,21 +9,21 @@ Con 11 clics seguidos se pone un afro rosa y lentes, y baila 9 segundos con su m
 
 ## Disfraces (`isaacDisfraces.ts`, `isaacVestido.ts`, `IsaacRopero.tsx`, `ropero.ts`)
 
-Hay 11 disfraces, uno por familia de cortinillas del **catálogo de videos terminados** del estudio
+Hay 12 disfraces, uno por familia de cortinillas del **catálogo de videos terminados** del estudio
 (`features/estudio`). La familia es lo que va antes del primer « - » en el nombre del archivo (por ejemplo, «Mordor -
-cierre - vertical.mp4»): Fiel, Ambiciosa, Isaac, Tormenta, Moneda, Sótano, Mordor, Guerra, Fortnite POV, DBD POV y
-SNAP POV. Una familia sin dibujo no da disfraz (las funciones puras `familiaDeArchivo`, `disfrazDeFamilia` y
+cierre - vertical.mp4»): Fiel, Ambiciosa, Isaac, Tormenta, Moneda, Sótano, Mordor, Guerra, Fortnite POV, DBD POV,
+SNAP POV y Arcadia. Una familia sin dibujo no da disfraz (las funciones puras `familiaDeArchivo`, `disfrazDeFamilia` y
 `disfracesDeArchivos` siguen ahí; el ropero las usa para marcar cuáles ya tienen cortinilla).
 
 Qué trae puesto es una **elección**, que se guarda en el navegador (`javbots.isaac.disfraz` en `localStorage`; si el
 almacenamiento está bloqueado, dura hasta recargar):
 
-- **Diario** (la de fábrica): cada día se pone uno distinto de los cinco **de juegos** (Mordor, Guerra, Fortnite, DBD y
-  SNAP), pero solo de los que ya tienen familia en el catálogo. Cambia a medianoche hora local, rota en ese orden sin
+- **Diario** (la de fábrica): cada día se pone uno distinto de los seis **de juegos** (Mordor, Guerra, Fortnite, DBD,
+  SNAP y Arcadia), pero solo de los que ya tienen familia en el catálogo. Cambia a medianoche hora local, rota en ese orden sin
   repetir hasta dar la vuelta y es el mismo todo el día, aunque se recargue (`disfrazDelDia`, función pura de la
   fecha). Mientras el catálogo no traiga ninguna familia de juegos, el diario lo deja sin disfraz.
 - **Sin disfraz**: Isaac como está dibujado.
-- **Cualquiera de los 11**, a mano, con o sin cortinilla en el catálogo. Manda sobre el diario.
+- **Cualquiera de los 12**, a mano, con o sin cortinilla en el catálogo. Manda sobre el diario.
 
 El clic ya no cambia el disfraz: es solo para el baile. Con 11 clics seguidos baila con lo que traiga puesto: brinca,
 gira y suelta confeti, pero sin el afro. Sin disfraz, baila con el afro como siempre. Sin catálogo (y en diario), Isaac
@@ -32,7 +32,7 @@ se ve como siempre.
 ### El ropero
 
 Para elegir hay una pestaña «Ropero» junto a Isaac. Sale al pasar el ratón por él y, en el teléfono, unos segundos
-después de tocarlo (no hay hover). La pestaña abre un panel con «Diario», «Sin disfraz» y los 11, cada uno con su
+después de tocarlo (no hay hover). La pestaña abre un panel con «Diario», «Sin disfraz» y los 12, cada uno con su
 dibujito; los que ya tienen cortinilla en el catálogo llevan una nota. Un clic derecho sobre Isaac abre el mismo panel.
 La pestaña y el panel son de la página (no del lienzo), así que no suman clics al baile. Escape o un toque fuera lo
 cierra, y con el panel abierto se esconden las señas de los muebles.

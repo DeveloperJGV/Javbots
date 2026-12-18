@@ -21,6 +21,7 @@ const NOMBRES: Readonly<Record<DisfrazIsaac, string>> = {
   fortnite: 'Fortnite',
   dbd: 'DBD',
   snap: 'SNAP',
+  arcadia: 'Arcadia',
 };
 
 const ESCALA = 2;
@@ -74,7 +75,7 @@ interface Opcion {
 
 /**
  * Isaac's wardrobe: a little «Ropero» tab next to him and, from it (or a right click on him), a
- * panel with «Diario», «Sin disfraz» and the 11 costumes, each with its picture. The pick is remembered. The tab and
+ * panel with «Diario», «Sin disfraz» and the 12 costumes, each with its picture. The pick is remembered. The tab and
  * the panel are DOM, not canvas clicks, so they never touch the dance's click count.
  */
 export function IsaacRopero() {
