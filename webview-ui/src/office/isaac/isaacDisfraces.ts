@@ -5,9 +5,8 @@
  * its family: «Isaac - rapida - horizontal.mp4», «Mordor - cierre - vertical.mp4», «Fortnite POV - …». Each family has
  * one costume. Families the table doesn't know give none, so a new family is quietly ignored until it gets its art.
  *
- * Which one he wears: by default the costume of the newest curtain; a click on Isaac moves to the next one, and a
- * click past the last takes it off (the next click starts over). Without a catalog, or with no known family, he wears
- * nothing, as before costumes existed.
+ * What he wears is a choice: «diario» (the default: one game costume a day, see disfrazDelDia), «ninguno» (Isaac as
+ * drawn) or any of the 11 costumes by hand. A click on him is only for the dance; the choice is made in the wardrobe.
  */
 
 /** The costumes there is art for (arte/isaac/disfraces.py), one per curtain family. */
@@ -73,8 +72,8 @@ export function disfrazDeFamilia(familia: string): DisfrazIsaac | null {
 }
 
 /**
- * The costumes Isaac can wear, from the curtain files of the catalog **newest first**: one per known family, in the
- * order its newest file comes. The first one is the default.
+ * The costumes whose family has curtains in the catalog: one per known family, in the order of the files. The
+ * wardrobe marks these; the daily mode rotates through the game ones.
  */
 export function disfracesDeArchivos(nombres: readonly string[]): DisfrazIsaac[] {
   const out: DisfrazIsaac[] = [];
@@ -86,36 +85,49 @@ export function disfracesDeArchivos(nombres: readonly string[]): DisfrazIsaac[] 
   return out;
 }
 
-/**
- * What Isaac has picked by clicking: undefined = nothing yet (he follows the newest curtain), null = he took the
- * costume off, or a costume.
- */
-export type EleccionDisfraz = DisfrazIsaac | null | undefined;
+/** The game costumes the daily mode rotates through, in rotation order. */
+export const DISFRACES_DIARIO: readonly DisfrazIsaac[] = [
+  'mordor',
+  'guerra',
+  'fortnite',
+  'dbd',
+  'snap',
+];
 
-/**
- * The costume he wears. With no choice, the default (the newest); a chosen costume the catalog no longer has falls
- * back to the default too. Null = Isaac as drawn.
- */
-export function disfrazPuesto(
-  disponibles: readonly DisfrazIsaac[],
-  eleccion: EleccionDisfraz,
-): DisfrazIsaac | null {
-  if (eleccion === null) return null;
-  if (eleccion !== undefined && disponibles.includes(eleccion)) return eleccion;
-  return disponibles[0] ?? null;
+/** What Isaac is set to wear: the daily game costume, nothing, or a costume picked by hand. */
+export type EleccionDisfraz = 'diario' | 'ninguno' | DisfrazIsaac;
+
+/** Whether a stored value is a valid choice (anything else falls back to «diario»). */
+export function esEleccion(v: unknown): v is EleccionDisfraz {
+  return v === 'diario' || v === 'ninguno' || (DISFRACES as readonly unknown[]).includes(v);
+}
+
+/** The local calendar day of a date as a number (days since 1970 by the wall clock, not by UTC). */
+export function numeroDeDia(fecha: Date): number {
+  return Math.floor(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()) / 86_400_000);
 }
 
 /**
- * The choice after one click: the next costume, none after the last, and the first again after none. With no
- * costumes it stays as it is (Isaac keeps looking as drawn).
+ * The costume of the day: one of the game costumes whose family is already in the catalog (`disponibles`), rotating
+ * in DISFRACES_DIARIO order, one per local day, so it changes at local midnight and is the same all day (a pure
+ * function of the date). With no game family in the catalog yet: null (no costume).
  */
-export function siguienteDisfraz(
+export function disfrazDelDia(
+  disponibles: readonly DisfrazIsaac[],
+  fecha: Date,
+): DisfrazIsaac | null {
+  const pool = DISFRACES_DIARIO.filter((d) => disponibles.includes(d));
+  if (pool.length === 0) return null;
+  return pool[((numeroDeDia(fecha) % pool.length) + pool.length) % pool.length];
+}
+
+/** The costume he wears for a choice: by hand as chosen (the catalog doesn't matter), «diario» by the date. */
+export function disfrazPuesto(
   disponibles: readonly DisfrazIsaac[],
   eleccion: EleccionDisfraz,
-): EleccionDisfraz {
-  if (disponibles.length === 0) return eleccion;
-  const puesto = disfrazPuesto(disponibles, eleccion);
-  if (puesto === null) return disponibles[0];
-  const i = disponibles.indexOf(puesto);
-  return i + 1 < disponibles.length ? disponibles[i + 1] : null;
+  fecha: Date,
+): DisfrazIsaac | null {
+  if (eleccion === 'ninguno') return null;
+  if (eleccion === 'diario') return disfrazDelDia(disponibles, fecha);
+  return eleccion;
 }

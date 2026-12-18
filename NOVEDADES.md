@@ -5,10 +5,12 @@ Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 
 ## 17 de diciembre de 2026
 
-- **Isaac ya sabe disfrazarse.** Hay 11 disfraces, uno por familia de cortinillas. Cuando el estudio le pase su
-  catálogo de videos, se pondrá el de la cortinilla más reciente. Un clic pasa al siguiente y, después del último, se
-  lo quita. Con los 11 clics seguidos sigue bailando, ahora disfrazado: solo el primero de la racha cambia el disfraz.
-  Mientras no tenga catálogo, Isaac se ve como siempre.
+- **Isaac ya sabe disfrazarse, y tú eliges.** Hay 11 disfraces, uno por familia de cortinillas. Junto a Isaac sale una
+  pestaña «Ropero» (al pasar el ratón, o al tocarlo en el teléfono; también con clic derecho) con «Diario», «Sin
+  disfraz» y los 11, y lo que elijas se queda guardado. En «Diario» se pone un disfraz de juegos distinto cada día
+  (Mordor, Guerra, Fortnite, DBD y SNAP, los que ya estén en el catálogo de videos), que cambia a medianoche; mientras
+  no haya ninguno en el catálogo, Isaac se ve como siempre. El clic en Isaac sigue siendo solo para el baile: con los
+  11 clics seguidos baila con lo que traiga puesto.
 
 ## 16 de diciembre de 2026
 

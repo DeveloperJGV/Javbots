@@ -1,51 +1,126 @@
+import { ISAAC_COSTUME_STORAGE_KEY } from '../../constants.js';
 import { ARTE_DISFRACES, DISFRAZ_ISAAC_X, DISFRAZ_ISAAC_Y } from '../sprites/isaacDisfracesArte.js';
 import type { FurnitureInstance, SpriteData } from '../types.js';
 import {
   disfracesDeArchivos,
+  disfrazDelDia,
   type DisfrazIsaac,
   disfrazPuesto,
   type EleccionDisfraz,
-  siguienteDisfraz,
+  esEleccion,
 } from './isaacDisfraces.js';
+
+/** What the wardrobe needs of the browser's storage (a blocked or missing one just doesn't remember). */
+export interface AlmacenEleccion {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function almacenDelNavegador(): AlmacenEleccion | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null; // storage blocked
+  }
+}
 
 /**
  * Isaac in costume: which costume he wears and how it is drawn. OfficeState draws him with
- * vestirIsaac and sends the clicks to siguiente(); the catalog of finished videos feeds setCortinillas.
+ * vestirIsaac (and redraws when puesto() changes, midnight included); the wardrobe (IsaacRopero) calls elegir();
+ * the catalog of finished videos feeds setCortinillas.
  *
- * Plug for the catalog (not in this branch yet): when the studio reads its catalog, pass the file names of the
- * sections of the «Cortinillas» group, newest first, to `isaacDisfraces.setCortinillas(nombres)`. Until then (and
- * whenever the catalog has no known family) Isaac looks as drawn.
+ * The choice is «diario» (default), «ninguno» or a costume, and it is remembered in this browser. The daily mode
+ * needs the catalog: it rotates through the game costumes whose family is already there, and with none he wears
+ * nothing. Plug for the catalog (not in this branch yet): when the studio reads its catalog, pass the file names of
+ * the sections of the «Cortinillas» group to `isaacDisfraces.setCortinillas(nombres)`.
  */
 class IsaacDisfraces {
   private disponibles: DisfrazIsaac[] = [];
-  private eleccion: EleccionDisfraz = undefined;
+  private eleccion: EleccionDisfraz = 'diario';
+  private almacen: AlmacenEleccion | null = null;
+  private reloj: () => Date = () => new Date();
+  private version = 0;
+  private listeners = new Set<() => void>();
 
-  /** The curtain files of the catalog, newest first (an empty list takes the costumes away). */
-  setCortinillas(nombres: readonly string[]): void {
-    this.disponibles = disfracesDeArchivos(nombres);
+  constructor() {
+    this.usarAlmacen(almacenDelNavegador());
   }
 
-  /** The costumes he can wear now, the default first. */
+  /** Where the choice is remembered; reads it now. A missing or unknown value is «diario». */
+  usarAlmacen(almacen: AlmacenEleccion | null): void {
+    this.almacen = almacen;
+    let guardado: string | null = null;
+    try {
+      guardado = almacen?.getItem(ISAAC_COSTUME_STORAGE_KEY) ?? null;
+    } catch {
+      /* blocked */
+    }
+    this.eleccion = esEleccion(guardado) ? guardado : 'diario';
+    this.avisar();
+  }
+
+  /** The clock the daily mode reads (tests). */
+  usarReloj(reloj: () => Date): void {
+    this.reloj = reloj;
+    this.avisar();
+  }
+
+  /** The curtain files of the catalog (an empty list takes the daily costume away). */
+  setCortinillas(nombres: readonly string[]): void {
+    this.disponibles = disfracesDeArchivos(nombres);
+    this.avisar();
+  }
+
+  /** The costumes with curtains in the catalog (the wardrobe marks them; none is hidden for lacking them). */
   getDisponibles(): readonly DisfrazIsaac[] {
     return this.disponibles;
   }
 
-  /** The costume he wears, or null (Isaac as drawn). */
+  getEleccion(): EleccionDisfraz {
+    return this.eleccion;
+  }
+
+  /** The costume the daily mode gives today, or null. */
+  delDia(): DisfrazIsaac | null {
+    return disfrazDelDia(this.disponibles, this.reloj());
+  }
+
+  /** The costume he wears now, or null (Isaac as drawn). */
   puesto(): DisfrazIsaac | null {
-    return disfrazPuesto(this.disponibles, this.eleccion);
+    return disfrazPuesto(this.disponibles, this.eleccion, this.reloj());
   }
 
-  /** A click on Isaac: the next costume, none after the last. Returns whether what he wears changed. */
-  siguiente(): boolean {
-    const antes = this.puesto();
-    this.eleccion = siguienteDisfraz(this.disponibles, this.eleccion);
-    return this.puesto() !== antes;
+  /** Picks what he wears and remembers it. */
+  elegir(eleccion: EleccionDisfraz): void {
+    this.eleccion = eleccion;
+    try {
+      this.almacen?.setItem(ISAAC_COSTUME_STORAGE_KEY, eleccion);
+    } catch {
+      /* blocked: it lasts until the page reloads */
+    }
+    this.avisar();
   }
 
-  /** Back to no catalog and no choice (tests). */
+  /** For useSyncExternalStore: changes whenever the choice or the catalog does. */
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getVersion = (): number => this.version;
+
+  private avisar(): void {
+    this.version++;
+    for (const l of this.listeners) l();
+  }
+
+  /** Back to no catalog, «diario», the real clock and no storage (tests). */
   reset(): void {
     this.disponibles = [];
-    this.eleccion = undefined;
+    this.eleccion = 'diario';
+    this.almacen = null;
+    this.reloj = () => new Date();
+    this.avisar();
   }
 }
 
@@ -97,6 +172,7 @@ if (
   (window as unknown as { __isaacDisfraces: unknown }).__isaacDisfraces = {
     cortinillas: (nombres: string[]) => isaacDisfraces.setCortinillas(nombres),
     puesto: () => isaacDisfraces.puesto(),
-    siguiente: () => isaacDisfraces.siguiente(),
+    elegir: (e: string) => isaacDisfraces.elegir(e as EleccionDisfraz),
+    reloj: (iso: string) => isaacDisfraces.usarReloj(() => new Date(iso)),
   };
 }

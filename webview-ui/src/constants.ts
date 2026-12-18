@@ -879,6 +879,10 @@ export const OFFICE_TOKEN_URL_PARAM = 'token';
 /** Where this browser remembers it once it is taken off the address bar. */
 export const OFFICE_TOKEN_STORAGE_KEY = 'javbots.llave';
 
+// ── Isaac's wardrobe (office/isaac/isaacVestido.ts) ──
+/** Where this browser remembers what Isaac wears: «diario», «ninguno» or a costume key. */
+export const ISAAC_COSTUME_STORAGE_KEY = 'javbots.isaac.disfraz';
+
 // ── Floors (core/src/offices.ts) and the elevator plate top-left that picks building and floor ──
 /** URL parameter that picks the floor of the office (?piso=x); also remembered per browser, per office. */
 export const FLOOR_URL_PARAM = 'piso';

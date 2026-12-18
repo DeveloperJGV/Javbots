@@ -1,7 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  FURNITURE_ANIM_INTERVAL_SEC,
   ISAAC_AFRO_ROWS,
   ISAAC_AFRO_SIDE,
   ISAAC_CLICKS_TO_DANCE,
@@ -10,15 +9,22 @@ import {
 import { OfficeState } from '../src/office/engine/officeState.js';
 import {
   DISFRACES,
+  DISFRACES_DIARIO,
   disfracesDeArchivos,
   disfrazDeFamilia,
+  disfrazDelDia,
+  type DisfrazIsaac,
   disfrazPuesto,
-  type EleccionDisfraz,
+  esEleccion,
   familiaDeArchivo,
   normalizarFamilia,
-  siguienteDisfraz,
 } from '../src/office/isaac/isaacDisfraces.js';
-import { isaacDisfraces, spriteDeDisfraz, vestirIsaac } from '../src/office/isaac/isaacVestido.js';
+import {
+  type AlmacenEleccion,
+  isaacDisfraces,
+  spriteDeDisfraz,
+  vestirIsaac,
+} from '../src/office/isaac/isaacVestido.js';
 import { buildDynamicCatalog } from '../src/office/layout/furnitureCatalog.js';
 import {
   ARTE_DISFRACES,
@@ -28,8 +34,8 @@ import {
 import type { FurnitureInstance, OfficeLayout, SpriteData } from '../src/office/types.js';
 import { TileType } from '../src/office/types.js';
 
-// Isaac in costume: the curtain families of the video catalog give the costumes, newest first; a click moves to the
-// next one and past the last takes it off. Without a catalog he looks (and dances) as before.
+// Isaac in costume: the wardrobe picks (daily mode by default, none, or any of the 11); the daily mode rotates the game
+// costumes the catalog already has, one per local day. A click is only for the dance.
 
 /** The curtain files of a catalog, newest first, as the studio would hand them. */
 const CATALOGO = [
@@ -102,32 +108,163 @@ describe('disfraces disponibles', () => {
   });
 });
 
-describe('cuál se pone y el clic', () => {
-  const disp = disfracesDeArchivos(CATALOGO);
+/** A fake browser storage. */
+function almacen(
+  inicial: Record<string, string> = {},
+): AlmacenEleccion & { datos: Record<string, string> } {
+  const datos = { ...inicial };
+  return {
+    datos,
+    getItem: (k) => datos[k] ?? null,
+    setItem: (k, v) => {
+      datos[k] = v;
+    },
+  };
+}
 
-  it('por defecto, el de la cortinilla más reciente', () => {
-    expect(disfrazPuesto(disp, undefined)).toBe('snap');
+const TODOS_LOS_JUEGOS = disfracesDeArchivos([
+  'Mordor - a.mp4',
+  'Guerra - a.mp4',
+  'Fortnite POV - a.mp4',
+  'DBD POV - a.mp4',
+  'SNAP - a.mp4',
+]);
+
+describe('el diario', () => {
+  it('rota los cinco de juegos, uno por día, sin repetir hasta dar la vuelta', () => {
+    const vistos = [0, 1, 2, 3, 4].map((i) =>
+      disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 17 + i, 12)),
+    );
+    expect(new Set(vistos).size).toBe(5);
+    expect([...vistos].sort()).toEqual([...DISFRACES_DIARIO].sort());
+    // …and the sixth day is the first again
+    expect(disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 22, 12))).toBe(vistos[0]);
   });
 
-  it('cada clic pasa al siguiente; más allá del último, sin disfraz; y vuelve a empezar', () => {
-    let e: EleccionDisfraz = undefined;
-    const vistos: (string | null)[] = [];
-    for (let i = 0; i < 6; i++) {
-      e = siguienteDisfraz(disp, e);
-      vistos.push(disfrazPuesto(disp, e));
+  it('cambia a medianoche hora local y es el mismo todo el día', () => {
+    const ultimo = disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 17, 23, 59, 59, 999));
+    const primero = disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 18, 0, 0, 0, 0));
+    expect(primero).not.toBe(ultimo);
+    for (const [h, m] of [
+      [0, 0],
+      [6, 30],
+      [12, 0],
+      [18, 0],
+      [23, 59],
+    ]) {
+      expect(disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 18, h, m))).toBe(primero);
     }
-    expect(vistos).toEqual(['mordor', 'isaac', 'sotano', null, 'snap', 'mordor']);
   });
 
-  it('si el elegido ya no está en el catálogo, vuelve al de por defecto; quitado, sigue quitado', () => {
-    expect(disfrazPuesto(['isaac', 'fiel'], 'mordor')).toBe('isaac');
-    expect(disfrazPuesto(['isaac', 'fiel'], null)).toBeNull();
+  it('sigue rotando entre fin de mes y año nuevo (no repite el 31 y el 1)', () => {
+    const d31 = disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2026, 11, 31, 12));
+    const d1 = disfrazDelDia(TODOS_LOS_JUEGOS, new Date(2027, 0, 1, 12));
+    expect(d1).not.toBe(d31);
+    expect(DISFRACES_DIARIO.indexOf(d1 as never)).toBe(
+      (DISFRACES_DIARIO.indexOf(d31 as never) + 1) % 5,
+    );
   });
 
-  it('sin disfraces, el clic no cambia nada e Isaac queda como siempre', () => {
-    expect(siguienteDisfraz([], undefined)).toBeUndefined();
-    expect(disfrazPuesto([], undefined)).toBeNull();
-    expect(disfrazPuesto([], 'snap')).toBeNull();
+  it('solo rota entre los de juegos cuya familia ya está en el catálogo; los demás no entran', () => {
+    const disp = disfracesDeArchivos([
+      'Fiel - a.mp4',
+      'Mordor - a.mp4',
+      'Moneda - a.mp4',
+      'SNAP - a.mp4',
+    ]);
+    const vistos = new Set<string | null>();
+    for (let i = 0; i < 6; i++) vistos.add(disfrazDelDia(disp, new Date(2026, 11, 17 + i, 12)));
+    expect([...vistos].sort()).toEqual(['mordor', 'snap']);
+    // one game family: that one every day
+    expect(disfrazDelDia(['guerra', 'fiel'], new Date(2026, 11, 20))).toBe('guerra');
+  });
+
+  it('sin ninguna familia de juegos en el catálogo (o sin catálogo), sin disfraz', () => {
+    expect(disfrazDelDia([], new Date(2026, 11, 17))).toBeNull();
+    expect(disfrazDelDia(['fiel', 'isaac', 'sotano'], new Date(2026, 11, 17))).toBeNull();
+  });
+});
+
+describe('qué se pone según lo elegido', () => {
+  const hoy = new Date(2026, 11, 17, 12);
+
+  it('«diario» sigue la fecha; «ninguno» lo deja como está dibujado', () => {
+    expect(disfrazPuesto(TODOS_LOS_JUEGOS, 'diario', hoy)).toBe(
+      disfrazDelDia(TODOS_LOS_JUEGOS, hoy),
+    );
+    expect(disfrazPuesto(TODOS_LOS_JUEGOS, 'ninguno', hoy)).toBeNull();
+  });
+
+  it('un disfraz elegido a mano manda sobre el diario, y se puede elegir cualquiera de los 11, aun sin cortinilla', () => {
+    for (const d of DISFRACES) expect(disfrazPuesto([], d, hoy)).toBe(d);
+    expect(disfrazPuesto(TODOS_LOS_JUEGOS, 'fiel', hoy)).toBe('fiel');
+  });
+
+  it('solo hay cinco de juegos y los 11 se ofrecen', () => {
+    expect(DISFRACES).toHaveLength(11);
+    expect(DISFRACES_DIARIO).toEqual(['mordor', 'guerra', 'fortnite', 'dbd', 'snap']);
+    for (const d of DISFRACES_DIARIO) expect(DISFRACES).toContain(d);
+  });
+
+  it('esEleccion reconoce lo guardado y rechaza lo demás', () => {
+    for (const v of ['diario', 'ninguno', ...DISFRACES]) expect(esEleccion(v)).toBe(true);
+    for (const v of ['', 'otro', null, undefined, 3]) expect(esEleccion(v)).toBe(false);
+  });
+});
+
+describe('lo elegido se guarda', () => {
+  afterEach(() => isaacDisfraces.reset());
+
+  it('empieza en «diario» y lo elegido sobrevive a recargar (otro arranque con el mismo almacén)', () => {
+    const alm = almacen();
+    isaacDisfraces.usarAlmacen(alm);
+    expect(isaacDisfraces.getEleccion()).toBe('diario');
+    isaacDisfraces.elegir('tormenta');
+    expect(alm.datos['javbots.isaac.disfraz']).toBe('tormenta');
+    isaacDisfraces.reset(); // «reload»: nothing in memory
+    isaacDisfraces.usarAlmacen(alm);
+    expect(isaacDisfraces.getEleccion()).toBe('tormenta');
+    expect(isaacDisfraces.puesto()).toBe('tormenta');
+  });
+
+  it('«Diario» regresa al modo diario; «Sin disfraz» también se queda', () => {
+    const alm = almacen();
+    isaacDisfraces.usarAlmacen(alm);
+    isaacDisfraces.setCortinillas(['Mordor - a.mp4']);
+    isaacDisfraces.elegir('ninguno');
+    expect(isaacDisfraces.puesto()).toBeNull();
+    isaacDisfraces.usarAlmacen(alm);
+    expect(isaacDisfraces.getEleccion()).toBe('ninguno');
+    isaacDisfraces.elegir('diario');
+    expect(alm.datos['javbots.isaac.disfraz']).toBe('diario');
+    expect(isaacDisfraces.puesto()).toBe('mordor');
+  });
+
+  it('un valor guardado raro o un almacén que falla regresa a «diario» sin romper', () => {
+    isaacDisfraces.usarAlmacen(almacen({ 'javbots.isaac.disfraz': 'cualquiera' }));
+    expect(isaacDisfraces.getEleccion()).toBe('diario');
+    const roto: AlmacenEleccion = {
+      getItem: () => {
+        throw new Error('bloqueado');
+      },
+      setItem: () => {
+        throw new Error('bloqueado');
+      },
+    };
+    isaacDisfraces.usarAlmacen(roto);
+    expect(isaacDisfraces.getEleccion()).toBe('diario');
+    expect(() => isaacDisfraces.elegir('fiel')).not.toThrow();
+    expect(isaacDisfraces.puesto()).toBe('fiel');
+  });
+
+  it('avisa a la interfaz cuando cambia la elección o el catálogo', () => {
+    let avisos = 0;
+    const baja = isaacDisfraces.subscribe(() => avisos++);
+    isaacDisfraces.elegir('fiel');
+    isaacDisfraces.setCortinillas(['Mordor - a.mp4']);
+    baja();
+    isaacDisfraces.elegir('ninguno');
+    expect(avisos).toBe(2);
   });
 });
 
@@ -204,7 +341,7 @@ describe('en la oficina', () => {
     return { os, isaac };
   }
 
-  it('sin catálogo, Isaac es el de siempre y el clic no lo cambia', () => {
+  it('sin catálogo, el diario lo deja como siempre; el clic no lo cambia', () => {
     const { os, isaac } = oficina();
     const antes = isaac();
     expect(antes.sprite).toBe(base);
@@ -213,35 +350,61 @@ describe('en la oficina', () => {
     expect([isaac().x, isaac().y]).toEqual([antes.x, antes.y]);
   });
 
-  it('con catálogo se pone el más reciente sin moverse de su lugar; el clic lo cambia y al final se lo quita', () => {
+  it('con catálogo de juegos se pone el del día sin moverse de su lugar, y un clic no lo cambia', () => {
     const { os, isaac } = oficina();
     const { x, y, zY } = isaac();
-    isaacDisfraces.setCortinillas(CATALOGO);
-    os.update(FURNITURE_ANIM_INTERVAL_SEC); // the room is redrawn on the next furniture frame
-    expect(isaac().sprite).toBe(spriteDeDisfraz('snap'));
+    isaacDisfraces.usarReloj(() => new Date(2026, 11, 17, 12));
+    isaacDisfraces.setCortinillas(['Mordor - a.mp4', 'Guerra - a.mp4', 'SNAP - a.mp4']);
+    const del = isaacDisfraces.puesto() as DisfrazIsaac;
+    expect(del).not.toBeNull();
+    os.update(0.01);
+    expect(isaac().sprite).toBe(spriteDeDisfraz(del));
     expect([isaac().x + DISFRAZ_ISAAC_X, isaac().y + DISFRAZ_ISAAC_Y, isaac().zY]).toEqual([
       x,
       y,
       zY,
     ]);
-    const vistos: unknown[] = [];
-    for (let i = 0; i < 4; i++) {
-      os.update(3); // a pause between clicks: none of them counts toward the dance
-      os.pokeIsaac();
-      vistos.push(
-        isaac().sprite === base
-          ? null
-          : DISFRACES.find((d) => isaac().sprite === spriteDeDisfraz(d)),
-      );
-    }
-    expect(vistos).toEqual(['mordor', 'isaac', 'sotano', null]);
-    expect([isaac().x, isaac().y]).toEqual([x, y]);
+    os.update(3);
+    os.pokeIsaac(); // the first click of a streak no longer changes the costume
+    os.update(0.01);
+    expect(isaacDisfraces.puesto()).toBe(del);
+    expect(isaac().sprite).toBe(spriteDeDisfraz(del));
+  });
+
+  it('elegir en el ropero lo viste al siguiente cuadro; «Sin disfraz» lo desviste; «Diario» regresa', () => {
+    const { os, isaac } = oficina();
+    isaacDisfraces.usarReloj(() => new Date(2026, 11, 17, 12));
+    isaacDisfraces.setCortinillas(['Mordor - a.mp4']);
+    os.update(0.01);
+    expect(isaac().sprite).toBe(spriteDeDisfraz('mordor'));
+    isaacDisfraces.elegir('fiel'); // by hand, even if the catalog has no curtain of it
+    os.update(0.01);
+    expect(isaac().sprite).toBe(spriteDeDisfraz('fiel'));
+    isaacDisfraces.elegir('ninguno');
+    os.update(0.01);
+    expect(isaac().sprite).toBe(base);
+    isaacDisfraces.elegir('diario');
+    os.update(0.01);
+    expect(isaac().sprite).toBe(spriteDeDisfraz('mordor'));
+  });
+
+  it('a medianoche, con la oficina abierta, se cambia solo', () => {
+    const { os, isaac } = oficina();
+    let ahora = new Date(2026, 11, 17, 23, 59, 59);
+    isaacDisfraces.usarReloj(() => ahora);
+    isaacDisfraces.setCortinillas(['Mordor - a.mp4', 'Guerra - a.mp4', 'SNAP - a.mp4']);
+    os.update(0.01);
+    const antes = isaac().sprite;
+    ahora = new Date(2026, 11, 18, 0, 0, 1);
+    os.update(0.01);
+    expect(isaac().sprite).not.toBe(antes);
+    expect(isaac().sprite).toBe(spriteDeDisfraz(isaacDisfraces.puesto() as DisfrazIsaac));
   });
 
   it('el clic sobre el gorro también cuenta (el disfraz es parte de Isaac)', () => {
     const { os, isaac } = oficina();
-    isaacDisfraces.setCortinillas(['Fortnite POV - x.mp4']);
-    os.update(FURNITURE_ANIM_INTERVAL_SEC); // the room is redrawn on the next furniture frame
+    isaacDisfraces.elegir('fortnite');
+    os.update(0.01);
     const f = isaac();
     // The spiky hair, above Isaac's 16x16 box
     const fila = 4;
@@ -251,46 +414,46 @@ describe('en la oficina', () => {
     expect(os.isIsaacAt(f.x + col + 0.5, f.y + fila + 0.5)).toBe(true);
   });
 
-  it('once clics seguidos: el primero lo cambia y baila con ese disfraz (brinco y giro, sin afro)', () => {
+  it('isaacBox da la caja con el disfraz puesto (el ropero se cuelga de ahí)', () => {
+    const { os } = oficina();
+    expect(os.isaacBox()).toMatchObject({ w: 16, h: 16 });
+    isaacDisfraces.elegir('snap');
+    os.update(0.01);
+    expect(os.isaacBox()).toMatchObject({ w: 26, h: 26 });
+  });
+
+  it('once clics seguidos bailan con lo que trae puesto (brinco y giro, sin afro)', () => {
     const { os, isaac } = oficina();
     const { x, y } = isaac();
-    isaacDisfraces.setCortinillas(['Moneda - a.mp4', 'Fiel - b.mp4']);
-    os.update(FURNITURE_ANIM_INTERVAL_SEC); // the room is redrawn on the next furniture frame
-    expect(isaacDisfraces.puesto()).toBe('moneda');
+    isaacDisfraces.elegir('fiel');
+    os.update(0.01);
     let r = '';
     for (let i = 0; i < ISAAC_CLICKS_TO_DANCE; i++) r = os.pokeIsaac();
     expect(r).toBe('dance');
     expect(isaacDisfraces.puesto()).toBe('fiel');
     expect(isaac().sprite).toBe(spriteDeDisfraz('fiel'));
-    // While dancing a click doesn't change it
     expect(os.pokeIsaac()).toBe('dancing');
-    expect(isaacDisfraces.puesto()).toBe('fiel');
     os.update(ISAAC_DANCE_STEP_SEC * 1.5); // step 1: a hop
     expect(isaac().sprite).toBe(spriteDeDisfraz('fiel'));
     expect([isaac().x, isaac().y]).toEqual([x - DISFRAZ_ISAAC_X, y - DISFRAZ_ISAAC_Y - 1]);
     os.update(ISAAC_DANCE_STEP_SEC); // step 2: a turn
     expect(isaac().mirrored).toBe(true);
-    expect([isaac().x, isaac().y]).toEqual([x - DISFRAZ_ISAAC_X, y - DISFRAZ_ISAAC_Y]);
   });
 
-  it('sin disfraz (quitado o sin catálogo), baila como siempre: con afro', () => {
+  it('los 11 clics siguen bailando también en modo diario con catálogo, y con el afro si no trae disfraz', () => {
+    const a = oficina();
+    isaacDisfraces.usarReloj(() => new Date(2026, 11, 17, 12));
+    isaacDisfraces.setCortinillas(['Mordor - a.mp4']);
+    a.os.update(0.01);
+    let r = '';
+    for (let i = 0; i < ISAAC_CLICKS_TO_DANCE; i++) r = a.os.pokeIsaac();
+    expect(r).toBe('dance');
+    isaacDisfraces.reset();
     const { os, isaac } = oficina();
     const { x, y } = isaac();
     for (let i = 0; i < ISAAC_CLICKS_TO_DANCE; i++) os.pokeIsaac();
     os.update(0.01); // the dance shows from the next frame
     expect(isaac().sprite[0]).toHaveLength(16 + 2 * ISAAC_AFRO_SIDE);
     expect([isaac().x, isaac().y]).toEqual([x - ISAAC_AFRO_SIDE, y - ISAAC_AFRO_ROWS]);
-  });
-
-  it('clics sueltos (con pausa) pasan uno por uno; rápidos, solo el primero', () => {
-    const { os } = oficina();
-    isaacDisfraces.setCortinillas(['Moneda - a.mp4', 'Fiel - b.mp4', 'Guerra - c.mp4']);
-    os.pokeIsaac();
-    os.pokeIsaac();
-    os.pokeIsaac();
-    expect(isaacDisfraces.puesto()).toBe('fiel');
-    os.update(3);
-    os.pokeIsaac();
-    expect(isaacDisfraces.puesto()).toBe('guerra');
   });
 });
