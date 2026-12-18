@@ -3,6 +3,15 @@
 Lo nuevo de Javbots, lo más reciente arriba. El historial del proyecto original
 (Pixel Agents) está en [CHANGELOG.md](CHANGELOG.md).
 
+## 17 de diciembre de 2026
+
+- **Isaac ya sabe disfrazarse, y tú eliges.** Hay 12 disfraces, uno por familia de cortinillas. Junto a Isaac sale una
+  pestaña «Ropero» (al pasar el ratón, o al tocarlo en el teléfono; también con clic derecho) con «Diario», «Sin
+  disfraz» y los 12, y lo que elijas se queda guardado. En «Diario» se pone un disfraz de juegos distinto cada día
+  (Mordor, Guerra, Fortnite, DBD, SNAP y Arcadia, los que ya estén en el catálogo de videos), que cambia a medianoche; mientras
+  no haya ninguno en el catálogo, Isaac se ve como siempre. El clic en Isaac sigue siendo solo para el baile: con los
+  11 clics seguidos baila con lo que traiga puesto.
+
 ## 16 de diciembre de 2026
 
 - **Sin clave no se ven los textos del canal.** Mientras el candado del HQ no tenga clave, «Ocultar textos» queda

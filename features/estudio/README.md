@@ -14,6 +14,9 @@ videos que vive en esta computadora:
 Al pasar el ratón, cada pieza dice su número. El cuarto sigue siendo la zona de errores de la planta baja, y la bodega
 se queda en él.
 
+El muñeco del cuarto se viste a elección (un ropero) o con el disfraz de juegos del día, según las familias de cortinillas del catálogo de videos. Las reglas y el enchufe
+están en el README de su carpeta, junto a su baile (en `webview-ui/src/office/`).
+
 ## Panel «Estudio»
 
 Solo lee y no usa IA. La pestaña **Videos** muestra las cifras, lo que va en curso, los encargos por etapa y los videos

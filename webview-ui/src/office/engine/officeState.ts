@@ -176,6 +176,7 @@ import {
   type IsaacPoke,
   pokeIsaac,
 } from '../isaac/isaacDance.js';
+import { isaacDisfraces, vestirIsaac } from '../isaac/isaacVestido.js';
 import { getAnimationFrames, getCatalogEntry, getOnStateType } from '../layout/furnitureCatalog.js';
 import {
   createDefaultLayout,
@@ -302,6 +303,8 @@ export class OfficeState {
   /** Easter egg: Isaac's click streak and dance (clock = furnitureAnimTimer). */
   isaacDance = createIsaacDance();
   private isaacStep: number | null = null;
+  /** The costume Isaac was last drawn in: the room is rebuilt when it changes (the wardrobe, the catalog, midnight). */
+  private isaacPuesto: string | null = null;
   /** What each agent did since the page opened: the hallway whiteboard and its panel. */
   activity = new ActivityLog();
   /** Claude Code profile of each agent outside the default one (agentCreated.profile), shown beside its folder. Kept
@@ -1650,21 +1653,24 @@ export class OfficeState {
       marks.length === 0
         ? animated
         : animated.map((f) => (isBoard(f) ? { ...f, sprite: boardSprite(f.sprite, marks) } : f));
-    // Isaac, while his dance lasts: afro, glasses, a hop and a turn per step
+    // Isaac, in the costume he is set to wear (isaac/isaacVestido.ts), if any. While his
+    // dance lasts: a hop and a turn per step; without a costume he also puts on the afro and the glasses
     const step = isaacDanceFrame(this.isaacDance, this.furnitureAnimTimer);
-    if (step === null) return marked;
-    const pose = isaacDancePose(step);
-    return marked.map((f) =>
-      isIsaac(f)
-        ? {
-            ...f,
-            sprite: isaacDanceSprite(f.sprite, step),
-            x: f.x - ISAAC_AFRO_SIDE,
-            y: f.y - ISAAC_AFRO_ROWS + pose.dy,
-            mirrored: pose.mirrored,
-          }
-        : f,
-    );
+    const disfraz = isaacDisfraces.puesto();
+    if (step === null && disfraz === null) return marked;
+    const pose = step === null ? undefined : isaacDancePose(step);
+    return marked.map((f) => {
+      if (!isIsaac(f)) return f;
+      if (disfraz) return vestirIsaac(f, disfraz, pose);
+      if (step === null || !pose) return f;
+      return {
+        ...f,
+        sprite: isaacDanceSprite(f.sprite, step),
+        x: f.x - ISAAC_AFRO_SIDE,
+        y: f.y - ISAAC_AFRO_ROWS + pose.dy,
+        mirrored: pose.mirrored,
+      };
+    });
   }
 
   /** Whether a world point lands on a painted pixel of the activity whiteboard. */
@@ -1918,7 +1924,19 @@ export class OfficeState {
     return this.furniture.some((f) => isIsaac(f) && hitsPaintedPixel(f, worldX, worldY));
   }
 
-  /** One click on Isaac. The eleventh in a row starts his dance (with confetti). */
+  /**
+   * The box Isaac is drawn in now, costume included (world pixels), or null when there is no Isaac in this room.
+   * The wardrobe sits next to it.
+   */
+  isaacBox(): { x: number; y: number; w: number; h: number } | null {
+    const f = this.furniture.find(isIsaac);
+    return f ? { x: f.x, y: f.y, w: f.sprite[0]?.length ?? 0, h: f.sprite.length } : null;
+  }
+
+  /**
+   * One click on Isaac. Only counts toward the dance: the eleventh in a row starts it (with confetti), in the
+   * costume he wears. Changing costume is the wardrobe's job (isaac/IsaacRopero.tsx), never a click's.
+   */
   pokeIsaac(): IsaacPoke {
     const result = pokeIsaac(this.isaacDance, this.furnitureAnimTimer);
     if (result === 'dance') this.isaacConfetti();
@@ -2690,6 +2708,12 @@ export class OfficeState {
     this.furnitureAnimTimer += dt;
     const newFrame = Math.floor(this.furnitureAnimTimer / FURNITURE_ANIM_INTERVAL_SEC);
     if (newFrame !== prevFrame) {
+      this.rebuildFurnitureInstances();
+    }
+    // His costume can change out of the blue: a pick in the wardrobe, the catalog arriving, local midnight
+    const puesto = isaacDisfraces.puesto();
+    if (puesto !== this.isaacPuesto) {
+      this.isaacPuesto = puesto;
       this.rebuildFurnitureInstances();
     }
     // Isaac's dance steps faster than the furniture clock: rebuild on each step (and once when it ends)

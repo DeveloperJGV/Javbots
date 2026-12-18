@@ -27,6 +27,8 @@ import { renderFrame } from '../engine/renderer.js';
 import { FurnitureHint } from '../hint/FurnitureHint.js';
 import { furnitureTargetAt } from '../hint/furnitureTargets.js';
 import { hintStore } from '../hint/hintStore.js';
+import { IsaacRopero } from '../isaac/IsaacRopero.js';
+import { ROPERO_ADIOS_MS, roperoStore } from '../isaac/ropero.js';
 import { getCatalogEntry, isRotatable } from '../layout/furnitureCatalog.js';
 import { panelsOpen } from '../owner/panelPresence.js';
 import { EditTool, TILE_SIZE } from '../types.js';
@@ -362,6 +364,19 @@ export function OfficeCanvas({
     [zoom],
   );
 
+  // Where Isaac's wardrobe hangs: his box's right edge and top, in CSS px of the window (isaac/ropero.ts)
+  const roperoAncla = useCallback(() => {
+    const canvas = canvasRef.current;
+    const box = officeState.isaacBox();
+    if (!canvas || !box) return null;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = renderDpr();
+    return {
+      x: rect.left + ((box.x + box.w) * zoom + offsetRef.current.x) / dpr,
+      y: rect.top + (box.y * zoom + offsetRef.current.y) / dpr,
+    };
+  }, [officeState, zoom]);
+
   const screenToTile = useCallback(
     (clientX: number, clientY: number): { col: number; row: number } | null => {
       const pos = screenToWorld(clientX, clientY);
@@ -526,6 +541,12 @@ export function OfficeCanvas({
       const pos = screenToWorld(e.clientX, e.clientY);
       if (!pos) return;
       const hitId = officeState.getCharacterAt(pos.worldX, pos.worldY);
+      // Over Isaac: his wardrobe tab (isaac/ropero.ts); off him, it leaves a moment later
+      const ancla =
+        hitId === null && officeState.isIsaacAt(pos.worldX, pos.worldY) ? roperoAncla() : null;
+      if (ancla) roperoStore.mostrar(ancla);
+      else if (roperoStore.get().ancla && !roperoStore.get().abierto)
+        roperoStore.ocultarEn(ROPERO_ADIOS_MS);
       officeState.ownerHovered = hitId === null && officeState.isOwnerAt(pos.worldX, pos.worldY);
       // Only run pet hit-test if no character was hit (avoids redundant work).
       const petId = hitId === null ? officeState.getPetAt(pos.worldX, pos.worldY) : null;
@@ -559,6 +580,7 @@ export function OfficeCanvas({
     },
     [
       officeState,
+      roperoAncla,
       screenToWorld,
       screenToTile,
       isEditMode,
@@ -794,6 +816,12 @@ export function OfficeCanvas({
         return;
       }
 
+      // A tap on Isaac also shows his wardrobe tab for a few seconds (a phone has no hover); the click goes on to the dance
+      if (officeState.isIsaacAt(pos.worldX, pos.worldY)) {
+        const ancla = roperoAncla();
+        if (ancla) roperoStore.toque(ancla);
+      }
+
       // A piece that opens something (office/hint: the same path as the hand and the hover sign)
       const target = furnitureTargetAt(officeState, pos.worldX, pos.worldY, {
         openBoard: onOpenBoard,
@@ -844,7 +872,7 @@ export function OfficeCanvas({
         officeState.cameraFollowId = null;
       }
     },
-    [officeState, onClick, onOpenBoard, screenToWorld, screenToTile, isEditMode],
+    [officeState, onClick, onOpenBoard, screenToWorld, screenToTile, isEditMode, roperoAncla],
   );
 
   // Entering the editor (or leaving the canvas for good) drops the hover sign
@@ -868,6 +896,8 @@ export function OfficeCanvas({
     officeState.ownerHovered = false;
     officeState.hoveredTile = null;
     hintStore.clear();
+    if (roperoStore.get().ancla && !roperoStore.get().abierto)
+      roperoStore.ocultarEn(ROPERO_ADIOS_MS);
 
     // Reset cursor in non-edit mode so pointer doesn't get stuck after hovering a pet.
     if (!isEditMode) {
@@ -882,6 +912,15 @@ export function OfficeCanvas({
     (e: React.MouseEvent) => {
       e.preventDefault();
       if (isEditMode) return;
+      // Right-click on Isaac opens his wardrobe (before walking the selected agent)
+      const pos = screenToWorld(e.clientX, e.clientY);
+      if (pos && officeState.isIsaacAt(pos.worldX, pos.worldY)) {
+        const ancla = roperoAncla();
+        if (ancla) {
+          roperoStore.abrir(ancla);
+          return;
+        }
+      }
       // Right-click to walk selected agent to tile
       if (officeState.selectedAgentId !== null) {
         const tile = screenToTile(e.clientX, e.clientY);
@@ -890,7 +929,7 @@ export function OfficeCanvas({
         }
       }
     },
-    [isEditMode, officeState, screenToTile],
+    [isEditMode, officeState, screenToTile, screenToWorld, roperoAncla],
   );
 
   // Wheel: Ctrl+wheel to zoom, plain wheel/trackpad to pan
@@ -950,6 +989,7 @@ export function OfficeCanvas({
         className="block"
       />
       <FurnitureHint />
+      <IsaacRopero />
     </div>
   );
 }
